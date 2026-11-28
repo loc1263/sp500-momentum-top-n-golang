@@ -1,0 +1,36 @@
+---
+// Grafo: relaciones entre empresas tecnológicas de EE. UU. (suministra, invierte, compite) dibujadas en un canvas interactivo.
+// Los datos salen de public/grafo/grafo.json (tools/grafo/grafo_tech.py); grafo.js los baja y arma los controles.
+// Fecha: 2026-11-28
+import Layout from '../layouts/Layout.astro';
+import data from '../data/grafo.json';
+---
+<Layout shell={data}>
+  <div class="grafo" id="grafo">
+    <div class="grafo-lienzo"><canvas id="grafo-c" aria-label="Grafo de relaciones entre empresas"></canvas><p class="grafo-estado muted" id="grafo-estado">Cargando…</p></div>
+    <aside class="grafo-panel">
+      <h3>Vista</h3>
+      <label><input type="radio" name="vista" value="grafo" checked> Grafo (enlaces dibujados)</label>
+      <label><input type="radio" name="vista" value="burbujas"> Burbujas (tamaño = conexiones)</label>
+      <label><input type="radio" name="vista" value="burbujas3d"> Burbujas 3D</label>
+      <h3>Tipo de enlace</h3>
+      <div id="grafo-tipos"></div>
+      <h3>Mostrar enlaces de</h3>
+      <div id="grafo-fuentes"></div>
+      <h3>Confianza mínima (10-K y 8-K) <span id="grafo-umbralv" class="muted"></span></h3>
+      <input type="range" id="grafo-umbral" min="0" max="12" step="1" aria-label="Confianza mínima">
+      <h3>Cuellos de botella</h3>
+      <label><input type="checkbox" id="grafo-marcar" checked> <span class="sw ring"></span>Marcar con anillo rojo</label>
+      <p class="nota" id="grafo-cuellonota"></p>
+      <h3>Sector</h3>
+      <div id="grafo-sectores"></div>
+      <h3>Detalle</h3>
+      <div id="grafo-detalle"><p class="nota">Pasa el cursor sobre una empresa o arrástrala.</p></div>
+      <p class="nota">Borde punteado: no cotiza en EE. UU. Los enlaces de 10-K, 13F y 8-K provienen de documentos de la SEC (últimos 3 años); los de «Memoria de Claude» no tienen documento y están apagados por defecto. Las empresas sin enlaces visibles no se dibujan. No es un listado exhaustivo: los informes casi nunca nombran a sus clientes.</p>
+    </aside>
+  </div>
+</Layout>
+<script>
+  import { iniciar } from '../scripts/grafo.js';
+  iniciar();
+</script>

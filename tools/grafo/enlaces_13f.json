@@ -1,0 +1,244 @@
+[
+ {
+  "o": "AMZN",
+  "d": "ALAB",
+  "t": "invierte",
+  "o_cik": 1018724,
+  "d_cik": 1736297,
+  "p": 10,
+  "informes": 1,
+  "bilateral": false,
+  "fuertes": 1,
+  "ultima": "2026-09-30",
+  "ev": [
+   {
+    "doc": "AMZN",
+    "form": "13F-HR",
+    "fecha": "2026-11-03",
+    "url": "https://www.sec.gov/Archives/edgar/data/1018724/000110465926122014",
+    "frase": "AMZN declara en su 13F al 2026-09-30 una posición en Astera Labs Inc: 277,777 acciones, valor US$ 98,880,279.",
+    "fuerte": true
+   }
+  ]
+ },
+ {
+  "o": "AMZN",
+  "d": "MRVL",
+  "t": "invierte",
+  "o_cik": 1018724,
+  "d_cik": 1835632,
+  "p": 10,
+  "informes": 1,
+  "bilateral": false,
+  "fuertes": 1,
+  "ultima": "2026-09-30",
+  "ev": [
+   {
+    "doc": "AMZN",
+    "form": "13F-HR",
+    "fecha": "2026-11-03",
+    "url": "https://www.sec.gov/Archives/edgar/data/1018724/000110465926122014",
+    "frase": "AMZN declara en su 13F al 2026-09-30 una posición en Marvell Technology Inc: 396,352 acciones, valor US$ 104,720,162.",
+    "fuerte": true
+   }
+  ]
+ },
+ {
+  "o": "CSCO",
+  "d": "CRWV",
+  "t": "invierte",
+  "o_cik": 858877,
+  "d_cik": 1769628,
+  "p": 10,
+  "informes": 1,
+  "bilateral": false,
+  "fuertes": 1,
+  "ultima": "2026-09-30",
+  "ev": [
+   {
+    "doc": "CSCO",
+    "form": "13F-HR",
+    "fecha": "2026-10-15",
+    "url": "https://www.sec.gov/Archives/edgar/data/858877/000119312526422871",
+    "frase": "CSCO declara en su 13F al 2026-09-30 una posición en Coreweave Inc.: 1,063,980 acciones, valor US$ 92,693,938.",
+    "fuerte": true
+   }
+  ]
+ },
+ {
+  "o": "GOOGL",
+  "d": "ARM",
+  "t": "invierte",
+  "o_cik": 1652044,
+  "d_cik": 1973239,
+  "p": 10,
+  "informes": 1,
+  "bilateral": false,
+  "fuertes": 1,
+  "ultima": "2026-09-30",
+  "ev": [
+   {
+    "doc": "GOOGL",
+    "form": "13F-HR",
+    "fecha": "2026-11-06",
+    "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000086",
+    "frase": "GOOGL declara en su 13F al 2026-09-30 una posición en Arm Holdings Plc: 1,960,784 acciones, valor US$ 567,960,693.",
+    "fuerte": true
+   }
+  ]
+ },
+ {
+  "o": "GOOGL",
+  "d": "QCOM",
+  "t": "invierte",
+  "o_cik": 1652044,
+  "d_cik": 804328,
+  "p": 10,
+  "informes": 1,
+  "bilateral": false,
+  "fuertes": 1,
+  "ultima": "2026-09-30",
+  "ev": [
+   {
+    "doc": "GOOGL",
+    "form": "13F-HR",
+    "fecha": "2026-11-06",
+    "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000086",
+    "frase": "GOOGL declara en su 13F al 2026-09-30 una posición en Qualcomm Inc: 2,976,982 acciones, valor US$ 547,883,767.",
+    "fuerte": true
+   }
+  ]
+ },
+ {
+  "o": "INTC",
+  "d": "IREN",
+  "t": "invierte",
+  "o_cik": 50863,
+  "d_cik": 1878848,
+  "p": 10,
+  "informes": 1,
+  "bilateral": false,
+  "fuertes": 1,
+  "ultima": "2026-09-30",
+  "ev": [
+   {
+    "doc": "INTC",
+    "form": "13F-HR",
+    "fecha": "2026-11-16",
+    "url": "https://www.sec.gov/Archives/edgar/data/50863/000005086326000197",
+    "frase": "INTC declara en su 13F al 2026-09-30 una posición en Iren Limited: 1,290,365 acciones, valor US$ 52,750,121.",
+    "fuerte": true
+   }
+  ]
+ },
+ {
+  "o": "NVDA",
+  "d": "COHR",
+  "t": "invierte",
+  "o_cik": 1045810,
+  "d_cik": 820318,
+  "p": 10,
+  "informes": 1,
+  "bilateral": false,
+  "fuertes": 1,
+  "ultima": "2026-09-30",
+  "ev": [
+   {
+    "doc": "NVDA",
+    "form": "13F-HR",
+    "fecha": "2026-11-16",
+    "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000084",
+    "frase": "NVDA declara en su 13F al 2026-09-30 una posición en Coherent Corp: 7,788,161 acciones, valor US$ 2,241,510,617.",
+    "fuerte": true
+   }
+  ]
+ },
+ {
+  "o": "NVDA",
+  "d": "CRWV",
+  "t": "invierte",
+  "o_cik": 1045810,
+  "d_cik": 1769628,
+  "p": 10,
+  "informes": 1,
+  "bilateral": false,
+  "fuertes": 1,
+  "ultima": "2026-09-30",
+  "ev": [
+   {
+    "doc": "NVDA",
+    "form": "13F-HR",
+    "fecha": "2026-11-16",
+    "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000084",
+    "frase": "NVDA declara en su 13F al 2026-09-30 una posición en Coreweave Inc: 47,213,353 acciones, valor US$ 4,113,227,313.",
+    "fuerte": true
+   }
+  ]
+ },
+ {
+  "o": "NVDA",
+  "d": "INTC",
+  "t": "invierte",
+  "o_cik": 1045810,
+  "d_cik": 50863,
+  "p": 10,
+  "informes": 1,
+  "bilateral": false,
+  "fuertes": 1,
+  "ultima": "2026-09-30",
+  "ev": [
+   {
+    "doc": "NVDA",
+    "form": "13F-HR",
+    "fecha": "2026-11-16",
+    "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000084",
+    "frase": "NVDA declara en su 13F al 2026-09-30 una posición en Intel Corp: 161,082,488 acciones, valor US$ 19,366,947,532.",
+    "fuerte": true
+   }
+  ]
+ },
+ {
+  "o": "NVDA",
+  "d": "NBIS",
+  "t": "invierte",
+  "o_cik": 1045810,
+  "d_cik": 1513845,
+  "p": 10,
+  "informes": 1,
+  "bilateral": false,
+  "fuertes": 1,
+  "ultima": "2026-09-30",
+  "ev": [
+   {
+    "doc": "NVDA",
+    "form": "13F-HR",
+    "fecha": "2026-11-16",
+    "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000084",
+    "frase": "NVDA declara en su 13F al 2026-09-30 una posición en Nebius Group N.V.: 1,190,476 acciones, valor US$ 280,809,479.",
+    "fuerte": true
+   }
+  ]
+ },
+ {
+  "o": "NVDA",
+  "d": "SNPS",
+  "t": "invierte",
+  "o_cik": 1045810,
+  "d_cik": 883241,
+  "p": 10,
+  "informes": 1,
+  "bilateral": false,
+  "fuertes": 1,
+  "ultima": "2026-09-30",
+  "ev": [
+   {
+    "doc": "NVDA",
+    "form": "13F-HR",
+    "fecha": "2026-11-16",
+    "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000084",
+    "frase": "NVDA declara en su 13F al 2026-09-30 una posición en Synopsys Inc: 4,354,077 acciones, valor US$ 1,893,762,250.",
+    "fuerte": true
+   }
+  ]
+ }
+]

@@ -103,6 +103,7 @@ func Build(in Inputs, siteDir string) (string, error) {
 		func() error { return b.etfq(in.Etfq) },
 		func() error { return b.evaluator(in.Evaluator) },
 		func() error { return b.quant(in.Quant) },
+		func() error { return b.write("grafo.html", "grafo", "grafo", nil) },
 		func() error { return b.lab(in.Report) },
 		func() error { return b.about(in.Report) },
 	}

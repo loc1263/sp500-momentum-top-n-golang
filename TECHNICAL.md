@@ -632,7 +632,7 @@ report, cleanup, pipeline...) está en [`backend/README.md`](backend/README.md).
 | Archivo | Responsabilidad |
 |---|---|
 | `site.go`, `build.go` | Paquete; `build.go` lee los JSON (`LoadInputs`), arma los datos de cada página y los escribe en `frontend/` (`Build`); si falta un JSON, la página lo avisa |
-| `shell.go` | Cáscara común: encabezado, pestañas en cinco grupos (Momentum, ETFs, Acciones por score, Análisis fundamental y Visor), Home / About / tema, subtítulo y pie |
+| `shell.go` | Cáscara común: encabezado, pestañas en seis grupos (Momentum, ETFs, Acciones por score, Análisis fundamental, Visor y Grafo), Home / About / tema, subtítulo y pie |
 | `actual_page.go` | Top actual (Home): un bloque por universo con selector, cambios, suplentes y seguimiento |
 | `etfq_page.go`, `quant_page.go` | ETFs por gestora y modelo por score (cómo se calcula, Markowitz y ranking) |
 | `evaluator_page.go`, `evaluator_xlsx.go`, `evalfmt.go` | Evaluador: listado, ficha de cada empresa (`empresas/<TICKER>.json`) y exportación a Excel |
@@ -650,6 +650,8 @@ report, cleanup, pipeline...) está en [`backend/README.md`](backend/README.md).
 | `src/components/` | Tablas (`Rows`, `Ths`, `Cell`, `Hint`) y piezas del Lab (`LabBar`, `LabRange`, `LabRows`, `LabChart`) |
 | `src/scripts/table.js`, `pager.js`, `visor.js` | Filtros, búsqueda, orden y paginación de las tablas y del Visor |
 | `src/scripts/empresa.js`, `lab.js`, `fetch-json.js` | Páginas de Alpine: piden el JSON de la vista y lo pintan (la ficha incluye los diagramas de flujos) |
+| `tools/grafo/` | Datos del grafo (Python, solo biblioteca estándar): `catalogo.py` (empresas y enlaces curados), `sec.py` (cliente de la SEC con reintentos), `extraer_10k/13f/8k.py`, `calidad.py` (validación), `grafo_tech.py` (escribe `frontend/public/grafo/grafo.json`), `actualizar.py` (pipeline) y `test_grafo.py` (`python -m unittest test_grafo`). Lo corre cada lunes `.github/workflows/grafo.yml`, que necesita el secret `SEC_USER_AGENT` |
+| `src/scripts/grafo.js` | Grafo de empresas tecnológicas: baja `public/grafo/grafo.json` y lo dibuja en un canvas (grafo, burbujas y burbujas 3D) con filtros y evidencia |
 | `src/scripts/chart.js` | Cursor y cuadro de valores de los gráficos de capital |
 | `src/scripts/site.js`, `bunny.js` | Tema claro / oscuro, globo de ayuda táctil y el conejito del pie |
 | `src/styles/site.css` | Estilos, temas y reglas para móvil (≤ 640 px) |

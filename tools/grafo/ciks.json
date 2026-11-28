@@ -1,0 +1,457 @@
+{
+ "NVDA": {
+  "cik": 1045810,
+  "ticker_sec": "NVDA",
+  "nombre": "NVIDIA CORP"
+ },
+ "AMD": {
+  "cik": 2488,
+  "ticker_sec": "AMD",
+  "nombre": "ADVANCED MICRO DEVICES INC"
+ },
+ "AVGO": {
+  "cik": 1730168,
+  "ticker_sec": "AVGO",
+  "nombre": "Broadcom Inc."
+ },
+ "QCOM": {
+  "cik": 804328,
+  "ticker_sec": "QCOM",
+  "nombre": "QUALCOMM INC/DE"
+ },
+ "MRVL": {
+  "cik": 1835632,
+  "ticker_sec": "MRVL",
+  "nombre": "Marvell Technology, Inc."
+ },
+ "INTC": {
+  "cik": 50863,
+  "ticker_sec": "INTC",
+  "nombre": "INTEL CORP"
+ },
+ "ARM": {
+  "cik": 1973239,
+  "ticker_sec": "ARM",
+  "nombre": "ARM HOLDINGS PLC /UK"
+ },
+ "MU": {
+  "cik": 723125,
+  "ticker_sec": "MU",
+  "nombre": "MICRON TECHNOLOGY INC"
+ },
+ "TSM": {
+  "cik": 1046179,
+  "ticker_sec": "TSM",
+  "nombre": "TAIWAN SEMICONDUCTOR MANUFACTURING CO LTD"
+ },
+ "GFS": {
+  "cik": 1709048,
+  "ticker_sec": "GFS",
+  "nombre": "GLOBALFOUNDRIES Inc."
+ },
+ "AMKR": {
+  "cik": 1047127,
+  "ticker_sec": "AMKR",
+  "nombre": "AMKOR TECHNOLOGY, INC."
+ },
+ "ASML": {
+  "cik": 937966,
+  "ticker_sec": "ASML",
+  "nombre": "ASML HOLDING NV"
+ },
+ "AMAT": {
+  "cik": 6951,
+  "ticker_sec": "AMAT",
+  "nombre": "APPLIED MATERIALS INC /DE"
+ },
+ "LRCX": {
+  "cik": 707549,
+  "ticker_sec": "LRCX",
+  "nombre": "LAM RESEARCH CORP"
+ },
+ "KLAC": {
+  "cik": 319201,
+  "ticker_sec": "KLAC",
+  "nombre": "KLA CORP"
+ },
+ "SNPS": {
+  "cik": 883241,
+  "ticker_sec": "SNPS",
+  "nombre": "SYNOPSYS INC"
+ },
+ "CDNS": {
+  "cik": 813672,
+  "ticker_sec": "CDNS",
+  "nombre": "CADENCE DESIGN SYSTEMS INC"
+ },
+ "SMCI": {
+  "cik": 1375365,
+  "ticker_sec": "SMCI",
+  "nombre": "Super Micro Computer, Inc."
+ },
+ "DELL": {
+  "cik": 1571996,
+  "ticker_sec": "DELL",
+  "nombre": "Dell Technologies Inc."
+ },
+ "HPE": {
+  "cik": 1645590,
+  "ticker_sec": "HPE",
+  "nombre": "Hewlett Packard Enterprise Co"
+ },
+ "ANET": {
+  "cik": 1596532,
+  "ticker_sec": "ANET",
+  "nombre": "Arista Networks, Inc."
+ },
+ "CSCO": {
+  "cik": 858877,
+  "ticker_sec": "CSCO",
+  "nombre": "CISCO SYSTEMS, INC."
+ },
+ "CRDO": {
+  "cik": 1807794,
+  "ticker_sec": "CRDO",
+  "nombre": "Credo Technology Group Holding Ltd"
+ },
+ "ALAB": {
+  "cik": 1736297,
+  "ticker_sec": "ALAB",
+  "nombre": "Astera Labs, Inc."
+ },
+ "MSFT": {
+  "cik": 789019,
+  "ticker_sec": "MSFT",
+  "nombre": "MICROSOFT CORP"
+ },
+ "AMZN": {
+  "cik": 1018724,
+  "ticker_sec": "AMZN",
+  "nombre": "AMAZON COM INC"
+ },
+ "GOOGL": {
+  "cik": 1652044,
+  "ticker_sec": "GOOGL",
+  "nombre": "Alphabet Inc."
+ },
+ "META": {
+  "cik": 1326801,
+  "ticker_sec": "META",
+  "nombre": "Meta Platforms, Inc."
+ },
+ "ORCL": {
+  "cik": 1341439,
+  "ticker_sec": "ORCL",
+  "nombre": "ORACLE CORP"
+ },
+ "CRWV": {
+  "cik": 1769628,
+  "ticker_sec": "CRWV",
+  "nombre": "CoreWeave, Inc."
+ },
+ "AAPL": {
+  "cik": 320193,
+  "ticker_sec": "AAPL",
+  "nombre": "Apple Inc."
+ },
+ "APH": {
+  "cik": 820313,
+  "ticker_sec": "APH",
+  "nombre": "AMPHENOL CORP /DE/"
+ },
+ "JBL": {
+  "cik": 898293,
+  "ticker_sec": "JBL",
+  "nombre": "JABIL INC"
+ },
+ "FLEX": {
+  "cik": 866374,
+  "ticker_sec": "FLEX",
+  "nombre": "FLEX LTD."
+ },
+ "CLS": {
+  "cik": 1030894,
+  "ticker_sec": "CLS",
+  "nombre": "CELESTICA INC"
+ },
+ "FN": {
+  "cik": 1408710,
+  "ticker_sec": "FN",
+  "nombre": "Fabrinet"
+ },
+ "COHR": {
+  "cik": 820318,
+  "ticker_sec": "COHR",
+  "nombre": "COHERENT CORP."
+ },
+ "LITE": {
+  "cik": 1633978,
+  "ticker_sec": "LITE",
+  "nombre": "Lumentum Holdings Inc."
+ },
+ "CIEN": {
+  "cik": 936395,
+  "ticker_sec": "CIEN",
+  "nombre": "CIENA CORP"
+ },
+ "GLW": {
+  "cik": 24741,
+  "ticker_sec": "GLW",
+  "nombre": "CORNING INC /NY"
+ },
+ "WDC": {
+  "cik": 106040,
+  "ticker_sec": "WDC",
+  "nombre": "WESTERN DIGITAL CORP"
+ },
+ "STX": {
+  "cik": 1137789,
+  "ticker_sec": "STX",
+  "nombre": "Seagate Technology Holdings plc"
+ },
+ "SNDK": {
+  "cik": 2023554,
+  "ticker_sec": "SNDK",
+  "nombre": "Sandisk Corp"
+ },
+ "P": {
+  "cik": 1474432,
+  "ticker_sec": "P",
+  "nombre": "Everpure, Inc."
+ },
+ "NTAP": {
+  "cik": 1002047,
+  "ticker_sec": "NTAP",
+  "nombre": "NetApp, Inc."
+ },
+ "TXN": {
+  "cik": 97476,
+  "ticker_sec": "TXN",
+  "nombre": "TEXAS INSTRUMENTS INC"
+ },
+ "ADI": {
+  "cik": 6281,
+  "ticker_sec": "ADI",
+  "nombre": "ANALOG DEVICES INC"
+ },
+ "NXPI": {
+  "cik": 1413447,
+  "ticker_sec": "NXPI",
+  "nombre": "NXP Semiconductors N.V."
+ },
+ "ON": {
+  "cik": 1097864,
+  "ticker_sec": "ON",
+  "nombre": "ON SEMICONDUCTOR CORP"
+ },
+ "MCHP": {
+  "cik": 827054,
+  "ticker_sec": "MCHP",
+  "nombre": "MICROCHIP TECHNOLOGY INC"
+ },
+ "TER": {
+  "cik": 97210,
+  "ticker_sec": "TER",
+  "nombre": "TERADYNE, INC"
+ },
+ "PLTR": {
+  "cik": 1321655,
+  "ticker_sec": "PLTR",
+  "nombre": "Palantir Technologies Inc."
+ },
+ "CRM": {
+  "cik": 1108524,
+  "ticker_sec": "CRM",
+  "nombre": "Salesforce, Inc."
+ },
+ "NOW": {
+  "cik": 1373715,
+  "ticker_sec": "NOW",
+  "nombre": "ServiceNow, Inc."
+ },
+ "SNOW": {
+  "cik": 1640147,
+  "ticker_sec": "SNOW",
+  "nombre": "Snowflake Inc."
+ },
+ "IBM": {
+  "cik": 51143,
+  "ticker_sec": "IBM",
+  "nombre": "INTERNATIONAL BUSINESS MACHINES CORP"
+ },
+ "TSLA": {
+  "cik": 1318605,
+  "ticker_sec": "TSLA",
+  "nombre": "Tesla, Inc."
+ },
+ "NBIS": {
+  "cik": 1513845,
+  "ticker_sec": "NBIS",
+  "nombre": "Nebius Group N.V."
+ },
+ "EQIX": {
+  "cik": 1101239,
+  "ticker_sec": "EQIX",
+  "nombre": "EQUINIX INC"
+ },
+ "DLR": {
+  "cik": 1297996,
+  "ticker_sec": "DLR",
+  "nombre": "DIGITAL REALTY TRUST, INC."
+ },
+ "CORZ": {
+  "cik": 1839341,
+  "ticker_sec": "CORZ",
+  "nombre": "Core Scientific, Inc./tx"
+ },
+ "APLD": {
+  "cik": 1144879,
+  "ticker_sec": "APLD",
+  "nombre": "Applied Digital Corp."
+ },
+ "IREN": {
+  "cik": 1878848,
+  "ticker_sec": "IREN",
+  "nombre": "IREN Ltd"
+ },
+ "CIFR": {
+  "cik": 1819989,
+  "ticker_sec": "CIFR",
+  "nombre": "Cipher Digital Inc."
+ },
+ "PWR": {
+  "cik": 1050915,
+  "ticker_sec": "PWR",
+  "nombre": "QUANTA SERVICES, INC."
+ },
+ "EME": {
+  "cik": 105634,
+  "ticker_sec": "EME",
+  "nombre": "EMCOR Group, Inc."
+ },
+ "FIX": {
+  "cik": 1035983,
+  "ticker_sec": "FIX",
+  "nombre": "COMFORT SYSTEMS USA INC"
+ },
+ "STRL": {
+  "cik": 874238,
+  "ticker_sec": "STRL",
+  "nombre": "STERLING INFRASTRUCTURE, INC."
+ },
+ "VRT": {
+  "cik": 1674101,
+  "ticker_sec": "VRT",
+  "nombre": "Vertiv Holdings Co"
+ },
+ "ETN": {
+  "cik": 1551182,
+  "ticker_sec": "ETN",
+  "nombre": "Eaton Corp plc"
+ },
+ "TT": {
+  "cik": 1466258,
+  "ticker_sec": "TT",
+  "nombre": "Trane Technologies plc"
+ },
+ "JCI": {
+  "cik": 833444,
+  "ticker_sec": "JCI",
+  "nombre": "Johnson Controls International plc"
+ },
+ "NVT": {
+  "cik": 1720635,
+  "ticker_sec": "NVT",
+  "nombre": "nVent Electric plc"
+ },
+ "MOD": {
+  "cik": 67347,
+  "ticker_sec": "MOD",
+  "nombre": "MODEXUS SOLUTIONS, INC."
+ },
+ "CAT": {
+  "cik": 18230,
+  "ticker_sec": "CAT",
+  "nombre": "CATERPILLAR INC"
+ },
+ "CMI": {
+  "cik": 26172,
+  "ticker_sec": "CMI",
+  "nombre": "CUMMINS INC"
+ },
+ "GEV": {
+  "cik": 1996810,
+  "ticker_sec": "GEV",
+  "nombre": "GE Vernova Inc."
+ },
+ "CEG": {
+  "cik": 1868275,
+  "ticker_sec": "CEG",
+  "nombre": "Constellation Energy Corp"
+ },
+ "VST": {
+  "cik": 1692819,
+  "ticker_sec": "VST",
+  "nombre": "Vistra Corp."
+ },
+ "TLN": {
+  "cik": 1622536,
+  "ticker_sec": "TLN",
+  "nombre": "Talen Energy Corp"
+ },
+ "NRG": {
+  "cik": 1013871,
+  "ticker_sec": "NRG",
+  "nombre": "NRG ENERGY, INC."
+ },
+ "BE": {
+  "cik": 1664703,
+  "ticker_sec": "BE",
+  "nombre": "Bloom Energy Corp"
+ },
+ "OKLO": {
+  "cik": 1849056,
+  "ticker_sec": "OKLO",
+  "nombre": "Oklo Inc."
+ },
+ "CCJ": {
+  "cik": 1009001,
+  "ticker_sec": "CCJ",
+  "nombre": "CAMECO CORP"
+ },
+ "WMB": {
+  "cik": 107263,
+  "ticker_sec": "WMB",
+  "nombre": "WILLIAMS COMPANIES, INC."
+ },
+ "D": {
+  "cik": 715957,
+  "ticker_sec": "D",
+  "nombre": "DOMINION ENERGY, INC"
+ },
+ "SO": {
+  "cik": 92122,
+  "ticker_sec": "SO",
+  "nombre": "SOUTHERN CO"
+ },
+ "AEP": {
+  "cik": 4904,
+  "ticker_sec": "AEP",
+  "nombre": "AMERICAN ELECTRIC POWER CO INC"
+ },
+ "ETR": {
+  "cik": 65984,
+  "ticker_sec": "ETR",
+  "nombre": "ENTERGY CORP /DE/"
+ },
+ "NEE": {
+  "cik": 753308,
+  "ticker_sec": "NEE",
+  "nombre": "NEXTERA ENERGY INC"
+ },
+ "DUK": {
+  "cik": 1326160,
+  "ticker_sec": "DUK",
+  "nombre": "Duke Energy CORP"
+ }
+}

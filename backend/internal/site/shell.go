@@ -46,6 +46,11 @@ var tabs = []tab{
 		Sub:  "Rendimientos de 1 a 12 meses y de 1 a 5 años, Sharpe, beta, caída máxima y comparación contra SPY de las acciones de EE. UU. con capitalización mayor a 100 B y de los ETFs de mayor AUM.",
 		Note: "Visor: foto de hoy, sin backtest; precios ajustados por dividendos y splits de Yahoo Finance, y SPY como referencia.",
 	},
+	{
+		ID: "grafo", Group: "Grafo", Label: "Empresas tecnológicas", Title: "Grafo de empresas tecnológicas", File: "grafo.html",
+		Sub:  "Relaciones entre empresas tecnológicas de EE. UU.: quién suministra a quién, quién invierte en quién y quién compite con quién, con la evidencia de cada enlace.",
+		Note: "Grafo: enlaces extraídos de documentos de la SEC (10-K, 13F y 8-K de los últimos 3 años); no es un listado exhaustivo, los informes casi nunca nombran a sus clientes.",
+	},
 }
 
 // aboutTab no está en los grupos: va en la esquina junto a Home.

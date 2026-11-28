@@ -22,3 +22,8 @@ desktop.ini
 
 # DocumentaciÃ³n local (no se sube a GitHub)
 docs/
+
+# Grafo: cachés de la SEC de tools/grafo
+/tools/grafo/cache_*/
+__pycache__/
+/tools/grafo/*.nuevo.json

@@ -1,0 +1,101 @@
+name: Actualizar grafo de empresas
+
+# Cada semana baja de la SEC los 10-K, 13F y 8-K de las empresas del grafo (tools/grafo), valida la calidad de cada fuente, regenera
+# frontend/public/grafo/grafo.json, lo guarda en git y vuelve a publicar el sitio. Cada fuente se valida por separado: si una empeora o
+# falla, conserva su versión anterior, se publican las demás y el job termina en rojo para avisar.
+# Requiere el secret SEC_USER_AGENT (Settings > Secrets and variables > Actions), con el formato "Nombre correo@dominio": la SEC lo
+# exige para identificar a quien descarga.
+on:
+  schedule:
+    - cron: "0 5 * * 1" # lunes, antes de la apertura de EE. UU. (hora UTC)
+  workflow_dispatch:
+
+concurrency:
+  group: grafo
+  cancel-in-progress: false
+
+jobs:
+  actualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions:
+      contents: write # commit de los datos
+      actions: write # lanzar la publicación del sitio
+    env:
+      SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
+    steps:
+      - name: Verificar el secret
+        run: |
+          if [ -z "$SEC_USER_AGENT" ]; then
+            echo "::error::Falta el secret SEC_USER_AGENT (formato: Nombre correo@dominio)."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+
+      - name: Tests
+        working-directory: tools/grafo
+        run: python -m unittest test_grafo
+
+      # Los textos de la SEC ya analizados: sin esta caché cada semana se bajarían de nuevo (~150 MB y varios minutos).
+      - name: Restaurar la caché de la SEC
+        id: cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            tools/grafo/cache_10k
+            tools/grafo/cache_13f
+            tools/grafo/cache_8k
+          key: grafo-sec-${{ github.run_id }}
+          restore-keys: grafo-sec-
+
+      - name: Actualizar desde la SEC
+        id: actualizar
+        working-directory: tools/grafo
+        run: |
+          set +e
+          python actualizar.py
+          echo "codigo=$?" >> "$GITHUB_OUTPUT"
+
+      - name: Guardar la caché de la SEC
+        if: always()
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            tools/grafo/cache_10k
+            tools/grafo/cache_13f
+            tools/grafo/cache_8k
+          key: grafo-sec-${{ github.run_id }}
+
+      - name: Guardar los datos en git
+        id: guardar
+        run: |
+          git add -- tools/grafo/*.json frontend/public/grafo/grafo.json ':!tools/grafo/*.nuevo.json'
+          if git diff --cached --quiet; then
+            echo "Sin cambios en el grafo."
+            echo "cambios=no" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Actualiza el grafo de empresas ($(date -u +%F))"
+          git pull --rebase origin "${GITHUB_REF_NAME}"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
+          echo "cambios=si" >> "$GITHUB_OUTPUT"
+
+      # Un push con el token del workflow no dispara otros workflows: se lanza la publicación a mano.
+      - name: Publicar el sitio
+        if: steps.guardar.outputs.cambios == 'si'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run deploy.yml --ref "${GITHUB_REF_NAME}"
+
+      - name: Avisar si alguna fuente no se actualizó
+        if: steps.actualizar.outputs.codigo != '0'
+        run: |
+          echo "::error::Alguna fuente de la SEC no se actualizó (código ${{ steps.actualizar.outputs.codigo }}); se conservó su versión anterior. Ver el paso «Actualizar desde la SEC»."
+          exit 1
