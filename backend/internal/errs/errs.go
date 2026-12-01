@@ -42,6 +42,8 @@ var (
 		"Sube [data] history_years (debe superar el mayor período + 1 año).")
 	CfgUnknownKey = code("TOP-CFG-004", "error", "Sección o clave desconocida en la configuración",
 		"Casi siempre es un typo en config.toml: compáralo con backend/config.toml.")
+	CfgInvalid = code("TOP-CFG-005", "error", "Valor inválido en la configuración",
+		"Corrige en config.toml las claves que indica el mensaje (por ejemplo batch_size o months en 0, o una fracción fuera de 0 a 1).")
 )
 
 var (

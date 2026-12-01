@@ -189,9 +189,25 @@ func TestPricesRoundTrip(t *testing.T) {
 	if got, _ := LastDates(d); len(got) != 1 {
 		t.Errorf("tras borrar B: %v", got)
 	}
-	must(t, ClearPrices(d))
+	must(t, ReplacePrices(d, nil, nil))
 	if HasPrices(d) {
-		t.Error("ClearPrices")
+		t.Error("ReplacePrices sin filas ni tickers a conservar debe vaciar la tabla")
+	}
+}
+
+func TestReplacePricesKeepsOnlyTheRequestedTickers(t *testing.T) {
+	d := openTemp(t)
+	must(t, SavePrices(d, []model.PriceRow{{Ticker: "KEEP", Date: "2026-01-02", Close: 1}, {Ticker: "OLD", Date: "2026-01-02", Close: 2}, {Ticker: "NEW", Date: "2026-01-02", Close: 3}}))
+	must(t, ReplacePrices(d, []model.PriceRow{{Ticker: "NEW", Date: "2026-01-02", Close: 30}, {Ticker: "NEW", Date: "2026-01-03", Close: 31}}, []string{"KEEP"}))
+	got, err := LastDates(d)
+	must(t, err)
+	if !reflect.DeepEqual(got, map[string]string{"KEEP": "2026-01-02", "NEW": "2026-01-03"}) {
+		t.Fatalf("LastDates = %v", got)
+	}
+	closes, err := ClosesOnOrBefore(d, []string{"KEEP", "NEW"}, "2026-01-02")
+	must(t, err)
+	if closes["KEEP"] != 1 || closes["NEW"] != 30 {
+		t.Fatalf("cierres = %v", closes)
 	}
 }
 

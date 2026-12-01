@@ -247,6 +247,9 @@ func Load(path string) (cfg Config, existed bool, err error) {
 	if undecoded := md.Undecoded(); len(undecoded) > 0 {
 		return cfg, true, unknownKeys(undecoded)
 	}
+	if err := cfg.Validate(); err != nil {
+		return cfg, true, fmt.Errorf("%s: %w", path, err)
+	}
 	return cfg, true, nil
 }
 

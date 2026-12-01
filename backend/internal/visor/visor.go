@@ -273,7 +273,7 @@ func (s *session) section(ctx context.Context, p Profile, ref Ref, spy Returns) 
 	if len(tickers) == 0 {
 		return Section{}, errs.VisNoUniverse.Errorf("%s: el screener no devolvió instrumentos", p.Label)
 	}
-	logx.Infof("Visor: %s: %d instrumentos (%d por descargar, el resto ya se bajó en esta corrida)...", p.Label, len(tickers), s.pending(tickers))
+	logx.Infof("Visor: %s: %d instrumentos (%d por descargar de Yahoo; el resto ya se bajó en otra sección de esta ejecución, el Visor no guarda historial entre ejecuciones)...", p.Label, len(tickers), s.pending(tickers))
 	res := gohoo.ParallelMap(ctx, tickers, cfg.Data.SharesWorkers, func(ctx context.Context, t string) (fetched, error) {
 		return s.fetch(ctx, t)
 	})
