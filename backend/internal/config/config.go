@@ -65,17 +65,18 @@ type Simulation struct {
 }
 
 type Output struct {
-	LogDir       string `toml:"log_dir" json:"log_dir"`
-	BacktestLog  string `toml:"backtest_log" json:"backtest_log"`
-	ActualLog    string `toml:"actual_log" json:"actual_log"`
-	EtfqLog      string `toml:"etfq_log" json:"etfq_log"`
-	QuantLog     string `toml:"quant_log" json:"quant_log"`
-	EvaluatorLog string `toml:"evaluator_log" json:"evaluator_log"`
-	VisorLog     string `toml:"visor_log" json:"visor_log"`
-	ExportLog    string `toml:"export_log" json:"export_log"`
-	PruneLog     string `toml:"prune_log" json:"prune_log"`
-	ReportJSON   string `toml:"report_json" json:"report_json"`
-	HistoryFile  string `toml:"history_file" json:"history_file"`
+	LogDir        string `toml:"log_dir" json:"log_dir"`
+	BacktestLog   string `toml:"backtest_log" json:"backtest_log"`
+	ActualLog     string `toml:"actual_log" json:"actual_log"`
+	EtfqLog       string `toml:"etfq_log" json:"etfq_log"`
+	QuantLog      string `toml:"quant_log" json:"quant_log"`
+	EvaluatorLog  string `toml:"evaluator_log" json:"evaluator_log"`
+	VisorLog      string `toml:"visor_log" json:"visor_log"`
+	DesviacionLog string `toml:"desviacion_log" json:"desviacion_log"`
+	ExportLog     string `toml:"export_log" json:"export_log"`
+	PruneLog      string `toml:"prune_log" json:"prune_log"`
+	ReportJSON    string `toml:"report_json" json:"report_json"`
+	HistoryFile   string `toml:"history_file" json:"history_file"`
 }
 
 type Family struct {
@@ -133,6 +134,13 @@ type Visor struct {
 	MinCoverage       float64  `toml:"min_coverage" json:"min_coverage"`
 }
 
+// Desviacion es el canal de desviación estándar (topwx desviacion): regresión lineal con bandas de ±1 a ±4σ para el S&P 500, ETF e IPSA.
+type Desviacion struct {
+	OutputDir   string  `toml:"output_dir" json:"output_dir"`
+	Years       int     `toml:"years" json:"years"`
+	MinCoverage float64 `toml:"min_coverage" json:"min_coverage"`
+}
+
 type Universe struct {
 	MinCapBillions      float64   `toml:"min_cap_billions" json:"min_cap_billions"`
 	SweepMinCapBillions []float64 `toml:"sweep_min_cap_billions" json:"sweep_min_cap_billions"`
@@ -148,6 +156,7 @@ type Config struct {
 	Quant      Quant      `toml:"quant" json:"quant"`
 	Evaluator  Evaluator  `toml:"evaluator" json:"evaluator"`
 	Visor      Visor      `toml:"visor" json:"visor"`
+	Desviacion Desviacion `toml:"desviacion" json:"desviacion"`
 	Universe   Universe   `toml:"universe" json:"universe"`
 }
 
@@ -186,7 +195,7 @@ func Default() Config {
 		Output: Output{
 			LogDir:      "log",
 			BacktestLog: "topwx_backtest.log", ActualLog: "topwx_actual.log", EtfqLog: "topwx_etfq.log",
-			QuantLog: "topwx_quant.log", EvaluatorLog: "topwx_evaluator.log", VisorLog: "topwx_visor.log", ExportLog: "topwx_export.log", PruneLog: "topwx_prune.log",
+			QuantLog: "topwx_quant.log", EvaluatorLog: "topwx_evaluator.log", VisorLog: "topwx_visor.log", DesviacionLog: "topwx_desviacion.log", ExportLog: "topwx_export.log", PruneLog: "topwx_prune.log",
 			ReportJSON:  "output/report.json",
 			HistoryFile: "history/history.json",
 		},
@@ -209,7 +218,8 @@ func Default() Config {
 			VeteranYears: 50, VeteranCapMinB: 5, VeteranCache: "data/founded.json",
 			EtfTop: 300, EtfAumMinMillions: 500, Rf: 3, MinCoverage: 0.5,
 		},
-		Universe: Universe{MinCapBillions: 10, SweepMinCapBillions: []float64{0, 10, 200}},
+		Desviacion: Desviacion{OutputDir: "output/desviacion", Years: 11, MinCoverage: 0.5},
+		Universe:   Universe{MinCapBillions: 10, SweepMinCapBillions: []float64{0, 10, 200}},
 	}
 }
 

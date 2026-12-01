@@ -115,11 +115,12 @@ topwx pipeline --skip-etfq      # omite los ETFs por gestora
 topwx pipeline --skip-quant     # omite el modelo por score
 topwx pipeline --skip-evaluator # omite el evaluador de empresas
 topwx pipeline --skip-visor     # omite el visor de acciones grandes y ETFs
+topwx pipeline --skip-desviacion # omite el canal de desviación estándar
 topwx pipeline --skip-site      # no genera el sitio estático al final
 ```
 
 Cada paso corre en su propio proceso y, si uno falla, se corta. Al final imprime el tiempo de cada paso.
-Las excepciones son el evaluador de empresas y el visor, que son pasos **opcionales**: si falla (por ejemplo por un límite de Yahoo) se avisa y el pipeline sigue, así el resto se exporta y se publica igual; el resumen lo marca como «FALLÓ (opcional, se siguió)» y el código de salida no cambia.
+Las excepciones son el evaluador de empresas, el visor y el canal de desviación estándar, que son pasos **opcionales**: si falla (por ejemplo por un límite de Yahoo) se avisa y el pipeline sigue, así el resto se exporta y se publica igual; el resumen lo marca como «FALLÓ (opcional, se siguió)» y el código de salida no cambia.
 
 ### Scripts sueltos
 
@@ -297,6 +298,28 @@ columnas, filas (`null` = sin dato) y cómo se formatea y se colorea cada column
   `[visor] tickers` o con `include_leveraged = true`. Las acciones preferentes (sin capitalización propia) quedan fuera.
 - **Cobertura mínima**: si menos de `[visor] min_coverage` (50%) de los instrumentos de un tipo tienen datos, no se guarda nada y se
   conserva el JSON anterior (`TOP-VIS-004`). Los que no tienen historial se avisan con `TOP-VIS-003`.
+
+### Desviación estándar (`topwx desviacion`)
+
+Canal de regresión lineal del cierre ajustado con bandas a ±1, ±2, ±3 y ±4σ (σ de los residuos, ddof = 1, escala lineal, como el indicador de
+TradingView). Para cada instrumento calcula el canal largo (2500 sesiones, ~10 años) y el corto (1250, con su propia regresión), el z de hoy
+(`(precio − recta) / σ`), el z en escala logarítmica (`z_log`), el precio de las bandas -3σ y -4σ y el % que falta para tocarlas. Es una sección
+aparte: arma su propio universo y baja `[desviacion] years` (11) años de precios en cada corrida, sin usar SQLite.
+
+```
+topwx desviacion
+```
+
+- **Universos** (`internal/desviacion/universo.go`): S&P 500 (tabla vigente de Wikipedia: símbolo, nombre y sector GICS; capitalización con
+  `Quotes`), ETF (los mismos de «ETFs por gestora»: se leen del último reporte de `topwx etfq` en SQLite, con su categoría, así que el paso debe
+  correr después de etfq; sin ese reporte el universo falla con `TOP-DES-001`) e IPSA (`ipsa_lista.csv`, tickers `.SN`, precios en CLP).
+  La lista del IPSA se edita a mano y va incluida en el binario (`go:embed`); cambia cada enero. El ranking va por `z` y, en ETF, por `z_log`.
+- **Salida** (`[desviacion] output_dir`, `output/desviacion/`, ignorada por git): por universo, `<id>/index.json` (tabla) y
+  `<id>/series/<TICKER>.json` (precios semanales y coeficientes de ambas regresiones). `topwx site` los copia a `frontend/public/desviacion/` y
+  `desviacion.js` baja la tabla al abrir la página y la serie al elegir un instrumento.
+- **Omitidos**: los instrumentos con menos de 500 sesiones no entran; los de menos de 2500 usan lo disponible (`historia_corta`).
+- **Cobertura mínima**: si menos de `[desviacion] min_coverage` (50%) de un universo tiene precios, ese universo no se guarda y se conserva el
+  anterior (`TOP-DES-003`); un universo que falla no detiene a los demás (`TOP-DES-001`) y solo es error que ninguno quede listo (`TOP-DES-004`).
 
 ### Modelo por score (`topwx quant`)
 
@@ -597,6 +620,10 @@ Para buscar en el log: `grep TOP-BKT backend/log/topwx_backtest.log`.
 | `TOP-VIS-002` | Error | El screener de Yahoo no devolvió instrumentos | Revisa la conexión y `[visor]` (`cap_min_billions`, `etf_top`, `etf_aum_min_millions`); reintenta más tarde. |
 | `TOP-VIS-003` | Aviso | Instrumentos sin historial en Yahoo | Quedan fuera de la tabla; se reintentan en la próxima corrida. |
 | `TOP-VIS-004` | Error | Se obtuvieron datos de muy pocos instrumentos | No se guardó el resultado para no reemplazar el anterior con uno incompleto. Suele ser un límite de Yahoo: reintenta más tarde o baja `[visor] min_coverage`. |
+| `TOP-DES-001` | Aviso | No se pudo calcular un universo del canal de desviación | Se conserva el resultado anterior de ese universo y se sigue con los demás. Revisa la conexión o reintenta más tarde. |
+| `TOP-DES-002` | Aviso | Instrumentos sin precios en Yahoo para el canal de desviación | Quedan fuera del ranking; se reintentan en la próxima corrida. |
+| `TOP-DES-003` | Error | Se obtuvieron precios de muy pocos instrumentos del universo | No se guardó el universo para no reemplazar el anterior con uno incompleto. Suele ser un límite de Yahoo: reintenta más tarde o baja `[desviacion] min_coverage`. |
+| `TOP-DES-004` | Error | No se pudo calcular ningún universo del canal de desviación | Revisa la conexión y el log de la corrida; reintenta más tarde. |
 
 ## Estructura y desarrollo
 
@@ -604,7 +631,7 @@ Para buscar en el log: `grep TOP-BKT backend/log/topwx_backtest.log`.
 backend/           # Go: backtest, Top actual, ranking de ETFs, modelo por score, evaluador de empresas, visor, datos del sitio y base SQLite
   config.toml         # configuración
   history/            # datos que se versionan en git: el historial
-  cmd/topwx/           # línea de comandos: backtest, actual, etfq, quant, evaluator, visor, export, site, prune y pipeline
+  cmd/topwx/           # línea de comandos: backtest, actual, etfq, quant, evaluator, visor, desviacion, export, site, prune y pipeline
   internal/           # la lógica, un paquete por responsabilidad (internal/site genera los datos del sitio)
   output/             # JSON de datos que lee topwx site (report.json, evaluator.json, visor.json); se crea solo
 frontend/             # proyecto Astro del sitio estático; src/data y public/ los genera topwx site (no se versionan)
@@ -618,7 +645,8 @@ frontend/             # proyecto Astro del sitio estático; src/data y public/ l
 | `topwx quant` | Modelo por score: scores de momentum, de salud financiera y técnico del S&P 500 y Markowitz sobre las mejores (sin backtest) |
 | `topwx evaluator` | Evaluador de empresas: análisis fundamental del S&P 500; escribe `output/evaluator.json` |
 | `topwx visor` | Visor: rendimientos, riesgo y comparación contra SPY de las acciones grandes y los ETFs de mayor AUM; escribe `output/visor.json` |
-| `topwx pipeline` | Pipeline completo: backtest (todos los períodos y universos) + Top actual de cada universo + ETFs + modelo por score + evaluador + visor + JSON + datos del sitio + limpieza |
+| `topwx desviacion` | Canal de desviación estándar del S&P 500, ETF e IPSA; escribe `output/desviacion/` |
+| `topwx pipeline` | Pipeline completo: backtest (todos los períodos y universos) + Top actual de cada universo + ETFs + modelo por score + evaluador + visor + desviación estándar + JSON + datos del sitio + limpieza |
 | `topwx prune` | Limpieza de lo viejo: corridas del backtest y caché vencida (el pipeline la corre al final) |
 | `topwx site` | Genera los datos del sitio en `frontend/` (proyecto Astro; el HTML sale de `npm run build`) |
 | `topwx export` | Escribe el JSON en `output/report.json` (lo hacen solos los comandos al terminar) |
@@ -632,10 +660,11 @@ report, cleanup, pipeline...) está en [`backend/README.md`](backend/README.md).
 | Archivo | Responsabilidad |
 |---|---|
 | `site.go`, `build.go` | Paquete; `build.go` lee los JSON (`LoadInputs`), arma los datos de cada página y los escribe en `frontend/` (`Build`); si falta un JSON, la página lo avisa |
-| `shell.go` | Cáscara común: encabezado, pestañas en seis grupos (Momentum, ETFs, Acciones por score, Análisis fundamental, Visor y Grafo), Home / About / tema, subtítulo y pie |
+| `shell.go` | Cáscara común: encabezado, pestañas en siete grupos (Momentum, ETFs, Acciones por score, Análisis fundamental, Visor, Desviación estándar y Grafo), Home / About / tema, subtítulo y pie |
 | `actual_page.go` | Top actual (Home): un bloque por universo con selector, cambios, suplentes y seguimiento |
 | `etfq_page.go`, `quant_page.go` | ETFs por gestora y modelo por score (cómo se calcula, Markowitz y ranking) |
 | `evaluator_page.go`, `evaluator_xlsx.go`, `evalfmt.go` | Evaluador: listado, ficha de cada empresa (`empresas/<TICKER>.json`) y exportación a Excel |
+| `desviacion_page.go` | Desviación estándar: copia `output/desviacion/` a `public/desviacion/` y arma el selector de universos |
 | `visor_page.go`, `visor_format.go` | Visor: filas ya formateadas y valores crudos para filtrar, ordenar y descargar CSV |
 | `lab_page.go`, `chart.go` | Lab: un JSON por vista, universo y período (`lab/<vista>/<universo>-<años>.json`); gráficos SVG |
 | `about_page.go` | About: qué se muestra, conceptos, fuentes y límites |
@@ -648,6 +677,7 @@ report, cleanup, pipeline...) está en [`backend/README.md`](backend/README.md).
 | `src/layouts/Layout.astro` | Cáscara común de todas las páginas |
 | `src/pages/*.astro` | Una página por vista; `lab.astro` redirige a `lab-backtest.html` |
 | `src/components/` | Tablas (`Rows`, `Ths`, `Cell`, `Hint`) y piezas del Lab (`LabBar`, `LabRange`, `LabRows`, `LabChart`) |
+| `src/scripts/desviacion.js` | Desviación estándar: baja el universo elegido, arma resumen, señales y ranking, y dibuja en SVG el canal de 10 y 5 años de cada instrumento |
 | `src/scripts/table.js`, `pager.js`, `visor.js` | Filtros, búsqueda, orden y paginación de las tablas y del Visor |
 | `src/scripts/empresa.js`, `lab.js`, `fetch-json.js` | Páginas de Alpine: piden el JSON de la vista y lo pintan (la ficha incluye los diagramas de flujos) |
 | `tools/grafo/` | Datos del grafo (Python, solo biblioteca estándar): `catalogo.py` (empresas y enlaces curados), `sec.py` (cliente de la SEC con reintentos), `extraer_10k/13f/8k.py`, `calidad.py` (validación), `grafo_tech.py` (escribe `frontend/public/grafo/grafo.json`), `actualizar.py` (pipeline) y `test_grafo.py` (`python -m unittest test_grafo`). Lo corre cada lunes `.github/workflows/grafo.yml`, que necesita el secret `SEC_USER_AGENT` |

@@ -107,7 +107,7 @@ func pub(t *testing.T, out, name string) string  { return read(t, out, "public/"
 
 func TestBuildPaginas(t *testing.T) {
 	out := buildAll(t)
-	for _, f := range []string{"src/data/index.json", "src/data/visor.json", "src/data/etfq.json", "src/data/evaluador.json", "src/data/empresa.json", "src/data/about.json", "src/data/grafo.json",
+	for _, f := range []string{"src/data/index.json", "src/data/visor.json", "src/data/etfq.json", "src/data/evaluador.json", "src/data/empresa.json", "src/data/about.json", "src/data/grafo.json", "src/data/desviacion.json",
 		"src/data/lab-backtest.json", "public/empresas/BRK-B.json", "public/evaluador.xlsx"} {
 		if _, err := os.Stat(filepath.Join(out, filepath.FromSlash(f))); err != nil {
 			t.Errorf("falta %s: %v", f, err)
@@ -292,7 +292,7 @@ func TestOrdenYArchivos(t *testing.T) {
 
 func TestShell(t *testing.T) {
 	sh := newShell("visor", Meta{TopN: 4}, "2026-11-18 20:29:17", nil)
-	if len(sh.Groups) != 6 {
+	if len(sh.Groups) != 7 {
 		t.Errorf("grupos = %d", len(sh.Groups))
 	}
 	if sh.Home.Active || sh.Home.Href != "index.html" || sh.About.Href != "about.html" {

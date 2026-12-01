@@ -27,3 +27,4 @@ docs/
 /tools/grafo/cache_*/
 __pycache__/
 /tools/grafo/*.nuevo.json
+/frontend/public/desviacion/

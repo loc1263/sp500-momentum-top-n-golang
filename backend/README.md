@@ -28,6 +28,7 @@ o sin compilar: `go run ./cmd/topwx pipeline`.
 | `topwx quant` | `[--no-cache]` |
 | `topwx evaluator` | `[--no-cache]` |
 | `topwx visor` | |
+| `topwx desviacion` | |
 | `topwx export` | |
 | `topwx prune` | `[--keep-days N]` |
 
@@ -54,6 +55,7 @@ internal/etf        score de momentum ajustado por riesgo de un ETF (lo usa etfq
 internal/etfq       ETFs de iShares, Vanguard, SPDR, Invesco y Schwab: momentum y calidad (TER y AUM)
 internal/quant      scores de momentum, salud y técnico, Markowitz (puntos interiores) y el JSON del modelo
 internal/evaluator  evaluador de empresas: análisis fundamental del S&P 500 (propio, solo usa gohoo y la lista de tickers)
+internal/desviacion canal de desviación estándar (regresión y bandas ±1..±4σ) del S&P 500, ETF e IPSA (propio, solo usa gohoo)
 internal/visor      visor: rendimientos, riesgo y comparación contra SPY de acciones grandes y ETFs (propio, solo usa gohoo)
 internal/report     el JSON de datos (Top actual, ETFs, modelo por score y backtest)
 internal/site       datos del sitio (un JSON por página para el proyecto Astro de ../frontend): Visor, Top actual, ETFs, Quant, Evaluador, Lab y About

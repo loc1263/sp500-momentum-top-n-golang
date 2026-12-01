@@ -12,7 +12,7 @@ por score, para EE. UU.
 
 ## Qué incluye
 
-La barra de pestañas tiene seis grupos: **Momentum** (Top actual), **ETFs**, **Acciones por score**, **Análisis fundamental** (Evaluador de empresas), **Visor** y **Grafo**. El laboratorio de backtest está en una página aparte (`lab.html`), sin enlace desde el menú.
+La barra de pestañas tiene siete grupos: **Momentum** (Top actual), **ETFs**, **Acciones por score**, **Análisis fundamental** (Evaluador de empresas), **Visor**, **Desviación estándar** y **Grafo**. El laboratorio de backtest está en una página aparte (`lab.html`), sin enlace desde el menú.
 
 - **Top actual**: las N acciones líderes hoy, con suplentes, cambios y próximo rebalanceo.
 - **ETFs por gestora**: los ETFs de iShares, Vanguard, SPDR, Invesco y Schwab, con momentum y calidad (costo y tamaño).
@@ -20,6 +20,7 @@ La barra de pestañas tiene seis grupos: **Momentum** (Top actual), **ETFs**, **
 - **Evaluador de empresas**: análisis fundamental propio de cada acción del S&P 500 (rentabilidad, crecimiento, caja, deuda, valoración, tendencia y comparación con competidores), con un veredicto por categoría. Es independiente de los scores.
 - **Visor**: rendimientos de 1 a 12 meses y de 1 a 5 años, Sharpe, beta, caída máxima y comparación contra SPY de las acciones de EE. UU. con capitalización mayor a 100 B y de los 300 ETFs de mayor AUM, con búsqueda, filtros y orden por columna, fila marcada con un clic y descarga en CSV.
   Incluye la tabla **Más de 50 años**: acciones de EE. UU. de empresas fundadas hace más de 50 años, con ticker, sector, año de fundación, el rendimiento de cada uno de los últimos 5 años calendario y el anualizado y acumulado a 5 años.
+- **Desviación estándar**: canal de regresión lineal del precio con bandas a ±1, ±2, ±3 y ±4 desviaciones estándar (como el indicador de TradingView), en ventanas de 10 y 5 años, para el S&P 500, los ETF de «ETFs por gestora» y el IPSA de Chile. Muestra el resumen, las señales (precio en -3σ o -4σ), el gráfico de cada canal y el ranking completo con filtros y orden por columna. Lo calcula `topwx desviacion` (paso opcional del pipeline).
 - **Grafo**: relaciones entre unas 90 empresas tecnológicas de EE. UU. (quién suministra a quién, quién invierte en quién y quién compite con quién), con vistas de grafo y burbujas, filtros por tipo, fuente, confianza y sector, marca de cuellos de botella y la frase del documento de la SEC que respalda cada enlace. Los datos los actualiza solo cada lunes el workflow `grafo.yml` (descarga de la SEC, validación de calidad y nueva publicación); a mano: `python tools/grafo/actualizar.py`, que requiere la variable `SEC_USER_AGENT`.
 - **Lab** (página aparte, `lab.html`): el laboratorio de backtest de la estrategia de momentum.
   - **Backtest** Point-in-Time, con curva de capital y selecciones en cada rebalanceo.

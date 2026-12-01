@@ -1,0 +1,72 @@
+---
+// Canal de desviación estándar: regresión lineal con bandas de ±1 a ±4σ para el S&P 500, los ETF y el IPSA.
+// Los datos salen de public/desviacion/<universo>/ (topwx desviacion); desviacion.js los baja y dibuja la tabla y los gráficos.
+// Autor: Luis Oyanader C + Claude
+// Fecha: 2026-12-01
+import Layout from '../layouts/Layout.astro';
+import Missing from '../components/Missing.astro';
+import data from '../data/desviacion.json';
+
+const b = data.Body;
+---
+<Layout shell={data}>
+  {data.Page === 'missing' ? <Missing msg={b} /> : (
+  <div id="dv" data-universos={JSON.stringify(b.Universos)}>
+    <div class="controls">
+      <div class="seg" id="dv-universos" role="tablist" aria-label="Universo">
+        {b.Universos.map((u) => <button type="button" role="tab" data-u={u.ID} aria-selected={String(u.Selected)} class={u.Selected ? 'active' : undefined}>{u.Label}</button>)}
+      </div>
+      <span class="muted" id="dv-sello"></span>
+    </div>
+    <p class="muted" id="dv-estado">Cargando…</p>
+
+    <div id="dv-contenido" hidden>
+      <div class="cards" id="dv-kpis"></div>
+
+      <h3 class="dv-h">Señales de compra · tocan -3σ o -4σ</h3>
+      <p class="muted">Instrumentos cuyo precio de hoy está en -3σ o más abajo en el canal de 10 o de 5 años. Haga clic para ver sus gráficos.</p>
+      <div class="dv-chips" id="dv-chips"></div>
+
+      <h3 class="dv-h">Instrumento seleccionado</h3>
+      <div id="dv-detalle"></div>
+
+      <h3 class="dv-h">Ranking completo</h3>
+      <p class="muted">De más barato a más caro según z a 10 años (z log en ETF). Haga clic en un encabezado para ordenar y en una fila para ver su canal.</p>
+      <div class="controls">
+        <label class="grow">Buscar
+          <input type="search" id="dv-q" placeholder="Ticker o nombre">
+        </label>
+        <label>Sector<select id="dv-fs"></select></label>
+        <label>Banda<select id="dv-fb"></select></label>
+        <label>Señal
+          <select id="dv-fm">
+            <option value="">Todas las señales</option>
+            <option value="c10">-3σ a 10 años</option>
+            <option value="c5">-3σ a 5 años</option>
+            <option value="any">-3σ a 10 o 5 años</option>
+          </select>
+        </label>
+        <label class="dv-ck"><input type="checkbox" id="dv-fd"> Solo alcista 10 años</label>
+        <label class="dv-ck"><input type="checkbox" id="dv-fd5"> Solo alcista 5 años</label>
+      </div>
+      <div class="wrap"><table id="dv-tabla"><thead></thead><tbody></tbody></table></div>
+      <nav class="pager" id="dv-pager" aria-label="Páginas de la tabla" hidden></nav>
+
+      <details class="dv-nota">
+        <summary>Cómo leer esta sección</summary>
+        <p id="dv-nota-clp" hidden><b>IPSA:</b> precios y capitalización en pesos chilenos (CLP), de Yahoo Finance (bolsa de Santiago). La lista de acciones es fija (<code>backend/internal/desviacion/ipsa_lista.csv</code>) y se actualiza a mano cuando cambia la composición del índice, normalmente cada enero. Varias acciones tienen poca liquidez y los precios ajustados pueden mostrar saltos.</p>
+        <p id="dv-nota-etf" hidden><b>ETF:</b> los índices crecen de forma exponencial, por eso el ranking se ordena por <b>z log</b> y la banda lineal puede engañar. Las señales -3σ son raras en índices amplios. Bonos y materias primas pueden pasar años sin tendencia o cambiar de régimen, así que su canal es menos fiable. La lista es la misma de «ETFs por gestora» (iShares, Vanguard, SPDR, Invesco y Schwab, los que tienen historia suficiente) y se renueva con cada corrida; incluye ETF apalancados e inversos, cuyo precio decae por el rebalanceo diario y no sigue una tendencia estable, así que su canal no es interpretable.</p>
+        <p>Regresión lineal del cierre ajustado de las últimas 2500 sesiones (≈10 años), con bandas a ±1, ±2, ±3 y ±4 desviaciones estándar de los residuos (como el indicador de TradingView, escala lineal). <b>z</b> = (precio − línea) / σ.</p>
+        <p><b>Dist. -3σ / -4σ %</b>: cuánto debe moverse el precio para tocar la banda; negativo = tiene que caer, positivo = ya está por debajo de la banda; «—» = la banda cae bajo 0.</p>
+        <p><b>z 5a</b> es el mismo cálculo con solo los últimos 5 años (≈1250 sesiones), con su propia regresión y bandas. <b>z log</b> repite el cálculo en escala logarítmica, más justo para acciones que crecieron mucho.</p>
+        <p>La marca <span class="dv-dn">▼</span> junto al ticker señala una regresión con pendiente negativa: estar en -3σ puede reflejar una caída estructural y no solo un precio bajo. Las acciones con menos de 500 sesiones no se incluyen; las de menos de 2500 usan lo disponible.</p>
+        <p><b>Aviso:</b> esta sección es solo informativa y educativa. No constituye asesoría financiera ni recomendación de compra o venta. Depende de datos de terceros (Yahoo Finance) y el desempeño pasado no garantiza resultados futuros.</p>
+      </details>
+    </div>
+  </div>
+  )}
+</Layout>
+<script>
+  import { iniciar } from '../scripts/desviacion.js';
+  iniciar();
+</script>

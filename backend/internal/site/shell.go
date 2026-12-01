@@ -47,6 +47,11 @@ var tabs = []tab{
 		Note: "Visor: foto de hoy, sin backtest; precios ajustados por dividendos y splits de Yahoo Finance, y SPY como referencia.",
 	},
 	{
+		ID: "desviacion", Group: "Desviación estándar", Label: "Canal de precios", Title: "Canal de desviación estándar", File: "desviacion.html",
+		Sub:  "Regresión lineal del precio con bandas a ±1, ±2, ±3 y ±4 desviaciones estándar, en ventanas de 10 y 5 años, para el S&P 500, los ETF y el IPSA de Chile.",
+		Note: "Desviación estándar: precios de cierre ajustados de Yahoo Finance; es una señal estadística y no garantiza que el precio rebote. No es asesoría financiera.",
+	},
+	{
 		ID: "grafo", Group: "Grafo", Label: "Empresas tecnológicas", Title: "Grafo de empresas tecnológicas", File: "grafo.html",
 		Sub:  "Relaciones entre empresas tecnológicas de EE. UU.: quién suministra a quién, quién invierte en quién y quién compite con quién, con la evidencia de cada enlace.",
 		Note: "Grafo: enlaces extraídos de documentos de la SEC (10-K, 13F y 8-K de los últimos 3 años); no es un listado exhaustivo, los informes casi nunca nombran a sus clientes.",

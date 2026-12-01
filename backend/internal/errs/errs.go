@@ -2,7 +2,7 @@
 // lleva su ID.
 //
 // Formato: TOP-<ÁREA>-<NNN>. Áreas: CFG configuración, NET descargas, DAT datos, BKT backtest, ACT Top actual,
-// ETF referencia libre de riesgo de los ETFs, GES ETFs por gestora, QNT modelo por score, EVA evaluador, VIS visor. Los IDs no se reutilizan ni se renumeran: documentarlos en la tabla de errores del README.
+// ETF referencia libre de riesgo de los ETFs, GES ETFs por gestora, QNT modelo por score, EVA evaluador, VIS visor, DES canal de desviación estándar. Los IDs no se reutilizan ni se renumeran: documentarlos en la tabla de errores del README.
 //
 // Fecha: 2026-11-19
 package errs
@@ -144,4 +144,16 @@ var (
 	VisTooFew = code("TOP-VIS-004", "error", "Se obtuvieron datos de muy pocos instrumentos",
 		"No se guardó el resultado para no reemplazar el anterior con uno incompleto. Suele ser un límite de Yahoo: reintenta más tarde "+
 			"o baja [visor] min_coverage.")
+)
+
+var (
+	DesUniverso = code("TOP-DES-001", "warning", "No se pudo calcular un universo del canal de desviación",
+		"Se conserva el resultado anterior de ese universo y se sigue con los demás. Revisa la conexión o reintenta más tarde.")
+	DesSinDatos = code("TOP-DES-002", "warning", "Instrumentos sin precios en Yahoo para el canal de desviación",
+		"Quedan fuera del ranking; se reintentan en la próxima corrida.")
+	DesPocos = code("TOP-DES-003", "error", "Se obtuvieron precios de muy pocos instrumentos del universo",
+		"No se guardó el universo para no reemplazar el anterior con uno incompleto. Suele ser un límite de Yahoo: reintenta más tarde "+
+			"o baja [desviacion] min_coverage.")
+	DesTodos = code("TOP-DES-004", "error", "No se pudo calcular ningún universo del canal de desviación",
+		"Revisa la conexión y el log de la corrida; reintenta más tarde.")
 )
