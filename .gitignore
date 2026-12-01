@@ -28,3 +28,4 @@ docs/
 __pycache__/
 /tools/grafo/*.nuevo.json
 /frontend/public/desviacion/
+/frontend/public/visor/

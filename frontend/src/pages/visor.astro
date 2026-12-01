@@ -1,5 +1,5 @@
 ---
-// Visor de acciones y ETFs: visor.js filtra, ordena y pagina las filas con los valores crudos de <script id="data">.
+// Visor de acciones y ETFs: la página trae pestañas y encabezados; visor.js baja visor/<sección>.json, filtra, ordena y pinta solo la página actual.
 // Fecha: 2026-11-27
 import Layout from '../layouts/Layout.astro';
 import Missing from '../components/Missing.astro';
@@ -9,10 +9,10 @@ const b = data.Body;
 ---
 <Layout shell={data}>
   {data.Page === 'missing' ? <Missing msg={b} /> : (
-  <Fragment>
+  <div id="visor" data-date={b.Date}>
   <div class="controls">
     <div class="seg" role="tablist" aria-label="Tipo de instrumento">
-      {b.Sections.map((s, i) => <button type="button" role="tab" data-sec={s.ID} aria-selected={String(i === 0)} class={i === 0 ? 'active' : undefined}>{s.Label} (<span class="n">{s.Rows.length}</span>)</button>)}
+      {b.Sections.map((s, i) => <button type="button" role="tab" data-sec={s.ID} aria-selected={String(i === 0)} data-count={s.Count} class={i === 0 ? 'active' : undefined}>{s.Label} (<span class="n">{s.Count}</span>)</button>)}
     </div>
     <label class="grow">Buscar
       <input type="search" id="q" placeholder="Ticker, nombre, sector o categoría; varios con comas">
@@ -42,19 +42,13 @@ const b = data.Body;
         </tr>
       </thead>
       <tbody>
-        {s.Rows.map((r, i) => (
-        <tr data-i={r.Index} hidden={i >= 12}>
-          {r.Cells.map((c) => <td class={c.Class || undefined} title={c.Title || undefined}>{c.Href ? <a href={c.Href} target="_blank" rel="noopener noreferrer" title={`Ver ${c.Text} en stockanalysis.com`}><strong>{c.Text}</strong></a> : c.Text}</td>)}
-        </tr>
-        ))}
-        <tr class="empty" hidden><td colspan={s.Cols.length} class="muted">Ningún instrumento coincide con la búsqueda.</td></tr>
+        <tr class="empty"><td colspan={s.Cols.length} class="muted">Cargando…</td></tr>
       </tbody>
     </table>
   </div>
   ))}
   <nav class="pager" id="pager" aria-label="Paginación de la tabla" hidden></nav>
-  <script type="application/json" id="data" set:html={b.Data}></script>
-  </Fragment>
+  </div>
   )}
   <script>
     import '../scripts/visor.js';

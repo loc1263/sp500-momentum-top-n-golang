@@ -118,13 +118,24 @@ func Build(in Inputs, siteDir string) (string, error) {
 	return b.data, nil
 }
 
+// visorDir es la carpeta de public/ con el JSON de cada sección del Visor.
+const visorDir = "visor"
+
 func (b *builder) visor(p *visor.Payload) error {
 	if p == nil {
 		return b.missing("visor.html", "visor", "No se pudo cargar el JSON del Visor. Ejecute topwx visor (o el pipeline) en backend/ y vuelva a generar el sitio.")
 	}
-	body, err := newVisorPage(*p)
+	body, data, err := newVisorPage(*p)
 	if err != nil {
 		return err
+	}
+	if err := os.RemoveAll(filepath.Join(b.public, visorDir)); err != nil {
+		return err
+	}
+	for _, sd := range data {
+		if err := b.writePublic(visorDir+"/"+sd.ID+".json", sd); err != nil {
+			return err
+		}
 	}
 	return b.write("visor.html", "visor", "visor", body)
 }

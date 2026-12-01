@@ -1,24 +1,44 @@
-// Interactividad del Visor sobre el HTML que pinta Astro: pestañas, búsqueda de varios tickers, filtros por columna, orden,
-// paginación, marca de fila y CSV. Trabaja con los valores crudos del <script id="data"> y solo mueve / oculta las filas.
+// Interactividad del Visor: baja visor/<sección>.json (valores crudos y celdas ya formateadas por Go) de la sección que se ve, y con
+// pestañas, búsqueda de varios tickers, filtros por columna, orden, paginación, marca de fila y CSV pinta solo la página actual.
 // Sin dependencias.
 //
 // Fecha: 2026-11-19
 
 import './pager.js';
+import { fetchJSON } from './fetch-json.js';
 
 (() => {
   const PAGE_SIZE = 12;
-  const data = JSON.parse(document.getElementById('data').textContent);
   const $ = (sel, root = document) => root.querySelector(sel);
+  const root = $('#visor');
+  if (!root) return;
+  const date = root.dataset.date;
 
-  const sections = data.sections.map((sec) => {
-    const wrap = $(`.wrap[data-sec="${sec.id}"]`);
-    const body = $('tbody', wrap);
-    const trs = [...body.querySelectorAll('tr[data-i]')];
-    return { ...sec, wrap, body, trs, empty: $('tr.empty', body), heads: [...wrap.querySelectorAll('.sort')], index: new Map(sec.rows.map((r, i) => [r, i])) };
+  const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const safeUrl = (u) => (/^https?:\/\//i.test(u) ? esc(u) : '#');
+
+  // Cada sección empieza solo con su encabezado; sus filas llegan con ensure().
+  const sections = [...document.querySelectorAll('.wrap[data-sec]')].map((wrap) => {
+    const empty = $('tr.empty', wrap);
+    return {
+      id: wrap.dataset.sec, wrap, body: $('tbody', wrap), empty, emptyCell: empty.firstElementChild,
+      emptyText: 'Ningún instrumento coincide con la búsqueda.', heads: [...wrap.querySelectorAll('.sort')],
+      loaded: false, failed: false, cols: [], text: [], search: [], rows: [], cells: [], index: new Map(),
+    };
   });
 
   const state = { section: 0, query: '', filters: {}, sortIndex: null, descending: true, page: 0, marked: null };
+
+  async function ensure(sec) {
+    if (sec.loaded) return true;
+    const d = await fetchJSON(`visor/${sec.id}.json`);
+    if (!d) {
+      sec.failed = true;
+      return false;
+    }
+    Object.assign(sec, { cols: d.cols, text: d.text, search: d.search, rows: d.rows, cells: d.cells, index: new Map(d.rows.map((r, i) => [r, i])), loaded: true, failed: false });
+    return true;
+  }
 
   const toNumber = (v) => {
     const t = String(v ?? '').trim();
@@ -74,8 +94,20 @@ import './pager.js';
 
   const current = () => {
     const sec = sections[state.section];
+    if (!sec.loaded) return { sec, rows: [] };
     return { sec, rows: sortRows(filterColumns(sec, filterRows(sec, state.query), state.filters), state.sortIndex, state.descending) };
   };
+
+  const cellHtml = (c) => {
+    const text = esc(c.t);
+    const inner = c.h ? `<a href="${safeUrl(c.h)}" target="_blank" rel="noopener noreferrer" title="Ver ${text} en stockanalysis.com"><strong>${text}</strong></a>` : text;
+    return `<td${c.c ? ` class="${esc(c.c)}"` : ''}${c.n ? ` title="${esc(c.n)}"` : ''}>${inner}</td>`;
+  };
+
+  function rowHtml(sec, i) {
+    const marked = state.marked && state.marked.section === sec.id && state.marked.index === i;
+    return `<tr data-i="${i}"${marked ? ' class="marked"' : ''}>${sec.cells[i].map(cellHtml).join('')}</tr>`;
+  }
 
   function render() {
     const { sec, rows } = current();
@@ -83,13 +115,15 @@ import './pager.js';
     state.page = Math.min(state.page, pages - 1);
 
     const shown = rows.slice(state.page * PAGE_SIZE, (state.page + 1) * PAGE_SIZE);
-    for (const tr of sec.trs) tr.hidden = true;
-    for (const r of shown) {
-      const tr = sec.trs[sec.index.get(r)];
-      tr.hidden = false;
-      sec.body.insertBefore(tr, sec.empty);
+    sec.body.innerHTML = '';
+    if (sec.loaded) {
+      sec.body.insertAdjacentHTML('beforeend', shown.map((r) => rowHtml(sec, sec.index.get(r))).join(''));
+      sec.emptyCell.textContent = sec.emptyText;
+    } else {
+      sec.emptyCell.textContent = sec.failed ? 'No se pudieron cargar los datos del Visor.' : 'Cargando…';
     }
-    sec.empty.hidden = rows.length > 0;
+    sec.empty.hidden = sec.loaded && rows.length > 0;
+    sec.body.appendChild(sec.empty);
 
     sec.heads.forEach((b, i) => {
       const on = state.sortIndex === i;
@@ -100,7 +134,7 @@ import './pager.js';
     document.querySelectorAll('.seg button').forEach((b, i) => {
       b.classList.toggle('active', i === state.section);
       b.setAttribute('aria-selected', String(i === state.section));
-      $('.n', b).textContent = i === state.section ? rows.length : sections[i].rows.length;
+      $('.n', b).textContent = i === state.section && sec.loaded ? rows.length : b.dataset.count;
     });
     sections.forEach((s, i) => (s.wrap.hidden = i !== state.section));
 
@@ -116,12 +150,15 @@ import './pager.js';
     document.querySelectorAll('.filters input, .filters select').forEach((el) => (el.value = ''));
   }
 
-  function selectSection(i) {
+  async function selectSection(i) {
     state.section = i;
     state.sortIndex = null;
     state.page = 0;
     resetFilters();
     render();
+    if (await ensure(sections[i])) {
+      if (state.section === i) render();
+    } else if (state.section === i) render();
   }
 
   function sortBy(i) {
@@ -140,7 +177,7 @@ import './pager.js';
     const url = URL.createObjectURL(new Blob([toCsv(sec, rows)], { type: 'text/csv;charset=utf-8' }));
     const a = document.createElement('a');
     a.href = url;
-    a.download = `visor_${sec.id}_${data.date}.csv`;
+    a.download = `visor_${sec.id}_${date}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   }
@@ -180,11 +217,13 @@ import './pager.js';
     }
     const tr = e.target.closest('tbody tr[data-i]');
     if (tr && !e.target.closest('a')) {
-      const on = !tr.classList.contains('marked');
-      document.querySelectorAll('tr.marked').forEach((r) => r.classList.remove('marked'));
-      tr.classList.toggle('marked', on);
+      const sec = sections[state.section];
+      const index = Number(tr.dataset.i);
+      const same = state.marked && state.marked.section === sec.id && state.marked.index === index;
+      state.marked = same ? null : { section: sec.id, index };
+      render();
     }
   });
 
-  render();
+  selectSection(0);
 })();

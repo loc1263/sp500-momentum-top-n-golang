@@ -116,9 +116,16 @@ func TestBuildPaginas(t *testing.T) {
 
 	visor := page(t, out, "visor")
 	wantAll(t, "visor", visor,
-		"https://stockanalysis.com/stocks/brk.b/", "https://stockanalysis.com/etf/voo/", `"Label":"Acciones"`, `"Class":"pos r"`, "5122", "12.345",
-		`"DocTitle":"Momentum y Scores · Visor de acciones y ETFs"`, `"Href":"visor.html","Active":true`, "Corrida del 2026-11-18.", "comisión de 0,05% por lado",
-		"Berkshire <Hathaway>")
+		`"Label":"Acciones","Count":2`, `"Date":"2026-11-18"`, `"Kind":"select"`,
+		`"DocTitle":"Momentum y Scores · Visor de acciones y ETFs"`, `"Href":"visor.html","Active":true`, "Corrida del 2026-11-18.", "comisión de 0,05% por lado")
+	for _, no := range []string{"Berkshire", "5122"} {
+		if strings.Contains(visor, no) {
+			t.Errorf("la página del Visor no debe llevar las filas (%q): van en public/visor/<sección>.json", no)
+		}
+	}
+	wantAll(t, "visor/acciones", pub(t, out, "visor/acciones.json"),
+		"https://stockanalysis.com/stocks/brk.b/", `"c":"pos r"`, "5122", "12.345", "Berkshire <Hathaway> & Co", `"rows":[["BRK-B"`, `"search":[0,1]`, `"text":[true,true,false,false,false,true]`)
+	wantAll(t, "visor/etf", pub(t, out, "visor/etf.json"), "https://stockanalysis.com/etf/voo/", `"id":"etf"`)
 
 	wantAll(t, "index", page(t, out, "index"),
 		`"Title":"Top 4 del S&P 500"`, `{"Value":"0","Label":"índice completo"`, `{"Value":"200","Label":"mega-cap","Selected":true}`, "+25,0%", "3.000", "200,50", "100,0%",
