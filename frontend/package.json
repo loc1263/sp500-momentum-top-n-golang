@@ -14,7 +14,6 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@astrojs/alpinejs": "^1.0.0",
     "alpinejs": "^3.17.5",
     "astro": "^7.4.13"
   },

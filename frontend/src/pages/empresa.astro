@@ -3,9 +3,11 @@
 // Alpine pinta las métricas, minigráficos y pares a partir de empresas/<TICKER>.json (datos ya formateados por Go).
 // Fecha: 2026-11-27
 import Layout from '../layouts/Layout.astro';
+import AlpineScripts from '../components/AlpineScripts.astro';
 import data from '../data/empresa.json';
 ---
 <Layout shell={data}>
+<AlpineScripts />
 <div x-data="empresa" x-cloak>
   <template x-if="!c">
     <div class="head">

@@ -97,7 +97,7 @@ vista, sin servidor, y `frontend/dist` se puede publicar en cualquier hosting es
 `SITE_BASE=/<repositorio> npm run build`. Requiere Node.js 22.12 o superior.
 
 Para no generar cientos de archivos, el evaluador y el Lab no tienen una página por empresa ni por universo y período: son una página por vista
-y Go deja los datos ya formateados en archivos JSON chicos (`empresas/<TICKER>.json`, `lab/<vista>/<clave>.json`) que el navegador pide solo cuando los necesita y que Alpine (integración `@astrojs/alpinejs`) pinta en el navegador. La
+y Go deja los datos ya formateados en archivos JSON chicos (`empresas/<TICKER>.json`, `lab/<vista>/<clave>.json`) que el navegador pide solo cuando los necesita y que Alpine (se carga solo en esas páginas, desde `src/scripts/alpine-app.js`) pinta en el navegador. La
 empresa, el universo y el período se eligen con el hash de la dirección (`empresa.html#AAPL`, `lab-backtest.html#200-10`). Los scripts de Astro
 son módulos, así que el sitio no abre con `file://`: use `npm run preview` o un servidor estático. Sin JavaScript, esas páginas no muestran contenido.
 

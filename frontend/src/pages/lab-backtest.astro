@@ -2,6 +2,7 @@
 // Lab · backtest: Alpine lo pinta con la página del universo y período elegidos en lab/<vista>/<clave>.json (scripts/lab.js).
 // Fecha: 2026-11-27
 import Layout from '../layouts/Layout.astro';
+import AlpineScripts from '../components/AlpineScripts.astro';
 import Missing from '../components/Missing.astro';
 import LabBar from '../components/LabBar.astro';
 import LabRange from '../components/LabRange.astro';
@@ -10,6 +11,7 @@ import LabChart from '../components/LabChart.astro';
 import data from '../data/lab-backtest.json';
 ---
 <Layout shell={data}>
+  <AlpineScripts />
   {data.Page === 'missing' ? <Missing msg={data.Body} /> : (
   <Fragment>
 <div x-data="lab('backtest')" x-cloak>
