@@ -42,8 +42,8 @@ const b = data.Body;
         </tr>
       </thead>
       <tbody>
-        {s.Rows.map((r) => (
-        <tr data-i={r.Index}>
+        {s.Rows.map((r, i) => (
+        <tr data-i={r.Index} hidden={i >= 12}>
           {r.Cells.map((c) => <td class={c.Class || undefined} title={c.Title || undefined}>{c.Href ? <a href={c.Href} target="_blank" rel="noopener noreferrer" title={`Ver ${c.Text} en stockanalysis.com`}><strong>{c.Text}</strong></a> : c.Text}</td>)}
         </tr>
         ))}
