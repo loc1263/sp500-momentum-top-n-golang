@@ -20,3 +20,5 @@ npm test           # vitest + jsdom + @vue/test-utils (src/**/*.test.js)
 - `src/views`: una vista por página; `src/components`: cáscara (`AppShell`), tablas (`DataTable`...) y piezas del Lab; `src/composables`: datos de página,
   tema, empresa y Lab; `src/lib`: lógica sin Vue (tablas, Visor, desviación, grafo en canvas, gráficos, enlaces); los tests van junto (`*.test.js`).
 - `src/styles/site.css`: estilos y temas; las reglas para móvil (≤ 640 px) están en los bloques `@media`. El sitio debe verse bien en PC y smartphones.
+- Sin saltos de diseño: lo que carga tarde reserva su espacio (`scrollbar-gutter`, `.page` de alto mínimo con el pie al fondo, `thead.sin-datos` en las tablas,
+  alturas mínimas en la cáscara, el detalle de Desviación y el panel del Grafo) y `useColumnasEstables` evita que las columnas se corran al paginar o filtrar.

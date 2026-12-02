@@ -661,7 +661,7 @@ report, cleanup, pipeline...) está en [`backend/README.md`](backend/README.md).
 | Archivo | Responsabilidad |
 |---|---|
 | `site.go`, `build.go` | Paquete; `build.go` lee los JSON (`LoadInputs`), arma los datos de cada página y los escribe en `frontend/` (`Build`); si falta un JSON, la página lo avisa |
-| `shell.go` | Cáscara común: encabezado, pestañas en siete grupos (Momentum, ETFs, Acciones por score, Análisis fundamental, Visor, Desviación estándar y Grafo), Home / About / tema, subtítulo y pie |
+| `shell.go` | Cáscara común: encabezado, pestañas en siete grupos (Momentum, ETFs, Acciones por score, Análisis fundamental, Visor, Desviación estándar y Grafo), Home / About / tema, subtítulo y pie (fecha de generación y aviso de que no es una recomendación de inversión) |
 | `actual_page.go` | Top actual (Home): un bloque por universo con selector, cambios, suplentes y seguimiento |
 | `etfq_page.go`, `quant_page.go` | ETFs por gestora y modelo por score (cómo se calcula, Markowitz y ranking) |
 | `evaluator_page.go`, `evaluator_xlsx.go`, `evalfmt.go` | Evaluador: listado, ficha de cada empresa (`empresas/<TICKER>.json`) y exportación a Excel |
@@ -681,7 +681,7 @@ report, cleanup, pipeline...) está en [`backend/README.md`](backend/README.md).
 | `src/components/AppShell.vue` | Cáscara común de todas las páginas |
 | `src/views/*.vue` | Una vista por página |
 | `src/components/` | Tablas (`DataTable`, `TableCell`, `SortHeader`, `Pager`, `Hint`) y piezas del Lab (`LabBar`, `LabRange`, `LabRows`, `LabChart`) |
-| `src/composables/` | `usePage` (JSON de página), `useTheme`, `useEmpresa`, `useLab` |
+| `src/composables/` | `usePage` (JSON de página), `useTheme`, `useEmpresa`, `useLab`, `useColumnasEstables` (el ancho de cada columna solo crece, así no se corren al paginar o filtrar) |
 | `src/lib/desviacion.js` | Desviación estándar: baja el universo elegido, arma resumen, señales y ranking, y dibuja en SVG el canal de 10 y 5 años de cada instrumento |
 | `src/lib/table.js` | Lógica pura de las tablas: filtros, búsqueda, orden y paginación. Las tablas grandes (Modelo por score, ETFs por gestora y Evaluador) bajan sus filas de `tablas/<nombre>.json` y pintan solo la página actual; las chicas (Top actual) llevan las filas en `data/<página>.json` |
 | `src/lib/visor.js` | Visor (con `VisorView.vue`): baja `visor/<sección>.json` al abrir cada pestaña, filtra, ordena y pinta solo las 12 filas de la página actual |
@@ -692,6 +692,8 @@ report, cleanup, pipeline...) está en [`backend/README.md`](backend/README.md).
 | `src/lib/hint-pop.js`, `bunny.js`, `links.js` | Globo de ayuda táctil, conejito del pie y navegación SPA con los enlaces que arma Go |
 | `src/styles/site.css` | Estilos, temas y reglas para móvil (≤ 640 px) |
 | `src/**/*.test.js` | Tests de la lógica y los componentes (vitest + jsdom + @vue/test-utils) |
+
+**Estabilidad del diseño.** Para que nada salte mientras cargan los datos (layout shift): `html` reserva el espacio de la barra de scroll (`scrollbar-gutter: stable`); `.page` ocupa al menos el alto de la pantalla y el pie queda al fondo; la cáscara, el detalle de Desviación y el panel del Grafo reservan su alto antes de que lleguen los datos; el encabezado de una tabla permanece oculto (`thead.sin-datos`, mantiene su espacio) hasta que la tabla tiene datos; y la primera celda de una fila lleva siempre un borde derecho transparente que el hover solo colorea. Al agregar una vista que carga datos tarde, reservar su alto o su ancho de la misma forma.
 
 El sitio está pensado para PC y smartphones: en móvil las pestañas se acomodan en varias filas, las tablas se desplazan de lado con la primera columna fija, los campos y botones tienen tamaño táctil y las ayudas (`?`) se abren con un toque.
 
