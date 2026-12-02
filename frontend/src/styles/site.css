@@ -83,7 +83,7 @@ input, select {
 .btn, #theme { border-radius: var(--radius-sm); }
 .btn:disabled { opacity: .4; cursor: default; }
 
-.wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); box-shadow: var(--shadow); }
+.wrap { position: relative; overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); box-shadow: var(--shadow); }
 table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
 th, td { padding: 3px 12px; line-height: 1.35; text-align: left; white-space: nowrap; border-bottom: 1px solid var(--line); }
 th {
