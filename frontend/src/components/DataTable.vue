@@ -102,7 +102,7 @@ function clic(e, fila) {
     <slot name="controls" :state="state" :count="count" />
     <div class="wrap">
       <table ref="tablaEl">
-        <thead>
+        <thead :class="{ 'sin-datos': loading }">
           <tr>
             <slot name="head">
               <SortHeader

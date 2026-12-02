@@ -21,6 +21,7 @@ const aRuta = (href, conservarHash = false) => {
 
 <template>
   <main class="page">
+    <div v-if="!shell" class="reserva-cascara" aria-hidden="true"></div>
     <header v-if="shell" class="top">
       <div class="corner">
         <RouterLink v-slot="{ href, navigate }" custom :to="aRuta(shell.Home.Href)">
@@ -47,7 +48,7 @@ const aRuta = (href, conservarHash = false) => {
       </div>
     </nav>
 
-    <slot />
+    <div class="contenido"><slot /></div>
 
     <footer v-if="shell">{{ shell.Footer }}</footer>
   </main>
