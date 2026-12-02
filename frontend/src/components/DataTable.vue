@@ -5,6 +5,7 @@
 <script setup>
 import { computed, reactive, ref, shallowRef, watch } from 'vue';
 import { useRouter } from 'vue-router';
+import { useColumnasEstables } from '../composables/useColumnasEstables.js';
 import { destino } from '../lib/destino.js';
 import { fetchJSON } from '../lib/fetch-json.js';
 import { enVista, filaCompacta, filaInline, filtrarOrdenar, irA, paginar } from '../lib/table.js';
@@ -24,6 +25,8 @@ const props = defineProps({
 });
 
 const router = useRouter();
+const tablaEl = ref(null);
+useColumnasEstables(tablaEl);
 const origen = props.initial;
 const initialIdx = props.cols.findIndex((c) => c.Initial);
 const initialDesc = initialIdx >= 0 && props.cols[initialIdx].Initial === 'desc';
@@ -98,7 +101,7 @@ function clic(e, fila) {
   <div data-table :data-page-size="pageSize" :data-src="src || null">
     <slot name="controls" :state="state" :count="count" />
     <div class="wrap">
-      <table>
+      <table ref="tablaEl">
         <thead>
           <tr>
             <slot name="head">

@@ -6,6 +6,7 @@
 import { computed, nextTick, reactive, ref, shallowRef, watch } from 'vue';
 import PageGate from '../components/PageGate.vue';
 import Pager from '../components/Pager.vue';
+import { useColumnasEstables } from '../composables/useColumnasEstables.js';
 import { usePage } from '../composables/usePage.js';
 import { BANDAS, PAG, claseBanda, claseCelda, claveZ, columnas, datosCaja, filtrar, fmt, ordenar, svgCanal, textoNumerico, zbar } from '../lib/desviacion.js';
 import { fetchJSON } from '../lib/fetch-json.js';
@@ -22,6 +23,7 @@ const pg = ref(0);
 const f = reactive({ q: '', sector: '', banda: '', sig: '', alcista10: false, alcista5: false });
 const tabla = ref(null);
 const detalle = ref(null);
+useColumnasEstables(tabla, () => U.value?.id);
 let cargaId = 0;
 let universoId = 0;
 
@@ -53,21 +55,30 @@ const mostrar = async (ticker, desplazar = true) => {
   if (id !== cargaId) return;
   sel.value = ticker;
   serie.value = s;
+  await nextTick();
+  fijarDetalle(false);
   if (desplazar) {
     await nextTick();
     detalle.value?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
   }
 };
 
+// Fija la altura del detalle mientras llega la serie nueva para que la página no se acorte y vuelva a crecer.
+const fijarDetalle = (fijar) => {
+  if (detalle.value) detalle.value.style.minHeight = fijar ? `${detalle.value.offsetHeight}px` : '';
+};
+
 async function cargar(id) {
   universo.value = id;
   const mia = ++universoId;
   estado.value = 'Cargando…';
+  fijarDetalle(true);
   const datos = await fetchJSON(`desviacion/${id}/index.json`);
   if (mia !== universoId) return;
   estado.value = datos ? '' : 'No se pudo cargar este universo.';
   if (!datos) {
     U.value = null;
+    fijarDetalle(false);
     return;
   }
   U.value = datos;
@@ -129,9 +140,9 @@ const seniales = (r) => [r.z <= -3 ? `10a ${fmt(r.z)}` : '', r.z5 <= -3 ? `5a ${
             @click="cargar(u.ID)"
           >{{ u.Label }}</button>
         </div>
-        <span v-if="U" id="dv-sello" class="muted">Datos al <b>{{ U.generado }}</b> · <b>{{ U.rows.length }}</b> {{ noun }} · canal de <b>{{ U.N }}</b> sesiones<template v-if="U.moneda === 'CLP'"> · precios en pesos chilenos</template></span>
+        <span v-if="estado" id="dv-estado" class="muted">{{ estado }}</span>
+        <span v-else-if="U" id="dv-sello" class="muted">Datos al <b>{{ U.generado }}</b> · <b>{{ U.rows.length }}</b> {{ noun }} · canal de <b>{{ U.N }}</b> sesiones<template v-if="U.moneda === 'CLP'"> · precios en pesos chilenos</template></span>
       </div>
-      <p v-if="estado" id="dv-estado" class="muted">{{ estado }}</p>
 
       <div v-if="U" id="dv-contenido">
         <div id="dv-kpis" class="cards">

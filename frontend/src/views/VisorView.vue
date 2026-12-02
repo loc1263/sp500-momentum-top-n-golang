@@ -2,15 +2,18 @@
 <!-- Autor: Luis Oyanader C + Claude -->
 <!-- Fecha: 2026-12-01 -->
 <script setup>
-import { computed, reactive, shallowReactive, watch } from 'vue';
+import { computed, reactive, ref, shallowReactive, watch } from 'vue';
 import PageGate from '../components/PageGate.vue';
 import Pager from '../components/Pager.vue';
+import { useColumnasEstables } from '../composables/useColumnasEstables.js';
 import { usePage } from '../composables/usePage.js';
 import { fetchJSON } from '../lib/fetch-json.js';
 import { safeUrl } from '../lib/safe.js';
 import { PAGE_SIZE, filterColumns, filterRows, hasFilter, sortRows, toCsv } from '../lib/visor.js';
 
 const { page, state: estadoPagina } = usePage('visor');
+const tablas = ref([]);
+useColumnasEstables(tablas);
 
 const state = reactive({ section: 0, query: '', filters: {}, sortIndex: null, descending: true, page: 0, marked: null });
 // Datos de cada sección ya bajada (id → { cols, text, search, rows, cells, index }); cada sección baja su JSON la primera vez que se ve.
@@ -131,8 +134,8 @@ function descargar() {
       <p class="muted">«Más de 50 años»: acciones de EE. UU. de empresas fundadas hace más de 50 años (el año sale del resumen del negocio de Yahoo, «founded in…» o «incorporated in…»; si el resumen no lo dice, la empresa no aparece). Los años son calendario completos (cierre de diciembre contra el de diciembre anterior); el acumulado y el anualizado a 5 años componen esos cinco rendimientos anuales.</p>
 
       <div v-for="(s, i) in secciones" v-show="i === state.section" :key="s.ID" class="wrap" :data-sec="s.ID">
-        <table>
-          <thead>
+        <table ref="tablas">
+          <thead :class="{ 'sin-datos': !cargadas[s.ID] }">
             <tr>
               <th v-for="(c, j) in s.Cols" :key="c.Name" :class="c.Text ? null : 'r'" :aria-sort="i === state.section && state.sortIndex === j ? (state.descending ? 'descending' : 'ascending') : 'none'">
                 <button type="button" class="sort" :data-col="j" @click="ordenar(j)">{{ c.Label }}<span class="arrow">{{ i === state.section && state.sortIndex === j ? (state.descending ? ' ▼' : ' ▲') : '' }}</span></button>
