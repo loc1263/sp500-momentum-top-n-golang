@@ -1,4 +1,4 @@
-// Páginas del Lab (backtest): una por vista (lab-<vista>.html) que Alpine pinta con los datos de lab/<vista>/<clave>.json, ya armados por Go
+// Páginas del Lab (backtest): una por vista (lab-<vista>.html) que Vue pinta con los datos de lab/<vista>/<clave>.json, ya armados por Go
 // para cada universo y período. El universo y el período elegidos van en el hash (lab-backtest.html#200-10); los selectores solo
 // lo cambian.
 //

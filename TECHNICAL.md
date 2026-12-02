@@ -75,31 +75,31 @@ Los comandos del backend se corren desde `backend/` (las rutas del config son re
 
 ### Generar y abrir el sitio
 
-El sitio tiene dos partes: Go deja los datos de cada página y Astro (`frontend/`) los pinta en HTML estático.
+El sitio tiene dos partes: Go deja los datos de cada página y una SPA de Vue 3 con Vite (`frontend/`) los baja y los pinta en el navegador.
 
 ```
-topwx pipeline                          # datos + JSON + datos del sitio en ../frontend (src/data y public)
+topwx pipeline                          # datos + JSON + datos del sitio en ../frontend (public/data y public)
 topwx site                              # regenera esos datos desde los JSON de output/ (sin descargar nada)
 topwx site --out ../frontend --report output/report.json --visor output/visor.json --evaluator output/evaluator.json
 cd ../frontend
 npm install                             # solo la primera vez
-npm run dev                             # desarrollo en http://localhost:4321
-npm run build                           # sitio estático en frontend/dist (npm run preview para verlo)
-npm test                                # tests de los scripts del navegador
+npm run dev                             # desarrollo en http://localhost:5173
+npm run build                           # SPA estática en frontend/dist (npm run preview para verla)
+npm test                                # tests de la lógica y los componentes (vitest + jsdom)
 ```
 
 `topwx site` (paquete `internal/site`) lee `output/report.json` (Top actual, ETFs, modelo por score, backtest y About), `output/evaluator.json`
-(Evaluador) y `output/visor.json` (Visor), que dejan `topwx pipeline`, `topwx export`, `topwx evaluator` y `topwx visor`, y escribe en el proyecto
-Astro un JSON por página en `frontend/src/data/` (tablas ya formateadas, gráficos SVG y números es-AR) y, en `frontend/public/`, `empresas/<TICKER>.json`,
+(Evaluador) y `output/visor.json` (Visor), que dejan `topwx pipeline`, `topwx export`, `topwx evaluator` y `topwx visor`, y escribe en la app
+Vue un JSON por página en `frontend/public/data/` (tablas ya formateadas, gráficos SVG y números es-AR) y, en `frontend/public/`, `empresas/<TICKER>.json`,
 `lab/<vista>/<clave>.json` y `evaluador.xlsx`. Si falta un JSON, esa página dice qué comando correr y el resto se genera igual. Primero hay que haber corrido
-el pipeline al menos una vez. Esos datos no se versionan. Astro (`frontend/src/pages`, `layouts`, `components`) los convierte en una página `.html` por
-vista, sin servidor, y `frontend/dist` se puede publicar en cualquier hosting estático. En una subruta (GitHub Pages) se arma con
+el pipeline al menos una vez. Esos datos no se versionan. La SPA (`frontend/src/views`, `components`) baja el JSON de su página y la pinta; `npm run build` copia `index.html` a un `.html` por
+ruta y a `404.html` para que abrir o recargar una dirección responda 200, sin servidor, y `frontend/dist` se puede publicar en cualquier hosting estático. En una subruta (GitHub Pages) se arma con
 `SITE_BASE=/<repositorio> npm run build`. Requiere Node.js 22.12 o superior.
 
 Para no generar cientos de archivos, el evaluador y el Lab no tienen una página por empresa ni por universo y período: son una página por vista
-y Go deja los datos ya formateados en archivos JSON chicos (`empresas/<TICKER>.json`, `lab/<vista>/<clave>.json`) que el navegador pide solo cuando los necesita y que Alpine (se carga solo en esas páginas, desde `src/scripts/alpine-app.js`) pinta en el navegador. La
-empresa, el universo y el período se eligen con el hash de la dirección (`empresa.html#AAPL`, `lab-backtest.html#200-10`). Los scripts de Astro
-son módulos, así que el sitio no abre con `file://`: use `npm run preview` o un servidor estático. Sin JavaScript, esas páginas no muestran contenido.
+y Go deja los datos ya formateados en archivos JSON chicos (`empresas/<TICKER>.json`, `lab/<vista>/<clave>.json`) que el navegador pide solo cuando los necesita y que las vistas de Vue (`EmpresaView`, `Lab*View`) pintan en el navegador. La
+empresa, el universo y el período se eligen con el hash de la dirección (`empresa.html#AAPL`, `lab-backtest.html#200-10`). Los scripts
+son módulos, así que el sitio no abre con `file://`: use `npm run preview` o un servidor estático. Sin JavaScript, ninguna página muestra contenido.
 
 ### Pipeline completo
 
@@ -635,7 +635,7 @@ backend/           # Go: backtest, Top actual, ranking de ETFs, modelo por score
   cmd/topwx/           # línea de comandos: backtest, actual, etfq, quant, evaluator, visor, desviacion, export, site, prune y pipeline
   internal/           # la lógica, un paquete por responsabilidad (internal/site genera los datos del sitio)
   output/             # JSON de datos que lee topwx site (report.json, evaluator.json, visor.json); se crea solo
-frontend/             # proyecto Astro del sitio estático; src/data y public/ los genera topwx site (no se versionan)
+frontend/             # app Vue (Vite) del sitio; public/data y el resto de public/ los genera topwx site (no se versionan)
 ```
 
 | Comando | Para qué sirve |
@@ -649,7 +649,7 @@ frontend/             # proyecto Astro del sitio estático; src/data y public/ l
 | `topwx desviacion` | Canal de desviación estándar del S&P 500, ETF e IPSA; escribe `output/desviacion/` |
 | `topwx pipeline` | Pipeline completo: backtest (todos los períodos y universos) + Top actual de cada universo + ETFs + modelo por score + evaluador + visor + desviación estándar + JSON + datos del sitio + limpieza |
 | `topwx prune` | Limpieza de lo viejo: corridas del backtest y caché vencida (el pipeline la corre al final) |
-| `topwx site` | Genera los datos del sitio en `frontend/` (proyecto Astro; el HTML sale de `npm run build`) |
+| `topwx site` | Genera los datos del sitio en `frontend/` (app Vue; `npm run build` arma la SPA) |
 | `topwx export` | Escribe el JSON en `output/report.json` (lo hacen solos los comandos al terminar) |
 | `backend/data/`, `backend/log/` | Base SQLite y logs; se crean solos |
 
@@ -672,23 +672,26 @@ report, cleanup, pipeline...) está en [`backend/README.md`](backend/README.md).
 | `about_page.go` | About: qué se muestra, conceptos, fuentes y límites |
 | `format.go`, `table.go` | Formato es-AR (porcentajes, dinero, miles) y piezas comunes de las tablas (encabezados, filas, celdas, clases de color) |
 
-**Sitio: presentación (`frontend/`, Astro)**
+**Sitio: presentación (`frontend/`, Vue + Vite)**
 
 | Ruta | Responsabilidad |
 |---|---|
-| `src/layouts/Layout.astro` | Cáscara común de todas las páginas |
-| `src/pages/*.astro` | Una página por vista; `lab.astro` redirige a `lab-backtest.html` |
-| `src/components/` | Tablas (`Rows`, `Ths`, `Cell`, `Hint`) y piezas del Lab (`LabBar`, `LabRange`, `LabRows`, `LabChart`) |
-| `src/scripts/desviacion.js` | Desviación estándar: baja el universo elegido, arma resumen, señales y ranking, y dibuja en SVG el canal de 10 y 5 años de cada instrumento |
-| `src/scripts/table.js`, `pager.js` | Filtros, búsqueda, orden y paginación de las tablas. Las tablas grandes (Modelo por score, ETFs por gestora y Evaluador) bajan sus filas de `tablas/<nombre>.json` (`data-src`) y pintan solo la página actual; las chicas (Top actual) llevan las filas en el HTML y ocultan las que no son de la página |
-| `src/scripts/visor.js` | Visor: baja `visor/<sección>.json` al abrir cada pestaña, filtra, ordena y pinta solo las 12 filas de la página actual |
-| `src/scripts/empresa.js`, `lab.js`, `fetch-json.js` | Páginas de Alpine: piden el JSON de la vista y lo pintan (la ficha incluye los diagramas de flujos) |
+| `index.html`, `vite.config.js` | Entrada de Vite (metas, tema) y configuración: `SITE_BASE`, copias de `index.html` por página y `404.html`, y vitest |
+| `src/main.js`, `App.vue`, `router.js`, `pages.js` | Arranque, raíz, rutas `.html` (`lab.html` redirige a `lab-backtest.html`) y lista de páginas |
+| `src/components/AppShell.vue` | Cáscara común de todas las páginas |
+| `src/views/*.vue` | Una vista por página |
+| `src/components/` | Tablas (`DataTable`, `TableCell`, `SortHeader`, `Pager`, `Hint`) y piezas del Lab (`LabBar`, `LabRange`, `LabRows`, `LabChart`) |
+| `src/composables/` | `usePage` (JSON de página), `useTheme`, `useEmpresa`, `useLab` |
+| `src/lib/desviacion.js` | Desviación estándar: baja el universo elegido, arma resumen, señales y ranking, y dibuja en SVG el canal de 10 y 5 años de cada instrumento |
+| `src/lib/table.js` | Lógica pura de las tablas: filtros, búsqueda, orden y paginación. Las tablas grandes (Modelo por score, ETFs por gestora y Evaluador) bajan sus filas de `tablas/<nombre>.json` y pintan solo la página actual; las chicas (Top actual) llevan las filas en `data/<página>.json` |
+| `src/lib/visor.js` | Visor (con `VisorView.vue`): baja `visor/<sección>.json` al abrir cada pestaña, filtra, ordena y pinta solo las 12 filas de la página actual |
+| `src/lib/empresa.js`, `fetch-json.js` | Clave de la ficha según el hash y descarga de JSON con caché (la ficha incluye los diagramas de flujos) |
 | `tools/grafo/` | Datos del grafo (Python, solo biblioteca estándar): `catalogo.py` (empresas y enlaces curados), `sec.py` (cliente de la SEC con reintentos), `extraer_10k/13f/8k.py`, `calidad.py` (validación), `grafo_tech.py` (escribe `frontend/public/grafo/grafo.json`), `actualizar.py` (pipeline) y `test_grafo.py` (`python -m unittest test_grafo`). Lo corre cada lunes `.github/workflows/grafo.yml`, que necesita el secret `SEC_USER_AGENT` |
-| `src/scripts/grafo.js` | Grafo de empresas tecnológicas: baja `public/grafo/grafo.json` y lo dibuja en un canvas (grafo, burbujas y burbujas 3D) con filtros y evidencia |
-| `src/scripts/chart.js` | Cursor y cuadro de valores de los gráficos de capital |
-| `src/scripts/site.js`, `bunny.js` | Tema claro / oscuro, globo de ayuda táctil y el conejito del pie |
+| `src/lib/grafo.js` | Grafo de empresas tecnológicas (con `GrafoView.vue`): dibuja `public/grafo/grafo.json` en un canvas (grafo, burbujas y burbujas 3D) con filtros y evidencia |
+| `src/lib/chart.js` | Cursor y cuadro de valores de los gráficos de capital |
+| `src/lib/hint-pop.js`, `bunny.js`, `links.js` | Globo de ayuda táctil, conejito del pie y navegación SPA con los enlaces que arma Go |
 | `src/styles/site.css` | Estilos, temas y reglas para móvil (≤ 640 px) |
-| `src/**/*.test.js` | Tests de los scripts del navegador (vitest + jsdom) |
+| `src/**/*.test.js` | Tests de la lógica y los componentes (vitest + jsdom + @vue/test-utils) |
 
 El sitio está pensado para PC y smartphones: en móvil las pestañas se acomodan en varias filas, las tablas se desplazan de lado con la primera columna fija, los campos y botones tienen tamaño táctil y las ayudas (`?`) se abren con un toque.
 
@@ -716,7 +719,7 @@ push a `main`:
 1. Restaura la base SQLite desde el caché de Actions (`backend/data`), corre los tests y el pipeline.
 2. Hace commit de `backend/history/history.json` si cambió (el commit del bot no
    dispara otra ejecución).
-3. Arma el sitio con Astro (`npm ci && npm test && npm run build` en `frontend/`, con `SITE_BASE` según el nombre del repositorio) y publica `frontend/dist` en GitHub Pages.
+3. Arma el sitio (Vue + Vite) (`npm ci && npm test && npm run build` en `frontend/`, con `SITE_BASE` según el nombre del repositorio) y publica `frontend/dist` en GitHub Pages.
 
 Requiere activar Settings > Pages > Source = **GitHub Actions**. Si el caché se pierde (GitHub lo borra tras 7 días sin
 uso), la siguiente ejecución vuelve a bajar los precios (varios minutos) y restaura el historial desde el JSON. Si el

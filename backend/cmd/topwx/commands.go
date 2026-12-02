@@ -220,13 +220,13 @@ func runExport(args []string) error {
 }
 
 func runSite(ctx context.Context, args []string) error {
-	f := newFlags("site", "Genera los datos del sitio (un JSON por página para el proyecto Astro de frontend/) a partir de los JSON del backend")
+	f := newFlags("site", "Genera los datos del sitio (un JSON por página para la app Vue de frontend/) a partir de los JSON del backend")
 	paths := site.Paths{}
 	f.StringVar(&paths.Visor, "visor", "", "JSON del Visor (default: [visor] output del config)")
 	f.StringVar(&paths.Report, "report", "", "JSON del reporte: Top actual, ETFs y About (default: [output] report_json del config)")
 	f.StringVar(&paths.Evaluator, "evaluator", "", "JSON del evaluador (default: [evaluator] output del config)")
 	f.StringVar(&paths.Desviacion, "desviacion", "", "Carpeta del canal de desviación estándar (default: [desviacion] output_dir del config)")
-	out := f.String("out", "../frontend", "Proyecto Astro donde se escriben los datos (src/data y public)")
+	out := f.String("out", "../frontend", "App Vue (Vite) donde se escriben los datos (public/data y public)")
 	if stop, err := f.parse(args); stop {
 		return err
 	}

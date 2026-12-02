@@ -101,14 +101,14 @@ func buildAll(t *testing.T) string {
 	return out
 }
 
-// page lee el JSON de una página (src/data) y pub, un archivo de public/, del proyecto Astro que dejó Build en out.
-func page(t *testing.T, out, name string) string { return read(t, out, "src/data/"+name+".json") }
+// page lee el JSON de una página (public/data) y pub, un archivo de public/, de la app Vue que dejó Build en out.
+func page(t *testing.T, out, name string) string { return read(t, out, "public/data/"+name+".json") }
 func pub(t *testing.T, out, name string) string  { return read(t, out, "public/"+name) }
 
 func TestBuildPaginas(t *testing.T) {
 	out := buildAll(t)
-	for _, f := range []string{"src/data/index.json", "src/data/visor.json", "src/data/etfq.json", "src/data/evaluador.json", "src/data/empresa.json", "src/data/about.json", "src/data/grafo.json", "src/data/desviacion.json",
-		"src/data/lab-backtest.json", "public/empresas/BRK-B.json", "public/evaluador.xlsx"} {
+	for _, f := range []string{"public/data/index.json", "public/data/visor.json", "public/data/etfq.json", "public/data/evaluador.json", "public/data/empresa.json", "public/data/about.json", "public/data/grafo.json", "public/data/desviacion.json",
+		"public/data/lab-backtest.json", "public/empresas/BRK-B.json", "public/evaluador.xlsx"} {
 		if _, err := os.Stat(filepath.Join(out, filepath.FromSlash(f))); err != nil {
 			t.Errorf("falta %s: %v", f, err)
 		}

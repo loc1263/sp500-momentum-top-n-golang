@@ -369,9 +369,7 @@ details.more p { margin: var(--space-1) 0 0; color: var(--muted); max-width: 90c
 .chart .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 4px 16px 0; font-size: .8rem; color: var(--muted); }
 .chart .dot { position: static; display: inline-block; width: 8px; height: 8px; margin: 0 6px 0 0; border-radius: 50%; border: 0; }
 
-[x-cloak] { display: none !important; }
-
-/* Conejito del pie (scripts/bunny.js) */
+/* Conejito del pie (lib/bunny.js) */
 .bunny { position: fixed; bottom: 0; left: 0; z-index: 50; pointer-events: none; font-size: 2rem; line-height: 1; }
 .bunny .body { pointer-events: auto; cursor: pointer; background: none; border: 0; padding: 0; font: inherit; line-height: inherit; display: block; }
 .bunny .turn, .bunny .hop { display: block; }

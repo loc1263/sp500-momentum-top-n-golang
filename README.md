@@ -31,7 +31,7 @@ La barra de pestañas tiene siete grupos: **Momentum** (Top actual), **ETFs**, *
 ## Requisitos
 
 - [Go](https://go.dev/dl/) 1.26 o superior
-- [Node.js](https://nodejs.org/) 22.12 o superior (para armar el sitio con Astro)
+- [Node.js](https://nodejs.org/) 22.12 o superior (para armar el sitio con Vite)
 - Conexión a internet
 
 ## Cómo ejecutarlo
@@ -47,7 +47,7 @@ cd sp500-momentum-top-n-golang/backend
 go run ./cmd/topwx pipeline
 ```
 
-El pipeline termina dejando en `frontend/` (proyecto Astro, en la raíz del repositorio) los datos de cada página. Con `--skip-site` no los genera.
+El pipeline termina dejando en `frontend/` (app Vue con Vite, en la raíz del repositorio) los datos de cada página. Con `--skip-site` no los genera.
 `go run ./cmd/topwx site` los regenera a partir de los JSON de `backend/output/`, sin volver a descargar nada.
 
 **2. Abrir la web**

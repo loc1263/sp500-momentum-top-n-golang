@@ -1,5 +1,5 @@
-// Arma los datos del sitio: lee los JSON que dejó el backend y escribe, para el proyecto Astro de frontend/, el JSON ya formateado de
-// cada página (src/data) y los archivos de datos que lee el navegador (public). Astro es quien renderiza el HTML.
+// Arma los datos del sitio: lee los JSON que dejó el backend y escribe, para la app Vue (Vite) de frontend/, el JSON ya formateado de
+// cada página (public/data) y los archivos de datos que lee el navegador (public). Vue es quien renderiza el HTML en el navegador.
 // Si falta un JSON, esa página muestra qué comando correr en lugar de romper el resto del sitio.
 //
 // Fecha: 2026-11-27
@@ -82,17 +82,21 @@ func LoadInputs(p Paths) (Inputs, error) {
 }
 
 type builder struct {
-	data     string // src/data del proyecto Astro: un JSON por página
-	public   string // public/ del proyecto Astro: archivos que carga el navegador (empresas/, lab/, evaluador.xlsx)
+	data     string // public/data de la app Vue: un JSON por página, que cada vista baja al abrirse
+	public   string // public/ de la app Vue: archivos que carga el navegador (empresas/, lab/, evaluador.xlsx)
 	meta     Meta
 	fallback string
 }
 
-// Build escribe los datos de todas las páginas en el proyecto Astro de siteDir y devuelve la carpeta de los JSON de página.
+// Build escribe los datos de todas las páginas en la app Vue de siteDir y devuelve la carpeta de los JSON de página.
 func Build(in Inputs, siteDir string) (string, error) {
-	b := &builder{data: filepath.Join(siteDir, "src", "data"), public: filepath.Join(siteDir, "public"), meta: metaOf(in.Report)}
+	b := &builder{data: filepath.Join(siteDir, "public", "data"), public: filepath.Join(siteDir, "public"), meta: metaOf(in.Report)}
 	if in.Visor != nil {
 		b.fallback = strings.Replace(in.Visor.GeneratedAt, "T", " ", 1)
+	}
+	// Los JSON de página de una corrida anterior no deben quedar si la página ya no existe.
+	if err := os.RemoveAll(b.data); err != nil {
+		return "", err
 	}
 	for _, dir := range []string{b.data, b.public} {
 		if err := os.MkdirAll(dir, 0o755); err != nil {
@@ -191,7 +195,7 @@ func (b *builder) about(r *report.Report) error {
 
 func (b *builder) missing(file, tabID, msg string) error { return b.write(file, "missing", tabID, msg) }
 
-// write arma los datos de file (el nombre de la página, relativo a la raíz del sitio) con la cáscara; name es el componente de Astro
+// write arma los datos de file (el nombre de la página, relativo a la raíz del sitio) con la cáscara; name es la vista de Vue
 // que pinta el contenido y tabID elige la pestaña activa.
 func (b *builder) write(file, name, tabID string, body any) error {
 	return b.writeShell(file, name, newShell(tabID, b.meta, b.fallback, body))
@@ -208,7 +212,7 @@ func (b *builder) writeShell(file, name string, sh shell) error {
 	return writeJSON(filepath.Join(b.data, strings.TrimSuffix(file, ".html")+".json"), pageFile{Page: name, shell: sh})
 }
 
-// writeJSON escribe v sin escapar <, > ni &: el HTML de las celdas va tal cual y Astro lo inserta con set:html.
+// writeJSON escribe v sin escapar <, > ni &: el HTML de las celdas va tal cual y Vue lo inserta con v-html.
 func writeJSON(path string, v any) error {
 	var buf bytes.Buffer
 	enc := json.NewEncoder(&buf)

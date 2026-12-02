@@ -1,5 +1,5 @@
 // Cáscara común del sitio: pestañas agrupadas, botones Home / About / tema, título, subtítulo y pie de página.
-// Los datos de cada página se arman en Go y Astro los pinta; el Lab tiene su propia cáscara (newLabShell).
+// Los datos de cada página se arman en Go y Vue los pinta; el Lab tiene su propia cáscara (newLabShell).
 //
 // Fecha: 2026-11-19
 

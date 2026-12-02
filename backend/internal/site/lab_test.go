@@ -83,7 +83,7 @@ func TestLab(t *testing.T) {
 	if _, err := Build(in, out); err != nil {
 		t.Fatal(err)
 	}
-	for _, f := range []string{"src/data/lab-backtest.json", "src/data/lab-sweep.json", "src/data/lab-compare.json", "public/lab/default.json", "public/lab/backtest/200-2.json"} {
+	for _, f := range []string{"public/data/lab-backtest.json", "public/data/lab-sweep.json", "public/data/lab-compare.json", "public/lab/default.json", "public/lab/backtest/200-2.json"} {
 		if _, err := os.Stat(filepath.Join(out, filepath.FromSlash(f))); err != nil {
 			t.Errorf("falta %s: %v", f, err)
 		}

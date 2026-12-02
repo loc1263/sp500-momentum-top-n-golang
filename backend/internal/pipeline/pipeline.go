@@ -113,7 +113,7 @@ func BuildSteps(cfg config.Config, o Options, self string) []Step {
 	}
 	steps = append(steps, Step{Name: "Exportar JSON para el sitio", Cmd: cmd("export")})
 	if !o.SkipSite {
-		steps = append(steps, Step{Name: "Generar los datos del sitio (JSON para Astro)", Cmd: cmd("site")})
+		steps = append(steps, Step{Name: "Generar los datos del sitio (JSON para la app Vue)", Cmd: cmd("site")})
 	}
 	if !o.SkipPrune {
 		steps = append(steps, Step{Name: "Limpieza de datos y reportes viejos", Cmd: cmd("prune")})

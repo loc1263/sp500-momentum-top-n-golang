@@ -4,11 +4,10 @@ backend/log/
 backend/output/
 backend/bin/
 
-# Frontend (Astro): dependencias, salida del build y datos que genera topwx site
+# Frontend (Vue + Vite): dependencias, salida del build y datos que genera topwx site
 /frontend/node_modules/
 /frontend/dist/
-/frontend/.astro/
-/frontend/src/data/
+/frontend/public/data/
 /frontend/public/empresas/
 /frontend/public/lab/
 /frontend/public/evaluador.xlsx
