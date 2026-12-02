@@ -134,13 +134,15 @@ func TestBuildPaginas(t *testing.T) {
 
 	etfq := page(t, out, "etfq")
 	wantAll(t, "etfq", etfq,
-		"iShares <Core>", `"scored":"0"`, `"scored":"1"`, `"V":"87"`, "TER > 0,50% y AUM < 100 M", "Ret. 3m", "Ret. 12m", "+5,0%", "-2,0%", "n/d",
-		`"Árbol"`, "500,0 B", `"AriaSort":"ascending"`, "Score final = 75% momentum + 25% calidad", `"RiskFree":"VUSB"`, `"NotRanked":3`)
+		"Ret. 3m", "Ret. 12m", `"Árbol"`, `"AriaSort":"ascending"`, "Score final = 75% momentum + 25% calidad", `"RiskFree":"VUSB"`, `"NotRanked":3`)
+	wantAll(t, "tablas/etfq", pub(t, out, "tablas/etfq.json"),
+		"iShares <Core>", `"scored":"0"`, `"scored":"1"`, `"v":"87"`, "TER > 0,50% y AUM < 100 M", "+5,0%", "-2,0%", "n/d", "500,0 B")
 
 	evaluador := page(t, out, "evaluador")
 	wantAll(t, "evaluador", evaluador,
-		`"Href":"empresa.html#BRK-B"`, `"Search":"brk-b berkshire <hathaway>"`, `"Dot":"good"`, `"PillLevel":"good"`, `"Text":"Bien"`, "1.000 B USD",
-		"Pares", "2 de S&P 500", `{"Value":"good","Label":"Bien","Selected":false}`, "Sólida y barata", `"solid":"0"`, `"cheap":"0"`, `"Class":"muted","Text":"—"`, `"Date":"2026-11-18"`)
+		"Pares", "2 de S&P 500", `{"Value":"good","Label":"Bien","Selected":false}`, "Sólida y barata", `"Date":"2026-11-18"`)
+	wantAll(t, "tablas/evaluador", pub(t, out, "tablas/evaluador.json"),
+		`"h":"empresa.html#BRK-B"`, `"q":"brk-b berkshire <hathaway>"`, `"d":"good"`, `"p":"good"`, `"t":"Bien"`, "1.000 B USD", `"solid":"0"`, `"cheap":"0"`, `"c":"muted","t":"—"`)
 
 	book := pub(t, out, "evaluador.xlsx")
 	zr, err := zip.NewReader(strings.NewReader(book), int64(len(book)))

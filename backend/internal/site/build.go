@@ -99,6 +99,9 @@ func Build(in Inputs, siteDir string) (string, error) {
 			return "", err
 		}
 	}
+	if err := b.resetTables(); err != nil {
+		return "", err
+	}
 	steps := []func() error{
 		func() error { return b.visor(in.Visor) },
 		func() error { return b.actual(in.Report) },
@@ -151,14 +154,22 @@ func (b *builder) etfq(p *etfq.Payload) error {
 	if p == nil {
 		return b.missing("etfq.html", "etfq", "Sin ETFs por gestora. Ejecute topwx etfq y topwx export (en backend/) y vuelva a generar el sitio.")
 	}
-	return b.write("etfq.html", "etfq", "etfq", newEtfqPage(*p))
+	pg := newEtfqPage(*p)
+	if err := b.tableRows("etfq", pg.Rows); err != nil {
+		return err
+	}
+	return b.write("etfq.html", "etfq", "etfq", pg)
 }
 
 func (b *builder) evaluator(p *evaluator.Payload) error {
 	if p == nil {
 		return b.missing("evaluador.html", "evaluador", "No se pudo cargar el JSON del evaluador. Ejecute topwx evaluator (o el pipeline) en backend/ y vuelva a generar el sitio.")
 	}
-	if err := b.write("evaluador.html", "evaluador", "evaluador", newEvaluatorList(*p)); err != nil {
+	list := newEvaluatorList(*p)
+	if err := b.tableRows("evaluador", list.Rows); err != nil {
+		return err
+	}
+	if err := b.write("evaluador.html", "evaluador", "evaluador", list); err != nil {
 		return err
 	}
 	book, err := evaluatorXLSX(*p)
@@ -233,7 +244,11 @@ func (b *builder) quant(q *quantData) error {
 	if q == nil {
 		return b.missing("quant.html", "quant", "Sin modelo por score. Ejecute topwx quant y topwx export (en backend/) y vuelva a generar el sitio.")
 	}
-	return b.write("quant.html", "quant", "quant", newQuantPage(*q))
+	pg := newQuantPage(*q)
+	if err := b.tableRows("quant", pg.Rows); err != nil {
+		return err
+	}
+	return b.write("quant.html", "quant", "quant", pg)
 }
 
 // labData es lo que lee lab.js: la página ya armada de cada vista por universo y período (clave labKey) y la clave por defecto.

@@ -666,6 +666,7 @@ report, cleanup, pipeline...) está en [`backend/README.md`](backend/README.md).
 | `etfq_page.go`, `quant_page.go` | ETFs por gestora y modelo por score (cómo se calcula, Markowitz y ranking) |
 | `evaluator_page.go`, `evaluator_xlsx.go`, `evalfmt.go` | Evaluador: listado, ficha de cada empresa (`empresas/<TICKER>.json`) y exportación a Excel |
 | `desviacion_page.go` | Desviación estándar: copia `output/desviacion/` a `public/desviacion/` y arma el selector de universos |
+| `table_data.go` | Filas de las tablas grandes: las saca del JSON de la página y las escribe en `public/tablas/<nombre>.json` (claves cortas que lee `table.js`) |
 | `visor_page.go`, `visor_format.go` | Visor: la página lleva solo pestañas y encabezados; cada sección va a `public/visor/<sección>.json` con las celdas ya formateadas y los valores crudos para filtrar, ordenar y descargar CSV |
 | `lab_page.go`, `chart.go` | Lab: un JSON por vista, universo y período (`lab/<vista>/<universo>-<años>.json`); gráficos SVG |
 | `about_page.go` | About: qué se muestra, conceptos, fuentes y límites |
@@ -679,7 +680,7 @@ report, cleanup, pipeline...) está en [`backend/README.md`](backend/README.md).
 | `src/pages/*.astro` | Una página por vista; `lab.astro` redirige a `lab-backtest.html` |
 | `src/components/` | Tablas (`Rows`, `Ths`, `Cell`, `Hint`) y piezas del Lab (`LabBar`, `LabRange`, `LabRows`, `LabChart`) |
 | `src/scripts/desviacion.js` | Desviación estándar: baja el universo elegido, arma resumen, señales y ranking, y dibuja en SVG el canal de 10 y 5 años de cada instrumento |
-| `src/scripts/table.js`, `pager.js` | Filtros, búsqueda, orden y paginación de las tablas (las filas ya están en el HTML; las que no son de la página actual van ocultas) |
+| `src/scripts/table.js`, `pager.js` | Filtros, búsqueda, orden y paginación de las tablas. Las tablas grandes (Modelo por score, ETFs por gestora y Evaluador) bajan sus filas de `tablas/<nombre>.json` (`data-src`) y pintan solo la página actual; las chicas (Top actual) llevan las filas en el HTML y ocultan las que no son de la página |
 | `src/scripts/visor.js` | Visor: baja `visor/<sección>.json` al abrir cada pestaña, filtra, ordena y pinta solo las 12 filas de la página actual |
 | `src/scripts/empresa.js`, `lab.js`, `fetch-json.js` | Páginas de Alpine: piden el JSON de la vista y lo pintan (la ficha incluye los diagramas de flujos) |
 | `tools/grafo/` | Datos del grafo (Python, solo biblioteca estándar): `catalogo.py` (empresas y enlaces curados), `sec.py` (cliente de la SEC con reintentos), `extraer_10k/13f/8k.py`, `calidad.py` (validación), `grafo_tech.py` (escribe `frontend/public/grafo/grafo.json`), `actualizar.py` (pipeline) y `test_grafo.py` (`python -m unittest test_grafo`). Lo corre cada lunes `.github/workflows/grafo.yml`, que necesita el secret `SEC_USER_AGENT` |

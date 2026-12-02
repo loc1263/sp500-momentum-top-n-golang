@@ -4,7 +4,6 @@
 // Fecha: 2026-11-27
 import Layout from '../layouts/Layout.astro';
 import Missing from '../components/Missing.astro';
-import Rows from '../components/Rows.astro';
 import Ths from '../components/Ths.astro';
 import Hint from '../components/Hint.astro';
 import TableScripts from '../components/TableScripts.astro';
@@ -21,7 +20,7 @@ const b = data.Body;
     <strong>Qué evalúa</strong> {b.Categories} categorías <span class="muted">(rentabilidad, crecimiento, caja, deuda, valoración, tendencia y competidores)</span>
   </p>
 
-  <div data-table data-page-size="12">
+  <div data-table data-page-size="12" data-src="tablas/evaluador.json">
     <div class="controls">
       <label>Mercado
         <select data-filter="universe">{b.UniverseOp.map((o) => <option value={o.Value} selected={o.Selected}>{o.Label}</option>)}</select>
@@ -49,7 +48,7 @@ const b = data.Body;
             {b.CatCols.map((c) => <th class="cat" title={c.Title}>{c.Title}<Hint text={c.Why} /></th>)}
           </tr>
         </thead>
-        <tbody><Rows rows={b.Rows} />
+        <tbody>
           <tr class="empty" hidden><td colspan={b.ColSpan} class="muted">Ninguna empresa coincide con los filtros.</td></tr>
         </tbody>
       </table>

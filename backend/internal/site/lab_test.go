@@ -67,10 +67,11 @@ func TestQuant(t *testing.T) {
 	}
 	quant := page(t, out, "quant")
 	wantAll(t, "quant", quant,
-		"Regeneron <X>", `"Views":"ind tec"`, `"Views":"sal"`, `"Views":"tec"`, `"Class":"top"`, "88,4", "n/d", "(pesos 1 / 2 / 1)",
+		"Regeneron <X>", `"Views":"ind tec"`, `"Views":"sal"`, `"Views":"tec"`, "88,4", "n/d", "(pesos 1 / 2 / 1)",
 		"Sin un año de precios (no tienen momentum): NEW.", "No hay cartera de máximo retorno", "el tope se subió a 40%", `"Class":"main"`, `"Class":"atcap"`,
 		"Realty", `"SectorTitle":"Real Estate"`, "Retorno esperado de la cartera", "Sharpe (tasa libre de riesgo de 4%)", "Máx. Sharpe", `"TopN":2`,
-		"+15,9%", "55%", "4/4", `{"Value":"sal","Label":"Salud: score por grupo"`, `"Href":"quant.html","Active":true`, "Mom. 12-1")
+		"+15,9%", `{"Value":"sal","Label":"Salud: score por grupo"`, `"Href":"quant.html","Active":true`, "Mom. 12-1")
+	wantAll(t, "tablas/quant", pub(t, out, "tablas/quant.json"), "Regeneron <X>", `"c":"top"`, "55%", "4/4")
 }
 
 func TestLab(t *testing.T) {

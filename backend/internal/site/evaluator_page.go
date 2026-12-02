@@ -28,7 +28,7 @@ type evaluatorList struct {
 	Verdicts   []option
 	Cols       []tcol
 	CatCols    []catCol
-	Rows       []trow
+	Rows       []trow `json:"-"` // van a public/tablas/evaluador.json
 	ColSpan    int
 }
 

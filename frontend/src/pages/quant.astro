@@ -3,7 +3,6 @@
 // Fecha: 2026-11-27
 import Layout from '../layouts/Layout.astro';
 import Missing from '../components/Missing.astro';
-import Rows from '../components/Rows.astro';
 import Ths from '../components/Ths.astro';
 import Hint from '../components/Hint.astro';
 import TableScripts from '../components/TableScripts.astro';
@@ -115,7 +114,7 @@ const b = data.Body;
     <p>Porcentajes: ROE, márgenes, flujo de caja libre (FCF) sobre ventas, capitalización y utilidad, y distancia a las EMA. «Deuda/Patr.» = deuda sobre patrimonio; «Años FCF+» = parte de los últimos 4 años con flujo libre positivo.</p>
   </details>
 
-  <div data-table data-page-size="12">
+  <div data-table data-page-size="12" data-src="tablas/quant.json">
     <div class="tfilters">
       <label>Buscar <input type="search" data-search placeholder="ticker o empresa"></label>
       <label>Sector
@@ -129,7 +128,7 @@ const b = data.Body;
     <div class="wrap">
       <table>
         <thead><tr><Ths cols={b.Cols} /></tr></thead>
-        <tbody><Rows rows={b.Rows} />
+        <tbody>
           <tr class="empty" hidden><td colspan={b.ColSpan} class="muted">Ninguna acción cumple el filtro.</td></tr>
         </tbody>
       </table>
