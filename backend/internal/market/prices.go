@@ -147,6 +147,7 @@ func (dl *Downloader) fetch(ctx context.Context, tickers []string, start, end st
 		}
 		logx.Infof("Lote %d/%d: %d tickers con datos, %d filas", i/batchSize+1, nBatches, got, nRows)
 	}
+	dl.fillTrailingGaps(ctx, &res, to)
 	if len(limited) > 0 {
 		logx.Errorf(errs.NetRateLimit.Msg("Yahoo siguió limitando %d tickers tras %d reintentos; quedan sin datos: %s"),
 			len(limited), yahoo.RateLimitRetries, strings.Join(limited, ", "))

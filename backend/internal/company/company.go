@@ -57,14 +57,25 @@ func parse(js string) (Snapshot, bool) {
 }
 
 // fetch baja una empresa. Sin Info no hay snapshot; las series de tiempo son opcionales (si fallan, ts queda nil).
-// cacheable es false cuando faltan las series: no conviene guardar ese resultado incompleto por varios días.
+// cacheable es false cuando faltan las series o el resumen financiero: no conviene guardar ese resultado incompleto por varios días.
 func fetch(ctx context.Context, y *yahoo.Client, ticker string) (s Snapshot, cacheable bool, err error) {
 	info, err := y.Info(ctx, ticker, gohoo.InfoPercentYield())
 	if err != nil {
 		return Snapshot{}, false, err
 	}
 	ts, tsErr := y.FundamentalsTimeseriesContext(ctx, ticker, Types)
-	return Snapshot{Info: info, TS: ts}, tsErr == nil, nil
+	return Snapshot{Info: info, TS: ts}, tsErr == nil && hasFinancials(info), nil
+}
+
+// hasFinancials indica si Info trae el resumen financiero. Yahoo a veces lo omite (p. ej. tras un cambio de símbolo); ese resultado
+// no se guarda para reintentarlo en la próxima corrida.
+func hasFinancials(info map[string]any) bool {
+	for _, k := range []string{"totalRevenue", "operatingCashflow", "ebitda", "profitMargins", "totalDebt"} {
+		if _, ok := gohoo.AsFloat(info[k]); ok {
+			return true
+		}
+	}
+	return false
 }
 
 // Ensure devuelve el snapshot de cada ticker: del caché si tiene menos de ttlDays y useCache, y si no lo baja y lo guarda.

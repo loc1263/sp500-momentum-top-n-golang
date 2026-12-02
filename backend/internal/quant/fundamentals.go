@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"math"
 	"sort"
+	"strings"
 
 	"github.com/loc1263/gohoo"
 
@@ -70,7 +71,10 @@ func dataFrom(s company.Snapshot) (Data, error) {
 		}
 	}
 	if !hasData {
-		return Data{}, fmt.Errorf("sin datos de precios: %w", gohoo.ErrNotFound)
+		hasData = fillFromTimeseries(&d, s.TS)
+	}
+	if !hasData {
+		return Data{}, fmt.Errorf("sin datos financieros: %w", gohoo.ErrNotFound)
 	}
 	for _, p := range gohoo.TimeseriesPoints(s.TS, "annualFreeCashFlow") {
 		if len(d.FcfHistory) == FcfYears {
@@ -84,6 +88,52 @@ func dataFrom(s company.Snapshot) (Data, error) {
 		}
 	}
 	return d, nil
+}
+
+// fillFromTimeseries completa los campos que se pueden derivar de los estados financieros cuando Yahoo no trae el resumen
+// (financialData) de una empresa, algo frecuente tras un cambio de símbolo. Quedan sin dato la caja, ROA y los ratios de liquidez.
+func fillFromTimeseries(d *Data, ts map[string]any) bool {
+	set := func(k string, v float64) bool {
+		if math.IsNaN(v) || math.IsInf(v, 0) {
+			return false
+		}
+		d.Num[k] = &v
+		return true
+	}
+	latest := func(typ string) float64 {
+		if p, ok := gohoo.LatestPoint(gohoo.TimeseriesPoints(ts, typ)); ok {
+			return p.Value
+		}
+		return nan
+	}
+	ttm := func(typ string) float64 {
+		pts := gohoo.TimeseriesPoints(ts, typ)
+		if len(pts) < 4 {
+			return nan
+		}
+		sum := 0.0
+		for _, p := range pts[:4] {
+			sum += p.Value
+		}
+		return sum
+	}
+	filled := false
+	for k, typ := range map[string]string{"ebitda": "trailingEBITDA", "operatingCashflow": "trailingOperatingCashFlow",
+		"freeCashflow": "trailingFreeCashFlow", "totalDebt": "annualTotalDebt", "netIncomeToCommon": "annualNetIncome"} {
+		filled = set(k, latest(typ)) || filled
+	}
+	revenue := ttm("quarterlyTotalRevenue")
+	if revenue > 0 {
+		filled = set("totalRevenue", revenue) || filled
+		filled = set("operatingMargins", ttm("quarterlyOperatingIncome")/revenue) || filled
+	}
+	if annual := latest("annualTotalRevenue"); annual > 0 {
+		filled = set("profitMargins", latest("annualNetIncome")/annual) || filled
+	}
+	if equity := latest("quarterlyStockholdersEquity"); equity > 0 {
+		filled = set("debtToEquity", latest("annualTotalDebt")/equity*100) || filled
+	}
+	return filled
 }
 
 // EnsureFundamentals arma los datos de salud de cada ticker a partir del caché compartido de datos crudos (company).
@@ -106,8 +156,8 @@ func EnsureFundamentals(ctx context.Context, d *sql.DB, y *yahoo.Client, tickers
 		}
 	}
 	if n := len(tickers) - len(data); n > 0 {
-		logx.Warnf(errs.DatNoFundamentals.Msg("Sin datos financieros para %d tickers (quedan fuera del score final)"), n)
 		sort.Strings(missing)
+		logx.Warnf(errs.DatNoFundamentals.Msg("Sin datos financieros para %d tickers (quedan fuera del score final): %s"), n, strings.Join(missing, ", "))
 		logx.Debugf("Sin datos financieros útiles: %v", missing)
 	}
 	return data, nil
