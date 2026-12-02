@@ -117,7 +117,7 @@ func TestBuildPaginas(t *testing.T) {
 	visor := page(t, out, "visor")
 	wantAll(t, "visor", visor,
 		`"Label":"Acciones","Count":2`, `"Date":"2026-11-18"`, `"Kind":"select"`,
-		`"DocTitle":"Momentum y Scores · Visor de acciones y ETFs"`, `"Href":"visor.html","Active":true`, "Corrida del 2026-11-18.", "comisión de 0,05% por lado")
+		`"DocTitle":"Momentum y Scores · Visor de acciones y ETFs"`, `"Href":"visor.html","Active":true`, "Corrida del 2026-11-18.", "Herramienta de análisis, no una recomendación de inversión.")
 	for _, no := range []string{"Berkshire", "5122"} {
 		if strings.Contains(visor, no) {
 			t.Errorf("la página del Visor no debe llevar las filas (%q): van en public/visor/<sección>.json", no)
@@ -307,7 +307,7 @@ func TestShell(t *testing.T) {
 	if sh.Home.Active || sh.Home.Href != "index.html" || sh.About.Href != "about.html" {
 		t.Errorf("Home = %+v, About = %+v", sh.Home, sh.About)
 	}
-	if !strings.Contains(sh.Footer, "Generado el 2026-11-18 20:29:17.") || !strings.Contains(sh.Footer, "Visor: foto de hoy") {
+	if !strings.Contains(sh.Footer, "Generado el 2026-11-18 20:29:17.") || !strings.Contains(sh.Footer, "Herramienta de análisis, no una recomendación de inversión.") {
 		t.Errorf("pie inesperado: %s", sh.Footer)
 	}
 	if got := newShell("actual", Meta{TopN: 4}, "", nil); got.Title != "Top 4 del S&P 500" || !got.Home.Active {
