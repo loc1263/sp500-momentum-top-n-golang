@@ -32,6 +32,7 @@ body {
 .page { max-width: 1400px; margin: 0 auto; padding: var(--space-4); min-height: 100vh; display: flex; flex-direction: column; }
 .contenido { flex: 1 0 auto; min-width: 0; }
 .reserva-cascara { min-height: 178px; }
+@media (max-width: 640px) { .reserva-cascara { min-height: 320px; } }
 h1 { font-size: 1.4rem; line-height: 1.2; font-weight: 700; letter-spacing: -.01em; margin: 0 0 var(--space-1); }
 h2.section { font-size: 1.05rem; font-weight: 600; margin: 0 0 var(--space-1); color: var(--accent); }
 
@@ -411,6 +412,7 @@ details.more p { margin: var(--space-1) 0 0; color: var(--muted); max-width: 90c
 #grafo-fuentes { min-height: 111px; }
 #grafo-sectores { min-height: 305px; }
 #grafo-cuellonota { min-height: 73px; }
+@media (max-width: 900px) { #grafo-fuentes { min-height: 120px; } #grafo-sectores { min-height: 396px; } }
 .grafo-panel .cuello { color: var(--neg); }
 @media (max-width: 900px) {
   .grafo { grid-template-columns: minmax(0, 1fr); }
@@ -433,6 +435,7 @@ details.more p { margin: var(--space-1) 0 0; color: var(--muted); max-width: 90c
 .dv-chip small { font-size: .75rem; color: var(--muted); }
 .dv-chip.on, .dv-chip:hover { background: color-mix(in srgb, var(--neg) 18%, transparent); }
 #dv-detalle { min-height: 590px; }
+@media (max-width: 640px) { #dv-detalle { min-height: 918px; } }
 .dv-par { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
 .dv-caja { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: var(--space-3) var(--space-4); min-width: 0; }
 .dv-caja-top { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
