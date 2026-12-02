@@ -22,7 +22,7 @@ type etfqPage struct {
 	IssuerNames []string
 	Categories  []string
 	Cols        []tcol
-	Rows        []trow
+	Rows        []trow `json:"-"` // van a public/tablas/etfq.json
 	Total       int
 	NotRanked   int
 	ColSpan     int

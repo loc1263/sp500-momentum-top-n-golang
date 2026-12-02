@@ -161,6 +161,16 @@ peers = 3
 # Fracción mínima de las empresas que deben tener datos para guardar el resultado (si Yahoo falla, se conserva el JSON anterior)
 min_coverage = 0.5
 
+[desviacion]
+# Canal de desviación estándar (topwx desviacion): regresión lineal del cierre ajustado con bandas a ±1, ±2, ±3 y ±4σ (como el indicador
+# de TradingView) en ventanas de 2500 y 1250 sesiones, para el S&P 500, los ETF y el IPSA (los ETF son los de «ETFs por gestora», así que
+# corre después de topwx etfq; la lista del IPSA está en internal/desviacion/). Carpeta que lee topwx site (un index.json y una serie por instrumento en cada universo)
+output_dir = "output/desviacion"
+# Años de precios a bajar; deben cubrir las 2500 sesiones (~10 años) del canal largo
+years = 11
+# Fracción mínima de instrumentos de un universo con precios para guardarlo (si no, se conserva el anterior)
+min_coverage = 0.5
+
 [visor]
 # Visor (topwx visor): rendimientos de 1 a 12 meses y de 1 a 5 años, Sharpe, beta, caída máxima y comparación contra SPY de las
 # acciones grandes de EE. UU. y de los ETFs de mayor AUM. Arma su propio universo con el screener de Yahoo Finance.

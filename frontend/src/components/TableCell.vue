@@ -1,0 +1,34 @@
+<!-- Celda de tabla (cellView de Go o celda compacta de tablas/*.json). El HTML de las celdas lo escapa Go, por eso va con v-html. -->
+<!-- Autor: Luis Oyanader C + Claude -->
+<!-- Fecha: 2026-12-01 -->
+<script setup>
+import { computed } from 'vue';
+
+const props = defineProps({ cell: { type: Object, required: true }, hidden: { type: Boolean, default: false } });
+
+// v es el valor crudo con que se ordena (data-v).
+const attrs = computed(() => ({
+  'data-views': props.cell.views || null,
+  class: props.cell.cls || null,
+  'data-v': props.cell.v || null,
+  title: props.cell.title && !props.cell.dot ? props.cell.title : null,
+  hidden: props.hidden || null,
+}));
+</script>
+
+<template>
+  <td v-if="cell.html && !cell.href" v-bind="attrs" v-html="cell.html"></td>
+  <td v-else v-bind="attrs">
+    <a
+      v-if="cell.href"
+      :href="cell.href"
+      :target="cell.ext ? '_blank' : null"
+      :rel="cell.ext ? 'noopener noreferrer' : null"
+      :title="cell.ext ? `Ver ${cell.text} en stockanalysis.com` : null"
+    ><strong v-if="cell.ext || cell.strong">{{ cell.text }}</strong><template v-else>{{ cell.text }}</template></a>
+    <template v-else-if="cell.dot"><span :class="['dotv', cell.dot]" :title="cell.title"></span><span class="sr">{{ cell.text }}</span></template>
+    <span v-else-if="cell.pill" :class="['pill', cell.pill]">{{ cell.text }}</span>
+    <strong v-else-if="cell.strong">{{ cell.text }}</strong>
+    <template v-else>{{ cell.text }}</template>
+  </td>
+</template>

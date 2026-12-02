@@ -13,6 +13,7 @@ import (
 	"topwx/internal/cleanup"
 	"topwx/internal/config"
 	"topwx/internal/console"
+	"topwx/internal/desviacion"
 	"topwx/internal/etfq"
 	"topwx/internal/evaluator"
 	"topwx/internal/market"
@@ -181,6 +182,26 @@ func runVisor(ctx context.Context, args []string) error {
 	return nil
 }
 
+func runDesviacion(ctx context.Context, args []string) error {
+	f := newFlags("desviacion", "Canal de desviación estándar: regresión y bandas de ±1 a ±4σ del S&P 500, los ETF y el IPSA")
+	if stop, err := f.parse(args); stop {
+		return err
+	}
+	cfg, err := start(f.config, func(o config.Output) string { return o.DesviacionLog })
+	if err != nil {
+		return err
+	}
+	y, err := newYahoo(cfg)
+	if err != nil {
+		return err
+	}
+	if err := desviacion.Run(ctx, cfg, y); err != nil {
+		return err
+	}
+	console.Println("Desviación: datos guardados en " + cfg.Desviacion.OutputDir)
+	return nil
+}
+
 func runExport(args []string) error {
 	f := newFlags("export", "Exporta los resultados de SQLite a JSON para el sitio")
 	if stop, err := f.parse(args); stop {
@@ -199,12 +220,13 @@ func runExport(args []string) error {
 }
 
 func runSite(ctx context.Context, args []string) error {
-	f := newFlags("site", "Genera los datos del sitio (un JSON por página para el proyecto Astro de frontend/) a partir de los JSON del backend")
+	f := newFlags("site", "Genera los datos del sitio (un JSON por página para la app Vue de frontend/) a partir de los JSON del backend")
 	paths := site.Paths{}
 	f.StringVar(&paths.Visor, "visor", "", "JSON del Visor (default: [visor] output del config)")
 	f.StringVar(&paths.Report, "report", "", "JSON del reporte: Top actual, ETFs y About (default: [output] report_json del config)")
 	f.StringVar(&paths.Evaluator, "evaluator", "", "JSON del evaluador (default: [evaluator] output del config)")
-	out := f.String("out", "../frontend", "Proyecto Astro donde se escriben los datos (src/data y public)")
+	f.StringVar(&paths.Desviacion, "desviacion", "", "Carpeta del canal de desviación estándar (default: [desviacion] output_dir del config)")
+	out := f.String("out", "../frontend", "App Vue (Vite) donde se escriben los datos (public/data y public)")
 	if stop, err := f.parse(args); stop {
 		return err
 	}
@@ -212,7 +234,7 @@ func runSite(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
-	for path, def := range map[*string]string{&paths.Visor: cfg.Visor.Output, &paths.Report: cfg.Output.ReportJSON, &paths.Evaluator: cfg.Evaluator.Output} {
+	for path, def := range map[*string]string{&paths.Visor: cfg.Visor.Output, &paths.Report: cfg.Output.ReportJSON, &paths.Evaluator: cfg.Evaluator.Output, &paths.Desviacion: cfg.Desviacion.OutputDir} {
 		if *path == "" {
 			*path = def
 		}

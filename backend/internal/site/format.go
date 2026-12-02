@@ -1,4 +1,4 @@
-// Formato numérico es-AR de las páginas (equivalente a frontend/src/lib/format.js): coma decimal, punto de miles desde 4 dígitos,
+// Formato numérico es-AR de las páginas (el frontend no reformatea: pinta lo que arma Go): coma decimal, punto de miles desde 4 dígitos,
 // porcentajes con signo y montos abreviados (M / B).
 //
 // Fecha: 2026-11-19

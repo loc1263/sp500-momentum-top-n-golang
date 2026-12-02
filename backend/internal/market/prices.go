@@ -198,6 +198,19 @@ func saveOHLCV(d *sql.DB, rows []repo.OHLCVRow) error {
 // OHLCVFetchedKey es la marca (fecha) de la última vez que se guardó el OHLCV.
 const OHLCVFetchedKey = "ohlcv_fetched"
 
+// transientTickers son los tickers sin datos que no figuran como dados de baja: fallaron por un motivo pasajero y hay que
+// conservar lo que ya se tenía de ellos.
+func transientTickers(res FetchResult) []string {
+	var out []string
+	for _, t := range res.NoData {
+		if !res.Gone[t] {
+			out = append(out, t)
+		}
+	}
+	sort.Strings(out)
+	return out
+}
+
 func (dl *Downloader) DownloadPrices(ctx context.Context, d *sql.DB, tickers []string, start, end string, s config.Data) error {
 	known, err := repo.KnownNoData(d, s.NoDataTTLDays)
 	if err != nil {
@@ -223,10 +236,12 @@ func (dl *Downloader) DownloadPrices(ctx context.Context, d *sql.DB, tickers []s
 	if len(res.Rows) == 0 && len(todo) > 0 && repo.HasPrices(d) {
 		return errs.NetYahoo.Errorf("No se descargó ningún precio; se conservan los guardados (revisa la conexión)")
 	}
-	if err := repo.ClearPrices(d); err != nil {
-		return err
+	// Los tickers que fallaron por un motivo pasajero (p. ej. rate limit) conservan los precios que ya tenían.
+	keep := transientTickers(res)
+	if len(keep) > 0 {
+		logx.Warnf(errs.NetYahoo.Msg("%d tickers no se pudieron bajar ahora y conservan sus precios anteriores: %s"), len(keep), strings.Join(keep, ", "))
 	}
-	if err := repo.SavePrices(d, res.Rows); err != nil {
+	if err := repo.ReplacePrices(d, res.Rows, keep); err != nil {
 		return err
 	}
 	if err := saveOHLCV(d, res.OHLCV); err != nil {
@@ -347,10 +362,8 @@ func (dl *Downloader) UpdatePrices(ctx context.Context, d *sql.DB, tickers []str
 			return err
 		}
 		transient := map[string]bool{}
-		for _, t := range res.NoData {
-			if !res.Gone[t] {
-				transient[t] = true
-			}
+		for _, t := range transientTickers(res) {
+			transient[t] = true
 		}
 		var replace []string
 		for _, t := range refetch {

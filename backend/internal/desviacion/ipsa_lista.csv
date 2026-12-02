@@ -1,0 +1,31 @@
+ticker,name,sector
+CHILE.SN,Banco de Chile,Bancos
+BCI.SN,Banco de Crédito e Inversiones,Bancos
+BSANTANDER.SN,Banco Santander Chile,Bancos
+ITAUCL.SN,Banco Itaú Chile,Bancos
+SQM-B.SN,SQM serie B,Minería y químicos
+CAP.SN,CAP,Minería y químicos
+COPEC.SN,Empresas Copec,Energía y forestal
+CMPC.SN,Empresas CMPC,Energía y forestal
+QUINENCO.SN,Quiñenco,Holding
+IAM.SN,Inversiones Aguas Metropolitanas,Servicios básicos
+AGUAS-A.SN,Aguas Andinas,Servicios básicos
+COLBUN.SN,Colbún,Servicios básicos
+ENELAM.SN,Enel Américas,Servicios básicos
+ENELCHILE.SN,Enel Chile,Servicios básicos
+ECL.SN,Engie Energía Chile,Servicios básicos
+FALABELLA.SN,Falabella,Retail
+CENCOSUD.SN,Cencosud,Retail
+RIPLEY.SN,Ripley,Retail
+SMU.SN,SMU,Retail
+FORUS.SN,Forus,Retail
+PARAUCO.SN,Parque Arauco,Inmobiliario
+MALLPLAZA.SN,Plaza (Mallplaza),Inmobiliario
+CENCOMALLS.SN,Cencosud Shopping,Inmobiliario
+CCU.SN,CCU,Consumo
+ANDINA-B.SN,Embotelladora Andina serie B,Consumo
+CONCHATORO.SN,Viña Concha y Toro,Consumo
+ENTEL.SN,Entel,Telecomunicaciones
+LTM.SN,LATAM Airlines Group,Transporte
+VAPORES.SN,Compañía Sud Americana de Vapores,Transporte
+SALFACORP.SN,Salfacorp,Construcción

@@ -101,14 +101,14 @@ func buildAll(t *testing.T) string {
 	return out
 }
 
-// page lee el JSON de una página (src/data) y pub, un archivo de public/, del proyecto Astro que dejó Build en out.
-func page(t *testing.T, out, name string) string { return read(t, out, "src/data/"+name+".json") }
+// page lee el JSON de una página (public/data) y pub, un archivo de public/, de la app Vue que dejó Build en out.
+func page(t *testing.T, out, name string) string { return read(t, out, "public/data/"+name+".json") }
 func pub(t *testing.T, out, name string) string  { return read(t, out, "public/"+name) }
 
 func TestBuildPaginas(t *testing.T) {
 	out := buildAll(t)
-	for _, f := range []string{"src/data/index.json", "src/data/visor.json", "src/data/etfq.json", "src/data/evaluador.json", "src/data/empresa.json", "src/data/about.json", "src/data/grafo.json",
-		"src/data/lab-backtest.json", "public/empresas/BRK-B.json", "public/evaluador.xlsx"} {
+	for _, f := range []string{"public/data/index.json", "public/data/visor.json", "public/data/etfq.json", "public/data/evaluador.json", "public/data/empresa.json", "public/data/about.json", "public/data/grafo.json", "public/data/desviacion.json",
+		"public/data/lab-backtest.json", "public/empresas/BRK-B.json", "public/evaluador.xlsx"} {
 		if _, err := os.Stat(filepath.Join(out, filepath.FromSlash(f))); err != nil {
 			t.Errorf("falta %s: %v", f, err)
 		}
@@ -116,9 +116,16 @@ func TestBuildPaginas(t *testing.T) {
 
 	visor := page(t, out, "visor")
 	wantAll(t, "visor", visor,
-		"https://stockanalysis.com/stocks/brk.b/", "https://stockanalysis.com/etf/voo/", `"Label":"Acciones"`, `"Class":"pos r"`, "5122", "12.345",
-		`"DocTitle":"Momentum y Scores · Visor de acciones y ETFs"`, `"Href":"visor.html","Active":true`, "Corrida del 2026-11-18.", "comisión de 0,05% por lado",
-		"Berkshire <Hathaway>")
+		`"Label":"Acciones","Count":2`, `"Date":"2026-11-18"`, `"Kind":"select"`,
+		`"DocTitle":"Momentum y Scores · Visor de acciones y ETFs"`, `"Href":"visor.html","Active":true`, "Corrida del 2026-11-18.", "Herramienta de análisis, no una recomendación de inversión.")
+	for _, no := range []string{"Berkshire", "5122"} {
+		if strings.Contains(visor, no) {
+			t.Errorf("la página del Visor no debe llevar las filas (%q): van en public/visor/<sección>.json", no)
+		}
+	}
+	wantAll(t, "visor/acciones", pub(t, out, "visor/acciones.json"),
+		"https://stockanalysis.com/stocks/brk.b/", `"c":"pos r"`, "5122", "12.345", "Berkshire <Hathaway> & Co", `"rows":[["BRK-B"`, `"search":[0,1]`, `"text":[true,true,false,false,false,true]`)
+	wantAll(t, "visor/etf", pub(t, out, "visor/etf.json"), "https://stockanalysis.com/etf/voo/", `"id":"etf"`)
 
 	wantAll(t, "index", page(t, out, "index"),
 		`"Title":"Top 4 del S&P 500"`, `{"Value":"0","Label":"índice completo"`, `{"Value":"200","Label":"mega-cap","Selected":true}`, "+25,0%", "3.000", "200,50", "100,0%",
@@ -127,13 +134,15 @@ func TestBuildPaginas(t *testing.T) {
 
 	etfq := page(t, out, "etfq")
 	wantAll(t, "etfq", etfq,
-		"iShares <Core>", `"scored":"0"`, `"scored":"1"`, `"V":"87"`, "TER > 0,50% y AUM < 100 M", "Ret. 3m", "Ret. 12m", "+5,0%", "-2,0%", "n/d",
-		`"Árbol"`, "500,0 B", `"AriaSort":"ascending"`, "Score final = 75% momentum + 25% calidad", `"RiskFree":"VUSB"`, `"NotRanked":3`)
+		"Ret. 3m", "Ret. 12m", `"Árbol"`, `"AriaSort":"ascending"`, "Score final = 75% momentum + 25% calidad", `"RiskFree":"VUSB"`, `"NotRanked":3`)
+	wantAll(t, "tablas/etfq", pub(t, out, "tablas/etfq.json"),
+		"iShares <Core>", `"scored":"0"`, `"scored":"1"`, `"v":"87"`, "TER > 0,50% y AUM < 100 M", "+5,0%", "-2,0%", "n/d", "500,0 B")
 
 	evaluador := page(t, out, "evaluador")
 	wantAll(t, "evaluador", evaluador,
-		`"Href":"empresa.html#BRK-B"`, `"Search":"brk-b berkshire <hathaway>"`, `"Dot":"good"`, `"PillLevel":"good"`, `"Text":"Bien"`, "1.000 B USD",
-		"Pares", "2 de S&P 500", `{"Value":"good","Label":"Bien","Selected":false}`, "Sólida y barata", `"solid":"0"`, `"cheap":"0"`, `"Class":"muted","Text":"—"`, `"Date":"2026-11-18"`)
+		"Pares", "2 de S&P 500", `{"Value":"good","Label":"Bien","Selected":false}`, "Sólida y barata", `"Date":"2026-11-18"`)
+	wantAll(t, "tablas/evaluador", pub(t, out, "tablas/evaluador.json"),
+		`"h":"empresa.html#BRK-B"`, `"q":"brk-b berkshire <hathaway>"`, `"d":"good"`, `"p":"good"`, `"t":"Bien"`, "1.000 B USD", `"solid":"0"`, `"cheap":"0"`, `"c":"muted","t":"—"`)
 
 	book := pub(t, out, "evaluador.xlsx")
 	zr, err := zip.NewReader(strings.NewReader(book), int64(len(book)))
@@ -292,13 +301,13 @@ func TestOrdenYArchivos(t *testing.T) {
 
 func TestShell(t *testing.T) {
 	sh := newShell("visor", Meta{TopN: 4}, "2026-11-18 20:29:17", nil)
-	if len(sh.Groups) != 6 {
+	if len(sh.Groups) != 7 {
 		t.Errorf("grupos = %d", len(sh.Groups))
 	}
 	if sh.Home.Active || sh.Home.Href != "index.html" || sh.About.Href != "about.html" {
 		t.Errorf("Home = %+v, About = %+v", sh.Home, sh.About)
 	}
-	if !strings.Contains(sh.Footer, "Generado el 2026-11-18 20:29:17.") || !strings.Contains(sh.Footer, "Visor: foto de hoy") {
+	if !strings.Contains(sh.Footer, "Generado el 2026-11-18 20:29:17.") || !strings.Contains(sh.Footer, "Herramienta de análisis, no una recomendación de inversión.") {
 		t.Errorf("pie inesperado: %s", sh.Footer)
 	}
 	if got := newShell("actual", Meta{TopN: 4}, "", nil); got.Title != "Top 4 del S&P 500" || !got.Home.Active {

@@ -30,9 +30,51 @@ func SavePrices(d *sql.DB, rows []model.PriceRow) error {
 	})
 }
 
-func ClearPrices(d *sql.DB) error {
-	_, err := d.Exec("DELETE FROM prices")
-	return err
+// ReplacePrices deja en la tabla solo rows y los precios ya guardados de los tickers de keep, todo en una transacción: si algo falla
+// no queda la tabla vacía ni a medias.
+func ReplacePrices(d *sql.DB, rows []model.PriceRow, keep []string) error {
+	return db.Tx(d, func(tx *sql.Tx) error {
+		kept := make(map[string]bool, len(keep))
+		for _, t := range keep {
+			kept[t] = true
+		}
+		stored, err := tx.Query("SELECT DISTINCT ticker FROM prices")
+		if err != nil {
+			return err
+		}
+		var drop []string
+		for stored.Next() {
+			var t string
+			if err := stored.Scan(&t); err != nil {
+				stored.Close()
+				return err
+			}
+			if !kept[t] {
+				drop = append(drop, t)
+			}
+		}
+		if err := stored.Err(); err != nil {
+			stored.Close()
+			return err
+		}
+		stored.Close()
+		for _, t := range drop {
+			if _, err := tx.Exec("DELETE FROM prices WHERE ticker = ?", t); err != nil {
+				return err
+			}
+		}
+		st, err := tx.Prepare("INSERT OR REPLACE INTO prices (ticker, date, close) VALUES (?, ?, ?)")
+		if err != nil {
+			return err
+		}
+		defer st.Close()
+		for _, r := range rows {
+			if _, err := st.Exec(r.Ticker, r.Date, r.Close); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
 }
 
 func DeletePricesBefore(d *sql.DB, day string) (int64, error) {

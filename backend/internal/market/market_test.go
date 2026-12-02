@@ -357,6 +357,24 @@ func TestDownloadPricesKeepsWhatIsStoredWhenNothingCanBeDownloaded(t *testing.T)
 	}
 }
 
+func TestDownloadPricesKeepsTickersThatFailedForTransientReasons(t *testing.T) {
+	d := openTemp(t)
+	s := config.Default().Data
+	f := &fakeYahoo{series: map[string]map[string]float64{"OK": daily("2024-01-01", 30, 100, 1)},
+		calls: map[string]int{}, broken: map[string]bool{"FLAKY": true}}
+	dl := newDownloader(t, f)
+	saveRows(t, d, []repoRow{{"OK", "2024-01-02", 1}, {"FLAKY", "2024-01-02", 5}, {"FLAKY", "2024-01-03", 6}, {"GONE", "2024-01-02", 7}, {"UNLISTED", "2024-01-02", 8}})
+	err := dl.DownloadPrices(context.Background(), d, []string{"OK", "FLAKY", "GONE"}, "2024-01-01", "2024-02-01", s)
+	if err != nil {
+		t.Fatal(err)
+	}
+	last, _ := repo.LastDates(d)
+	want := map[string]string{"OK": "2024-01-30", "FLAKY": "2024-01-03"}
+	if !reflect.DeepEqual(last, want) {
+		t.Fatalf("last = %v, quiero %v (FLAKY conserva lo suyo; GONE y UNLISTED salen)", last, want)
+	}
+}
+
 func TestUpdatePricesDoesNotDeleteTickersThatFailedForTransientReasons(t *testing.T) {
 	d := openTemp(t)
 	s := config.Default().Data

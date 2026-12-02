@@ -137,7 +137,7 @@ type quantPage struct {
 	Sectors                       []string
 	Views                         []option
 	Cols                          []tcol
-	Rows                          []trow
+	Rows                          []trow `json:"-"` // van a public/tablas/quant.json
 	Total                         int
 	ColSpan                       int
 }

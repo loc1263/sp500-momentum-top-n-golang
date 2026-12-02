@@ -1,5 +1,5 @@
 // Páginas del evaluador de empresas: el listado (filtros, orden y veredicto por categoría) y los datos de la ficha de cada empresa
-// (empresas/<TICKER>.json), que empresa.html muestra con Alpine: métricas, minigráficos y comparación con pares.
+// (empresas/<TICKER>.json), que empresa.html muestra con Vue: métricas, minigráficos y comparación con pares.
 //
 // Fecha: 2026-11-19
 
@@ -28,7 +28,7 @@ type evaluatorList struct {
 	Verdicts   []option
 	Cols       []tcol
 	CatCols    []catCol
-	Rows       []trow
+	Rows       []trow `json:"-"` // van a public/tablas/evaluador.json
 	ColSpan    int
 }
 

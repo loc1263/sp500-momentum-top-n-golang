@@ -1,5 +1,5 @@
 // Cáscara común del sitio: pestañas agrupadas, botones Home / About / tema, título, subtítulo y pie de página.
-// Los datos de cada página se arman en Go y Astro los pinta; el Lab tiene su propia cáscara (newLabShell).
+// Los datos de cada página se arman en Go y Vue los pinta; el Lab tiene su propia cáscara (newLabShell).
 //
 // Fecha: 2026-11-19
 
@@ -18,7 +18,7 @@ const (
 
 // tab es una pestaña del sitio.
 type tab struct {
-	ID, Group, Label, Title, Sub, Note, File string
+	ID, Group, Label, Title, Sub, File string
 }
 
 var tabs = []tab{
@@ -28,28 +28,27 @@ var tabs = []tab{
 	},
 	{
 		ID: "etfq", Group: "ETFs", Label: "ETFs por gestora", Title: "ETFs por gestora", File: "etfq.html",
-		Sub:  "Los ETFs de iShares, Vanguard, SPDR, Invesco y Schwab: momentum ajustado por riesgo y calidad (costo y tamaño) dentro de cada categoría.",
-		Note: "ETFs por gestora: TER, AUM y categoría de Yahoo Finance; foto de hoy, sin backtest.",
+		Sub: "Los ETFs de iShares, Vanguard, SPDR, Invesco y Schwab: momentum ajustado por riesgo y calidad (costo y tamaño) dentro de cada categoría.",
 	},
 	{
 		ID: "quant", Group: "Acciones por score", Label: "EEUU", Title: "Modelo por score", File: "quant.html",
-		Sub:  "Scores de momentum, salud financiera y técnico de las acciones del S&P 500, su promedio y Markowitz sobre las mejores.",
-		Note: "Modelo por score: foto de hoy, sin backtest; los datos financieros son los últimos publicados (Yahoo Finance).",
+		Sub: "Scores de momentum, salud financiera y técnico de las acciones del S&P 500, su promedio y Markowitz sobre las mejores.",
 	},
 	{
 		ID: "evaluador", Group: "Análisis fundamental", Label: "Evaluador de empresas", Title: "Evaluador de empresas", File: "evaluador.html",
-		Sub:  "Análisis fundamental de cada acción del S&P 500: rentabilidad, crecimiento, caja, deuda, valoración, tendencia y comparación con competidores. Es independiente de los scores.",
-		Note: "Evaluador: foto de hoy con los últimos estados financieros publicados (Yahoo Finance); los umbrales son reglas generales y dependen del sector.",
+		Sub: "Análisis fundamental de cada acción del S&P 500: rentabilidad, crecimiento, caja, deuda, valoración, tendencia y comparación con competidores. Es independiente de los scores.",
 	},
 	{
 		ID: "visor", Group: "Visor", Label: "Acciones y ETFs", Title: "Visor de acciones y ETFs", File: "visor.html",
-		Sub:  "Rendimientos de 1 a 12 meses y de 1 a 5 años, Sharpe, beta, caída máxima y comparación contra SPY de las acciones de EE. UU. con capitalización mayor a 100 B y de los ETFs de mayor AUM.",
-		Note: "Visor: foto de hoy, sin backtest; precios ajustados por dividendos y splits de Yahoo Finance, y SPY como referencia.",
+		Sub: "Rendimientos de 1 a 12 meses y de 1 a 5 años, Sharpe, beta, caída máxima y comparación contra SPY de las acciones de EE. UU. con capitalización mayor a 100 B y de los ETFs de mayor AUM.",
+	},
+	{
+		ID: "desviacion", Group: "Desviación estándar", Label: "Canal de precios", Title: "Canal de desviación estándar", File: "desviacion.html",
+		Sub: "Regresión lineal del precio con bandas a ±1, ±2, ±3 y ±4 desviaciones estándar, en ventanas de 10 y 5 años, para el S&P 500, los ETF y el IPSA de Chile.",
 	},
 	{
 		ID: "grafo", Group: "Grafo", Label: "Empresas tecnológicas", Title: "Grafo de empresas tecnológicas", File: "grafo.html",
-		Sub:  "Relaciones entre empresas tecnológicas de EE. UU.: quién suministra a quién, quién invierte en quién y quién compite con quién, con la evidencia de cada enlace.",
-		Note: "Grafo: enlaces extraídos de documentos de la SEC (10-K, 13F y 8-K de los últimos 3 años); no es un listado exhaustivo, los informes casi nunca nombran a sus clientes.",
+		Sub: "Relaciones entre empresas tecnológicas de EE. UU.: quién suministra a quién, quién invierte en quién y quién compite con quién, con la evidencia de cada enlace.",
 	},
 }
 
@@ -134,24 +133,14 @@ func newShell(current string, m Meta, generatedFallback string, body any) shell 
 	}
 	title := cur.title(m)
 	return shell{
-		SiteName: siteName, DocTitle: siteName + " · " + title, Title: title, Sub: sub, Footer: footer(generated, cur.Note, m),
+		SiteName: siteName, DocTitle: siteName + " · " + title, Title: title, Sub: sub, Footer: footer(generated),
 		Groups: groups, Home: navLink{Label: "Home", Href: tabs[0].href(), Active: current == tabs[0].ID},
 		About: navLink{Label: aboutTab.Label, Href: aboutTab.href(), Active: current == aboutTab.ID}, Body: body,
 	}
 }
 
-func footer(generated, note string, m Meta) string {
-	commission := "comisión"
-	if m.Commission != nil {
-		commission = "comisión de " + share(*m.Commission, 2)
-	}
-	parts := []string{"Generado el " + generated + "."}
-	if note != "" {
-		parts = append(parts, note)
-	}
-	parts = append(parts, "Backtest con "+commission+" por lado, sin impuestos, ponderación igual entre los tickers seleccionados.",
-		"Excluye tickers sin datos en Yahoo (sesgo de supervivencia). Herramienta de análisis, no una recomendación de inversión.")
-	return strings.Join(parts, " ")
+func footer(generated string) string {
+	return "Generado el " + generated + ". Herramienta de análisis, no una recomendación de inversión."
 }
 
 // newLabShell arma la cáscara de una página del Lab: pestañas propias (por vista), un solo botón «Volver a la app» y sin About.
@@ -174,7 +163,7 @@ func newLabShell(view string, m Meta, generatedFallback string, body any) shell 
 		generated = generatedFallback
 	}
 	return shell{
-		SiteName: siteName, DocTitle: siteName + " · " + title, Title: title, Sub: sub, Footer: footer(generated, "", m),
+		SiteName: siteName, DocTitle: siteName + " · " + title, Title: title, Sub: sub, Footer: footer(generated),
 		Groups: []navGroup{group}, Home: navLink{Label: "Volver a la app", Href: tabs[0].href()}, Body: body,
 	}
 }

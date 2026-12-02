@@ -1,11 +1,12 @@
 // Package pipeline corre el proceso completo: tests (opcional) -> backtest de todos los períodos y universos -> Top actual de
-// cada universo -> ranking de ETFs -> modelo por score -> evaluador de empresas -> JSON del sitio -> sitio estático -> limpieza de lo viejo.
+// cada universo -> ranking de ETFs -> modelo por score -> evaluador de empresas -> visor -> canal de desviación -> JSON del sitio -> sitio estático -> limpieza de lo viejo.
 //
 //	topwx pipeline                  # todo, con caché y descarga incremental de precios
 //	topwx pipeline --no-cache       # descarga todo de nuevo
 //	topwx pipeline --tests          # corre primero los tests
 //	topwx pipeline --skip-backtest  # solo Top actual + export
 //	topwx pipeline --skip-visor     # omite el visor de acciones grandes y ETFs
+//	topwx pipeline --skip-desviacion # omite el canal de desviación estándar
 //
 // Cada paso es un comando (`topwx <comando>`) que se ejecuta en su propio proceso; si uno falla, el pipeline se corta.
 // Períodos, plazos y universos salen de config.toml ([backtest] periods_years, [simulation] months,
@@ -35,18 +36,19 @@ type Step struct {
 }
 
 type Options struct {
-	Config        string
-	NoCache       bool
-	Years         float64
-	Tests         bool
-	SkipBacktest  bool
-	SkipActual    bool
-	SkipQuant     bool
-	SkipEvaluator bool
-	SkipVisor     bool
-	SkipEtfq      bool
-	SkipSite      bool
-	SkipPrune     bool
+	Config         string
+	NoCache        bool
+	Years          float64
+	Tests          bool
+	SkipBacktest   bool
+	SkipActual     bool
+	SkipQuant      bool
+	SkipEvaluator  bool
+	SkipVisor      bool
+	SkipDesviacion bool
+	SkipEtfq       bool
+	SkipSite       bool
+	SkipPrune      bool
 }
 
 func universeArgs(level float64) []string {
@@ -106,9 +108,12 @@ func BuildSteps(cfg config.Config, o Options, self string) []Step {
 	if !o.SkipVisor {
 		steps = append(steps, Step{Name: "Visor: rendimientos y riesgo de acciones grandes y ETFs", Cmd: cmd("visor"), Optional: true})
 	}
+	if !o.SkipDesviacion {
+		steps = append(steps, Step{Name: "Desviación estándar: canales del S&P 500, ETF e IPSA", Cmd: cmd("desviacion"), Optional: true})
+	}
 	steps = append(steps, Step{Name: "Exportar JSON para el sitio", Cmd: cmd("export")})
 	if !o.SkipSite {
-		steps = append(steps, Step{Name: "Generar los datos del sitio (JSON para Astro)", Cmd: cmd("site")})
+		steps = append(steps, Step{Name: "Generar los datos del sitio (JSON para la app Vue)", Cmd: cmd("site")})
 	}
 	if !o.SkipPrune {
 		steps = append(steps, Step{Name: "Limpieza de datos y reportes viejos", Cmd: cmd("prune")})
@@ -135,6 +140,7 @@ func Main(args []string) int {
 	fs.BoolVar(&o.SkipQuant, "skip-quant", false, "Omite el modelo por score (scores y Markowitz)")
 	fs.BoolVar(&o.SkipEvaluator, "skip-evaluator", false, "Omite el evaluador de empresas")
 	fs.BoolVar(&o.SkipVisor, "skip-visor", false, "Omite el visor de acciones grandes y ETFs")
+	fs.BoolVar(&o.SkipDesviacion, "skip-desviacion", false, "Omite el canal de desviación estándar")
 	fs.BoolVar(&o.SkipSite, "skip-site", false, "Omite la generación de los datos del sitio")
 	fs.BoolVar(&o.SkipPrune, "skip-prune", false, "Omite la limpieza final de datos y reportes viejos")
 	if err := fs.Parse(args); err != nil {

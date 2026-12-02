@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Genera frontend/public/grafo/grafo.json: datos del grafo de relaciones entre empresas tecnológicas de EE. UU.
-# (la página «Grafo» del sitio, frontend/src/pages/grafo.astro, los dibuja).
+# (la página «Grafo» del sitio, frontend/src/views/GrafoView.vue, los dibuja).
 # Autor: Luis Oyanader C + Claude
 # Fecha: 2026-11-28
 #

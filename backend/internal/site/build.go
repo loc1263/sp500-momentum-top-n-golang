@@ -1,5 +1,5 @@
-// Arma los datos del sitio: lee los JSON que dejó el backend y escribe, para el proyecto Astro de frontend/, el JSON ya formateado de
-// cada página (src/data) y los archivos de datos que lee el navegador (public). Astro es quien renderiza el HTML.
+// Arma los datos del sitio: lee los JSON que dejó el backend y escribe, para la app Vue (Vite) de frontend/, el JSON ya formateado de
+// cada página (public/data) y los archivos de datos que lee el navegador (public). Vue es quien renderiza el HTML en el navegador.
 // Si falta un JSON, esa página muestra qué comando correr en lugar de romper el resto del sitio.
 //
 // Fecha: 2026-11-27
@@ -29,10 +29,12 @@ type Inputs struct {
 	Etfq      *etfq.Payload
 	Evaluator *evaluator.Payload
 	Quant     *quantData
+	// DesviacionDir es la carpeta que dejó topwx desviacion; vacía si no existe.
+	DesviacionDir string
 }
 
 // Paths son las rutas de los JSON que lee LoadInputs.
-type Paths struct{ Visor, Report, Evaluator string }
+type Paths struct{ Visor, Report, Evaluator, Desviacion string }
 
 func readJSON[T any](path string) (*T, error) {
 	raw, err := os.ReadFile(path)
@@ -51,7 +53,7 @@ func readJSON[T any](path string) (*T, error) {
 
 // LoadInputs lee los JSON; los que no existen quedan nulos y los que están rotos devuelven error.
 func LoadInputs(p Paths) (Inputs, error) {
-	var in Inputs
+	in := Inputs{DesviacionDir: p.Desviacion}
 	var err error
 	if in.Visor, err = readJSON[visor.Payload](p.Visor); err != nil {
 		return in, err
@@ -80,22 +82,29 @@ func LoadInputs(p Paths) (Inputs, error) {
 }
 
 type builder struct {
-	data     string // src/data del proyecto Astro: un JSON por página
-	public   string // public/ del proyecto Astro: archivos que carga el navegador (empresas/, lab/, evaluador.xlsx)
+	data     string // public/data de la app Vue: un JSON por página, que cada vista baja al abrirse
+	public   string // public/ de la app Vue: archivos que carga el navegador (empresas/, lab/, evaluador.xlsx)
 	meta     Meta
 	fallback string
 }
 
-// Build escribe los datos de todas las páginas en el proyecto Astro de siteDir y devuelve la carpeta de los JSON de página.
+// Build escribe los datos de todas las páginas en la app Vue de siteDir y devuelve la carpeta de los JSON de página.
 func Build(in Inputs, siteDir string) (string, error) {
-	b := &builder{data: filepath.Join(siteDir, "src", "data"), public: filepath.Join(siteDir, "public"), meta: metaOf(in.Report)}
+	b := &builder{data: filepath.Join(siteDir, "public", "data"), public: filepath.Join(siteDir, "public"), meta: metaOf(in.Report)}
 	if in.Visor != nil {
 		b.fallback = strings.Replace(in.Visor.GeneratedAt, "T", " ", 1)
+	}
+	// Los JSON de página de una corrida anterior no deben quedar si la página ya no existe.
+	if err := os.RemoveAll(b.data); err != nil {
+		return "", err
 	}
 	for _, dir := range []string{b.data, b.public} {
 		if err := os.MkdirAll(dir, 0o755); err != nil {
 			return "", err
 		}
+	}
+	if err := b.resetTables(); err != nil {
+		return "", err
 	}
 	steps := []func() error{
 		func() error { return b.visor(in.Visor) },
@@ -103,6 +112,7 @@ func Build(in Inputs, siteDir string) (string, error) {
 		func() error { return b.etfq(in.Etfq) },
 		func() error { return b.evaluator(in.Evaluator) },
 		func() error { return b.quant(in.Quant) },
+		func() error { return b.desviacion(in.DesviacionDir) },
 		func() error { return b.write("grafo.html", "grafo", "grafo", nil) },
 		func() error { return b.lab(in.Report) },
 		func() error { return b.about(in.Report) },
@@ -115,13 +125,24 @@ func Build(in Inputs, siteDir string) (string, error) {
 	return b.data, nil
 }
 
+// visorDir es la carpeta de public/ con el JSON de cada sección del Visor.
+const visorDir = "visor"
+
 func (b *builder) visor(p *visor.Payload) error {
 	if p == nil {
 		return b.missing("visor.html", "visor", "No se pudo cargar el JSON del Visor. Ejecute topwx visor (o el pipeline) en backend/ y vuelva a generar el sitio.")
 	}
-	body, err := newVisorPage(*p)
+	body, data, err := newVisorPage(*p)
 	if err != nil {
 		return err
+	}
+	if err := os.RemoveAll(filepath.Join(b.public, visorDir)); err != nil {
+		return err
+	}
+	for _, sd := range data {
+		if err := b.writePublic(visorDir+"/"+sd.ID+".json", sd); err != nil {
+			return err
+		}
 	}
 	return b.write("visor.html", "visor", "visor", body)
 }
@@ -137,14 +158,22 @@ func (b *builder) etfq(p *etfq.Payload) error {
 	if p == nil {
 		return b.missing("etfq.html", "etfq", "Sin ETFs por gestora. Ejecute topwx etfq y topwx export (en backend/) y vuelva a generar el sitio.")
 	}
-	return b.write("etfq.html", "etfq", "etfq", newEtfqPage(*p))
+	pg := newEtfqPage(*p)
+	if err := b.tableRows("etfq", pg.Rows); err != nil {
+		return err
+	}
+	return b.write("etfq.html", "etfq", "etfq", pg)
 }
 
 func (b *builder) evaluator(p *evaluator.Payload) error {
 	if p == nil {
 		return b.missing("evaluador.html", "evaluador", "No se pudo cargar el JSON del evaluador. Ejecute topwx evaluator (o el pipeline) en backend/ y vuelva a generar el sitio.")
 	}
-	if err := b.write("evaluador.html", "evaluador", "evaluador", newEvaluatorList(*p)); err != nil {
+	list := newEvaluatorList(*p)
+	if err := b.tableRows("evaluador", list.Rows); err != nil {
+		return err
+	}
+	if err := b.write("evaluador.html", "evaluador", "evaluador", list); err != nil {
 		return err
 	}
 	book, err := evaluatorXLSX(*p)
@@ -166,7 +195,7 @@ func (b *builder) about(r *report.Report) error {
 
 func (b *builder) missing(file, tabID, msg string) error { return b.write(file, "missing", tabID, msg) }
 
-// write arma los datos de file (el nombre de la página, relativo a la raíz del sitio) con la cáscara; name es el componente de Astro
+// write arma los datos de file (el nombre de la página, relativo a la raíz del sitio) con la cáscara; name es la vista de Vue
 // que pinta el contenido y tabID elige la pestaña activa.
 func (b *builder) write(file, name, tabID string, body any) error {
 	return b.writeShell(file, name, newShell(tabID, b.meta, b.fallback, body))
@@ -183,7 +212,7 @@ func (b *builder) writeShell(file, name string, sh shell) error {
 	return writeJSON(filepath.Join(b.data, strings.TrimSuffix(file, ".html")+".json"), pageFile{Page: name, shell: sh})
 }
 
-// writeJSON escribe v sin escapar <, > ni &: el HTML de las celdas va tal cual y Astro lo inserta con set:html.
+// writeJSON escribe v sin escapar <, > ni &: el HTML de las celdas va tal cual y Vue lo inserta con v-html.
 func writeJSON(path string, v any) error {
 	var buf bytes.Buffer
 	enc := json.NewEncoder(&buf)
@@ -219,7 +248,11 @@ func (b *builder) quant(q *quantData) error {
 	if q == nil {
 		return b.missing("quant.html", "quant", "Sin modelo por score. Ejecute topwx quant y topwx export (en backend/) y vuelva a generar el sitio.")
 	}
-	return b.write("quant.html", "quant", "quant", newQuantPage(*q))
+	pg := newQuantPage(*q)
+	if err := b.tableRows("quant", pg.Rows); err != nil {
+		return err
+	}
+	return b.write("quant.html", "quant", "quant", pg)
 }
 
 // labData es lo que lee lab.js: la página ya armada de cada vista por universo y período (clave labKey) y la clave por defecto.

@@ -1,29 +1,29 @@
-// Página del Visor: tabla de acciones y de ETFs ya formateada por Go; visor.js solo filtra, ordena y pagina las filas con los valores
-// crudos que van incrustados en la página.
+// Página del Visor: Go arma la estructura (pestañas y encabezados con sus filtros) y, por sección, un JSON con los valores crudos y las
+// celdas ya formateadas (public/visor/<sección>.json). visor.js baja la sección que se ve y pinta solo la página actual, así el HTML
+// no lleva cientos de filas.
 //
 // Fecha: 2026-11-19
 
 package site
 
 import (
-	"encoding/json"
 	"fmt"
-	"html/template"
 	"strings"
+
 	"topwx/internal/visor"
 )
 
 // visorPage es el contenido propio del Visor (la cáscara va aparte, en shell).
 type visorPage struct {
+	Date     string
 	Sections []sectionView
-	Data     template.JS
 }
 
 type sectionView struct {
 	ID    string
 	Label string
+	Count int
 	Cols  []colView
-	Rows  []rowView
 }
 
 type colView struct {
@@ -33,31 +33,30 @@ type colView struct {
 	Kind  string // «select» (vs_spy), «text» o «range»
 }
 
-type rowView struct {
-	Index  int
-	Ticker string
-	Cells  []cellView
+// visorCell es una celda ya formateada: texto, clase de color y, si corresponde, enlace y título.
+type visorCell struct {
+	T string `json:"t"`
+	C string `json:"c,omitempty"`
+	H string `json:"h,omitempty"`
+	N string `json:"n,omitempty"`
 }
 
-type jsSection struct {
-	ID     string   `json:"id"`
-	Cols   []string `json:"cols"`
-	Rows   [][]any  `json:"rows"`
-	Search []int    `json:"search"`
-	Text   []bool   `json:"text"`
+// visorSectionData es public/visor/<sección>.json: valores crudos para filtrar y ordenar, y las celdas de cada fila para pintarlas.
+type visorSectionData struct {
+	ID     string        `json:"id"`
+	Cols   []string      `json:"cols"`
+	Text   []bool        `json:"text"`
+	Search []int         `json:"search"`
+	Rows   [][]any       `json:"rows"`
+	Cells  [][]visorCell `json:"cells"`
 }
 
-type jsData struct {
-	Date     string      `json:"date"`
-	Sections []jsSection `json:"sections"`
-}
-
-func newVisorPage(p visor.Payload) (visorPage, error) {
-	var pg visorPage
-	data := jsData{Date: p.Date}
+func newVisorPage(p visor.Payload) (visorPage, []visorSectionData, error) {
+	pg := visorPage{Date: p.Date}
+	var data []visorSectionData
 	for _, s := range p.Sections {
-		sv := sectionView{ID: s.ID, Label: s.Label}
-		js := jsSection{ID: s.ID, Cols: s.Cols, Rows: s.Rows, Search: s.Search}
+		sv := sectionView{ID: s.ID, Label: s.Label, Count: len(s.Rows)}
+		sd := visorSectionData{ID: s.ID, Cols: s.Cols, Search: s.Search, Rows: s.Rows}
 		for _, c := range s.Cols {
 			kind := "range"
 			switch {
@@ -67,36 +66,30 @@ func newVisorPage(p visor.Payload) (visorPage, error) {
 				kind = "text"
 			}
 			sv.Cols = append(sv.Cols, colView{Name: c, Label: label(c), Text: isText(c), Kind: kind})
-			js.Text = append(js.Text, isText(c))
+			sd.Text = append(sd.Text, isText(c))
 		}
 		for i, r := range s.Rows {
 			if len(r) != len(s.Cols) {
-				return visorPage{}, fmt.Errorf("sección %s: la fila %d tiene %d celdas y hay %d columnas", s.ID, i, len(r), len(s.Cols))
+				return visorPage{}, nil, fmt.Errorf("sección %s: la fila %d tiene %d celdas y hay %d columnas", s.ID, i, len(r), len(s.Cols))
 			}
-			rv := rowView{Index: i}
+			cells := make([]visorCell, len(s.Cols))
 			for j, col := range s.Cols {
 				text := format(s, col, r[j])
-				cell := cellView{Class: strings.TrimSpace(cellClass(s, col, r[j]) + " " + alignClass(col)), Text: text}
+				cell := visorCell{T: text, C: strings.TrimSpace(cellClass(s, col, r[j]) + " " + alignClass(col))}
 				switch col {
 				case "ticker":
-					rv.Ticker = text
-					cell.Href = tickerURL(s.ID, text)
+					cell.H = tickerURL(s.ID, text)
 				case "nombre":
-					cell.Title = text
+					cell.N = text
 				}
-				rv.Cells = append(rv.Cells, cell)
+				cells[j] = cell
 			}
-			sv.Rows = append(sv.Rows, rv)
+			sd.Cells = append(sd.Cells, cells)
 		}
 		pg.Sections = append(pg.Sections, sv)
-		data.Sections = append(data.Sections, js)
+		data = append(data, sd)
 	}
-	b, err := json.Marshal(data) // json.Marshal escapa <, > y &, así que va seguro dentro de <script>
-	if err != nil {
-		return visorPage{}, err
-	}
-	pg.Data = template.JS(b)
-	return pg, nil
+	return pg, data, nil
 }
 
 func alignClass(col string) string {

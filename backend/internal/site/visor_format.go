@@ -1,5 +1,6 @@
 // Formato de las celdas del Visor: etiquetas de columna, texto con decimales, y clase de color (verde / rojo).
-// Va en Go (no en JS) para que el HTML salga ya armado; visor.js usa los valores crudos solo para filtrar y ordenar.
+// Va en Go (no en JS): las celdas ya formateadas viajan en el JSON de cada sección y visor.js solo las pinta; usa los valores crudos
+// para filtrar y ordenar.
 //
 // Fecha: 2026-11-19
 

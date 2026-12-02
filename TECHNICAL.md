@@ -75,31 +75,31 @@ Los comandos del backend se corren desde `backend/` (las rutas del config son re
 
 ### Generar y abrir el sitio
 
-El sitio tiene dos partes: Go deja los datos de cada página y Astro (`frontend/`) los pinta en HTML estático.
+El sitio tiene dos partes: Go deja los datos de cada página y una SPA de Vue 3 con Vite (`frontend/`) los baja y los pinta en el navegador.
 
 ```
-topwx pipeline                          # datos + JSON + datos del sitio en ../frontend (src/data y public)
+topwx pipeline                          # datos + JSON + datos del sitio en ../frontend (public/data y public)
 topwx site                              # regenera esos datos desde los JSON de output/ (sin descargar nada)
 topwx site --out ../frontend --report output/report.json --visor output/visor.json --evaluator output/evaluator.json
 cd ../frontend
 npm install                             # solo la primera vez
-npm run dev                             # desarrollo en http://localhost:4321
-npm run build                           # sitio estático en frontend/dist (npm run preview para verlo)
-npm test                                # tests de los scripts del navegador
+npm run dev                             # desarrollo en http://localhost:5173
+npm run build                           # SPA estática en frontend/dist (npm run preview para verla)
+npm test                                # tests de la lógica y los componentes (vitest + jsdom)
 ```
 
 `topwx site` (paquete `internal/site`) lee `output/report.json` (Top actual, ETFs, modelo por score, backtest y About), `output/evaluator.json`
-(Evaluador) y `output/visor.json` (Visor), que dejan `topwx pipeline`, `topwx export`, `topwx evaluator` y `topwx visor`, y escribe en el proyecto
-Astro un JSON por página en `frontend/src/data/` (tablas ya formateadas, gráficos SVG y números es-AR) y, en `frontend/public/`, `empresas/<TICKER>.json`,
+(Evaluador) y `output/visor.json` (Visor), que dejan `topwx pipeline`, `topwx export`, `topwx evaluator` y `topwx visor`, y escribe en la app
+Vue un JSON por página en `frontend/public/data/` (tablas ya formateadas, gráficos SVG y números es-AR) y, en `frontend/public/`, `empresas/<TICKER>.json`,
 `lab/<vista>/<clave>.json` y `evaluador.xlsx`. Si falta un JSON, esa página dice qué comando correr y el resto se genera igual. Primero hay que haber corrido
-el pipeline al menos una vez. Esos datos no se versionan. Astro (`frontend/src/pages`, `layouts`, `components`) los convierte en una página `.html` por
-vista, sin servidor, y `frontend/dist` se puede publicar en cualquier hosting estático. En una subruta (GitHub Pages) se arma con
+el pipeline al menos una vez. Esos datos no se versionan. La SPA (`frontend/src/views`, `components`) baja el JSON de su página y la pinta; `npm run build` copia `index.html` a un `.html` por
+ruta y a `404.html` para que abrir o recargar una dirección responda 200, sin servidor, y `frontend/dist` se puede publicar en cualquier hosting estático. En una subruta (GitHub Pages) se arma con
 `SITE_BASE=/<repositorio> npm run build`. Requiere Node.js 22.12 o superior.
 
 Para no generar cientos de archivos, el evaluador y el Lab no tienen una página por empresa ni por universo y período: son una página por vista
-y Go deja los datos ya formateados en archivos JSON chicos (`empresas/<TICKER>.json`, `lab/<vista>/<clave>.json`) que el navegador pide solo cuando los necesita y que Alpine (integración `@astrojs/alpinejs`) pinta en el navegador. La
-empresa, el universo y el período se eligen con el hash de la dirección (`empresa.html#AAPL`, `lab-backtest.html#200-10`). Los scripts de Astro
-son módulos, así que el sitio no abre con `file://`: use `npm run preview` o un servidor estático. Sin JavaScript, esas páginas no muestran contenido.
+y Go deja los datos ya formateados en archivos JSON chicos (`empresas/<TICKER>.json`, `lab/<vista>/<clave>.json`) que el navegador pide solo cuando los necesita y que las vistas de Vue (`EmpresaView`, `Lab*View`) pintan en el navegador. La
+empresa, el universo y el período se eligen con el hash de la dirección (`empresa.html#AAPL`, `lab-backtest.html#200-10`). Los scripts
+son módulos, así que el sitio no abre con `file://`: use `npm run preview` o un servidor estático. Sin JavaScript, ninguna página muestra contenido.
 
 ### Pipeline completo
 
@@ -115,11 +115,12 @@ topwx pipeline --skip-etfq      # omite los ETFs por gestora
 topwx pipeline --skip-quant     # omite el modelo por score
 topwx pipeline --skip-evaluator # omite el evaluador de empresas
 topwx pipeline --skip-visor     # omite el visor de acciones grandes y ETFs
+topwx pipeline --skip-desviacion # omite el canal de desviación estándar
 topwx pipeline --skip-site      # no genera el sitio estático al final
 ```
 
 Cada paso corre en su propio proceso y, si uno falla, se corta. Al final imprime el tiempo de cada paso.
-Las excepciones son el evaluador de empresas y el visor, que son pasos **opcionales**: si falla (por ejemplo por un límite de Yahoo) se avisa y el pipeline sigue, así el resto se exporta y se publica igual; el resumen lo marca como «FALLÓ (opcional, se siguió)» y el código de salida no cambia.
+Las excepciones son el evaluador de empresas, el visor y el canal de desviación estándar, que son pasos **opcionales**: si falla (por ejemplo por un límite de Yahoo) se avisa y el pipeline sigue, así el resto se exporta y se publica igual; el resumen lo marca como «FALLÓ (opcional, se siguió)» y el código de salida no cambia.
 
 ### Scripts sueltos
 
@@ -297,6 +298,28 @@ columnas, filas (`null` = sin dato) y cómo se formatea y se colorea cada column
   `[visor] tickers` o con `include_leveraged = true`. Las acciones preferentes (sin capitalización propia) quedan fuera.
 - **Cobertura mínima**: si menos de `[visor] min_coverage` (50%) de los instrumentos de un tipo tienen datos, no se guarda nada y se
   conserva el JSON anterior (`TOP-VIS-004`). Los que no tienen historial se avisan con `TOP-VIS-003`.
+
+### Desviación estándar (`topwx desviacion`)
+
+Canal de regresión lineal del cierre ajustado con bandas a ±1, ±2, ±3 y ±4σ (σ de los residuos, ddof = 1, escala lineal, como el indicador de
+TradingView). Para cada instrumento calcula el canal largo (2500 sesiones, ~10 años) y el corto (1250, con su propia regresión), el z de hoy
+(`(precio − recta) / σ`), el z en escala logarítmica (`z_log`), el precio de las bandas -3σ y -4σ y el % que falta para tocarlas. Es una sección
+aparte: arma su propio universo y baja `[desviacion] years` (11) años de precios en cada corrida, sin usar SQLite.
+
+```
+topwx desviacion
+```
+
+- **Universos** (`internal/desviacion/universo.go`): S&P 500 (tabla vigente de Wikipedia: símbolo, nombre y sector GICS; capitalización con
+  `Quotes`), ETF (los mismos de «ETFs por gestora»: se leen del último reporte de `topwx etfq` en SQLite, con su categoría, así que el paso debe
+  correr después de etfq; sin ese reporte el universo falla con `TOP-DES-001`) e IPSA (`ipsa_lista.csv`, tickers `.SN`, precios en CLP).
+  La lista del IPSA se edita a mano y va incluida en el binario (`go:embed`); cambia cada enero. El ranking va por `z` y, en ETF, por `z_log`.
+- **Salida** (`[desviacion] output_dir`, `output/desviacion/`, ignorada por git): por universo, `<id>/index.json` (tabla) y
+  `<id>/series/<TICKER>.json` (precios semanales y coeficientes de ambas regresiones). `topwx site` los copia a `frontend/public/desviacion/` y
+  `desviacion.js` baja la tabla al abrir la página y la serie al elegir un instrumento.
+- **Omitidos**: los instrumentos con menos de 500 sesiones no entran; los de menos de 2500 usan lo disponible (`historia_corta`).
+- **Cobertura mínima**: si menos de `[desviacion] min_coverage` (50%) de un universo tiene precios, ese universo no se guarda y se conserva el
+  anterior (`TOP-DES-003`); un universo que falla no detiene a los demás (`TOP-DES-001`) y solo es error que ninguno quede listo (`TOP-DES-004`).
 
 ### Modelo por score (`topwx quant`)
 
@@ -563,6 +586,7 @@ Para buscar en el log: `grep TOP-BKT backend/log/topwx_backtest.log`.
 | `TOP-CFG-002` | Error | start_date no es anterior a end_date | Corrige [backtest] start_date / end_date o backtest_years en config.toml. |
 | `TOP-CFG-003` | Aviso | El período del backtest empieza antes del histórico descargado | Sube [data] history_years (debe superar el mayor período + 1 año). |
 | `TOP-CFG-004` | Error | Sección o clave desconocida en la configuración | Casi siempre es un typo en config.toml: compáralo con backend/config.toml. |
+| `TOP-CFG-005` | Error | Valor inválido en la configuración | Corrige en config.toml las claves que indica el mensaje (por ejemplo `batch_size` o `months` en 0, o una fracción fuera de 0 a 1). |
 | `TOP-NET-001` | Error | Falló la descarga de la composición del índice | Revisa la conexión; se usa lo guardado en SQLite. Reintenta o usa --no-cache. |
 | `TOP-NET-002` | Aviso | Se usa la composición guardada en SQLite | Los datos pueden estar desactualizados; vuelve a correr cuando haya conexión. |
 | `TOP-NET-003` | Error | Falló la descarga de la lista actual del S&P 500 | Se usa la guardada en SQLite (puede ser vieja). Revisa la conexión. |
@@ -597,6 +621,10 @@ Para buscar en el log: `grep TOP-BKT backend/log/topwx_backtest.log`.
 | `TOP-VIS-002` | Error | El screener de Yahoo no devolvió instrumentos | Revisa la conexión y `[visor]` (`cap_min_billions`, `etf_top`, `etf_aum_min_millions`); reintenta más tarde. |
 | `TOP-VIS-003` | Aviso | Instrumentos sin historial en Yahoo | Quedan fuera de la tabla; se reintentan en la próxima corrida. |
 | `TOP-VIS-004` | Error | Se obtuvieron datos de muy pocos instrumentos | No se guardó el resultado para no reemplazar el anterior con uno incompleto. Suele ser un límite de Yahoo: reintenta más tarde o baja `[visor] min_coverage`. |
+| `TOP-DES-001` | Aviso | No se pudo calcular un universo del canal de desviación | Se conserva el resultado anterior de ese universo y se sigue con los demás. Revisa la conexión o reintenta más tarde. |
+| `TOP-DES-002` | Aviso | Instrumentos sin precios en Yahoo para el canal de desviación | Quedan fuera del ranking; se reintentan en la próxima corrida. |
+| `TOP-DES-003` | Error | Se obtuvieron precios de muy pocos instrumentos del universo | No se guardó el universo para no reemplazar el anterior con uno incompleto. Suele ser un límite de Yahoo: reintenta más tarde o baja `[desviacion] min_coverage`. |
+| `TOP-DES-004` | Error | No se pudo calcular ningún universo del canal de desviación | Revisa la conexión y el log de la corrida; reintenta más tarde. |
 
 ## Estructura y desarrollo
 
@@ -604,10 +632,10 @@ Para buscar en el log: `grep TOP-BKT backend/log/topwx_backtest.log`.
 backend/           # Go: backtest, Top actual, ranking de ETFs, modelo por score, evaluador de empresas, visor, datos del sitio y base SQLite
   config.toml         # configuración
   history/            # datos que se versionan en git: el historial
-  cmd/topwx/           # línea de comandos: backtest, actual, etfq, quant, evaluator, visor, export, site, prune y pipeline
+  cmd/topwx/           # línea de comandos: backtest, actual, etfq, quant, evaluator, visor, desviacion, export, site, prune y pipeline
   internal/           # la lógica, un paquete por responsabilidad (internal/site genera los datos del sitio)
   output/             # JSON de datos que lee topwx site (report.json, evaluator.json, visor.json); se crea solo
-frontend/             # proyecto Astro del sitio estático; src/data y public/ los genera topwx site (no se versionan)
+frontend/             # app Vue (Vite) del sitio; public/data y el resto de public/ los genera topwx site (no se versionan)
 ```
 
 | Comando | Para qué sirve |
@@ -618,9 +646,10 @@ frontend/             # proyecto Astro del sitio estático; src/data y public/ l
 | `topwx quant` | Modelo por score: scores de momentum, de salud financiera y técnico del S&P 500 y Markowitz sobre las mejores (sin backtest) |
 | `topwx evaluator` | Evaluador de empresas: análisis fundamental del S&P 500; escribe `output/evaluator.json` |
 | `topwx visor` | Visor: rendimientos, riesgo y comparación contra SPY de las acciones grandes y los ETFs de mayor AUM; escribe `output/visor.json` |
-| `topwx pipeline` | Pipeline completo: backtest (todos los períodos y universos) + Top actual de cada universo + ETFs + modelo por score + evaluador + visor + JSON + datos del sitio + limpieza |
+| `topwx desviacion` | Canal de desviación estándar del S&P 500, ETF e IPSA; escribe `output/desviacion/` |
+| `topwx pipeline` | Pipeline completo: backtest (todos los períodos y universos) + Top actual de cada universo + ETFs + modelo por score + evaluador + visor + desviación estándar + JSON + datos del sitio + limpieza |
 | `topwx prune` | Limpieza de lo viejo: corridas del backtest y caché vencida (el pipeline la corre al final) |
-| `topwx site` | Genera los datos del sitio en `frontend/` (proyecto Astro; el HTML sale de `npm run build`) |
+| `topwx site` | Genera los datos del sitio en `frontend/` (app Vue; `npm run build` arma la SPA) |
 | `topwx export` | Escribe el JSON en `output/report.json` (lo hacen solos los comandos al terminar) |
 | `backend/data/`, `backend/log/` | Base SQLite y logs; se crean solos |
 
@@ -632,30 +661,39 @@ report, cleanup, pipeline...) está en [`backend/README.md`](backend/README.md).
 | Archivo | Responsabilidad |
 |---|---|
 | `site.go`, `build.go` | Paquete; `build.go` lee los JSON (`LoadInputs`), arma los datos de cada página y los escribe en `frontend/` (`Build`); si falta un JSON, la página lo avisa |
-| `shell.go` | Cáscara común: encabezado, pestañas en seis grupos (Momentum, ETFs, Acciones por score, Análisis fundamental, Visor y Grafo), Home / About / tema, subtítulo y pie |
+| `shell.go` | Cáscara común: encabezado, pestañas en siete grupos (Momentum, ETFs, Acciones por score, Análisis fundamental, Visor, Desviación estándar y Grafo), Home / About / tema, subtítulo y pie (fecha de generación y aviso de que no es una recomendación de inversión) |
 | `actual_page.go` | Top actual (Home): un bloque por universo con selector, cambios, suplentes y seguimiento |
 | `etfq_page.go`, `quant_page.go` | ETFs por gestora y modelo por score (cómo se calcula, Markowitz y ranking) |
 | `evaluator_page.go`, `evaluator_xlsx.go`, `evalfmt.go` | Evaluador: listado, ficha de cada empresa (`empresas/<TICKER>.json`) y exportación a Excel |
-| `visor_page.go`, `visor_format.go` | Visor: filas ya formateadas y valores crudos para filtrar, ordenar y descargar CSV |
+| `desviacion_page.go` | Desviación estándar: copia `output/desviacion/` a `public/desviacion/` y arma el selector de universos |
+| `table_data.go` | Filas de las tablas grandes: las saca del JSON de la página y las escribe en `public/tablas/<nombre>.json` (claves cortas que lee `table.js`) |
+| `visor_page.go`, `visor_format.go` | Visor: la página lleva solo pestañas y encabezados; cada sección va a `public/visor/<sección>.json` con las celdas ya formateadas y los valores crudos para filtrar, ordenar y descargar CSV |
 | `lab_page.go`, `chart.go` | Lab: un JSON por vista, universo y período (`lab/<vista>/<universo>-<años>.json`); gráficos SVG |
 | `about_page.go` | About: qué se muestra, conceptos, fuentes y límites |
 | `format.go`, `table.go` | Formato es-AR (porcentajes, dinero, miles) y piezas comunes de las tablas (encabezados, filas, celdas, clases de color) |
 
-**Sitio: presentación (`frontend/`, Astro)**
+**Sitio: presentación (`frontend/`, Vue + Vite)**
 
 | Ruta | Responsabilidad |
 |---|---|
-| `src/layouts/Layout.astro` | Cáscara común de todas las páginas |
-| `src/pages/*.astro` | Una página por vista; `lab.astro` redirige a `lab-backtest.html` |
-| `src/components/` | Tablas (`Rows`, `Ths`, `Cell`, `Hint`) y piezas del Lab (`LabBar`, `LabRange`, `LabRows`, `LabChart`) |
-| `src/scripts/table.js`, `pager.js`, `visor.js` | Filtros, búsqueda, orden y paginación de las tablas y del Visor |
-| `src/scripts/empresa.js`, `lab.js`, `fetch-json.js` | Páginas de Alpine: piden el JSON de la vista y lo pintan (la ficha incluye los diagramas de flujos) |
+| `index.html`, `vite.config.js` | Entrada de Vite (metas, tema) y configuración: `SITE_BASE`, copias de `index.html` por página y `404.html`, y vitest |
+| `src/main.js`, `App.vue`, `router.js`, `pages.js` | Arranque, raíz, rutas `.html` (`lab.html` redirige a `lab-backtest.html`) y lista de páginas |
+| `src/components/AppShell.vue` | Cáscara común de todas las páginas |
+| `src/views/*.vue` | Una vista por página |
+| `src/components/` | Tablas (`DataTable`, `TableCell`, `SortHeader`, `Pager`, `Hint`) y piezas del Lab (`LabBar`, `LabRange`, `LabRows`, `LabChart`) |
+| `src/composables/` | `usePage` (JSON de página), `useTheme`, `useEmpresa`, `useLab`, `useColumnasEstables` (el ancho de cada columna solo crece, así no se corren al paginar o filtrar) |
+| `src/lib/desviacion.js` | Desviación estándar: baja el universo elegido, arma resumen, señales y ranking, y dibuja en SVG el canal de 10 y 5 años de cada instrumento |
+| `src/lib/table.js` | Lógica pura de las tablas: filtros, búsqueda, orden y paginación. Las tablas grandes (Modelo por score, ETFs por gestora y Evaluador) bajan sus filas de `tablas/<nombre>.json` y pintan solo la página actual; las chicas (Top actual) llevan las filas en `data/<página>.json` |
+| `src/lib/visor.js` | Visor (con `VisorView.vue`): baja `visor/<sección>.json` al abrir cada pestaña, filtra, ordena y pinta solo las 12 filas de la página actual |
+| `src/lib/empresa.js`, `fetch-json.js` | Clave de la ficha según el hash y descarga de JSON con caché (la ficha incluye los diagramas de flujos) |
 | `tools/grafo/` | Datos del grafo (Python, solo biblioteca estándar): `catalogo.py` (empresas y enlaces curados), `sec.py` (cliente de la SEC con reintentos), `extraer_10k/13f/8k.py`, `calidad.py` (validación), `grafo_tech.py` (escribe `frontend/public/grafo/grafo.json`), `actualizar.py` (pipeline) y `test_grafo.py` (`python -m unittest test_grafo`). Lo corre cada lunes `.github/workflows/grafo.yml`, que necesita el secret `SEC_USER_AGENT` |
-| `src/scripts/grafo.js` | Grafo de empresas tecnológicas: baja `public/grafo/grafo.json` y lo dibuja en un canvas (grafo, burbujas y burbujas 3D) con filtros y evidencia |
-| `src/scripts/chart.js` | Cursor y cuadro de valores de los gráficos de capital |
-| `src/scripts/site.js`, `bunny.js` | Tema claro / oscuro, globo de ayuda táctil y el conejito del pie |
+| `src/lib/grafo.js` | Grafo de empresas tecnológicas (con `GrafoView.vue`): dibuja `public/grafo/grafo.json` en un canvas (grafo, burbujas y burbujas 3D) con filtros y evidencia |
+| `src/lib/chart.js` | Cursor y cuadro de valores de los gráficos de capital |
+| `src/lib/hint-pop.js`, `bunny.js`, `links.js` | Globo de ayuda táctil, conejito del pie y navegación SPA con los enlaces que arma Go |
 | `src/styles/site.css` | Estilos, temas y reglas para móvil (≤ 640 px) |
-| `src/**/*.test.js` | Tests de los scripts del navegador (vitest + jsdom) |
+| `src/**/*.test.js` | Tests de la lógica y los componentes (vitest + jsdom + @vue/test-utils) |
+
+**Estabilidad del diseño.** Para que nada salte mientras cargan los datos (layout shift): `html` reserva el espacio de la barra de scroll (`scrollbar-gutter: stable`); `.page` ocupa al menos el alto de la pantalla y el pie queda al fondo; la cáscara, el detalle de Desviación y el panel del Grafo reservan su alto antes de que lleguen los datos; el encabezado de una tabla permanece oculto (`thead.sin-datos`, mantiene su espacio) hasta que la tabla tiene datos; y la primera celda de una fila lleva siempre un borde derecho transparente que el hover solo colorea. Al agregar una vista que carga datos tarde, reservar su alto o su ancho de la misma forma.
 
 El sitio está pensado para PC y smartphones: en móvil las pestañas se acomodan en varias filas, las tablas se desplazan de lado con la primera columna fija, los campos y botones tienen tamaño táctil y las ayudas (`?`) se abren con un toque.
 
@@ -683,7 +721,7 @@ push a `main`:
 1. Restaura la base SQLite desde el caché de Actions (`backend/data`), corre los tests y el pipeline.
 2. Hace commit de `backend/history/history.json` si cambió (el commit del bot no
    dispara otra ejecución).
-3. Arma el sitio con Astro (`npm ci && npm test && npm run build` en `frontend/`, con `SITE_BASE` según el nombre del repositorio) y publica `frontend/dist` en GitHub Pages.
+3. Arma el sitio (Vue + Vite) (`npm ci && npm test && npm run build` en `frontend/`, con `SITE_BASE` según el nombre del repositorio) y publica `frontend/dist` en GitHub Pages.
 
 Requiere activar Settings > Pages > Source = **GitHub Actions**. Si el caché se pierde (GitHub lo borra tras 7 días sin
 uso), la siguiente ejecución vuelve a bajar los precios (varios minutos) y restaura el historial desde el JSON. Si el
