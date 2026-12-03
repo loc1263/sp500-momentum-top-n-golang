@@ -2,7 +2,7 @@
 // lleva su ID.
 //
 // Formato: TOP-<ÁREA>-<NNN>. Áreas: CFG configuración, NET descargas, DAT datos, BKT backtest, ACT Top actual,
-// ETF referencia libre de riesgo de los ETFs, GES ETFs por gestora, QNT modelo por score, EVA evaluador, VIS visor, DES canal de desviación estándar, SEC sectores. Los IDs no se reutilizan ni se renumeran: documentarlos en la tabla de errores del README.
+// ETF referencia libre de riesgo de los ETFs, GES ETFs por gestora, QNT modelo por score, EVA evaluador, VIS visor, DES canal de desviación estándar, SEC sectores, PAN Panel SP500. Los IDs no se reutilizan ni se renumeran: documentarlos en la tabla de errores del README.
 //
 // Fecha: 2026-11-19
 package errs
@@ -168,4 +168,21 @@ var (
 			"o baja [sector] min_coverage.")
 	SecCalculo = code("TOP-SEC-003", "error", "No se pudo calcular la señal o el seguimiento de sectores",
 		"Faltan datos: la señal necesita [sector] lookback + 2 meses cerrados y el seguimiento 55 sesiones. Sube [sector] years o reintenta más tarde.")
+)
+
+var (
+	PanSinContacto = code("TOP-PAN-001", "error", "Falta el contacto para la SEC",
+		"La SEC exige identificarse con «Nombre correo@dominio.com». Define la variable de entorno SEC_USER_AGENT (en GitHub, el secreto del mismo nombre) "+
+			"o [panel.sec] user_agent en config.local.toml.")
+	PanSinDatos = code("TOP-PAN-002", "warning", "Símbolos sin datos en el Panel SP500",
+		"Quedan fuera del panel; se reintentan en la próxima corrida. El detalle de cada causa está en el log.")
+	PanPocos = code("TOP-PAN-003", "error", "Se superó el máximo de símbolos fallidos de una etapa del Panel SP500",
+		"No se guardó la etapa para no reemplazar el resultado anterior con uno incompleto. Suele ser un límite de Yahoo o de la SEC: reintenta más tarde "+
+			"o sube [panel] max_failed.")
+	PanFaltaEntrada = code("TOP-PAN-004", "error", "Falta un archivo de una etapa anterior del Panel SP500",
+		"Corre antes las etapas que lo generan: topwx panel precios sec (o sin etapas, para correr todas).")
+	PanCartera = code("TOP-PAN-005", "warning", "No se pudo leer el 13F de un gestor",
+		"Se omite ese trimestre o gestor; el resto de las carteras se publica igual.")
+	PanDato = code("TOP-PAN-006", "warning", "Dato del Panel SP500 a revisar",
+		"No se alteró ni se rellenó: el campo queda vacío o el símbolo fuera del cálculo, y el motivo está en el log.")
 )

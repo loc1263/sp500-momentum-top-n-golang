@@ -459,3 +459,24 @@ details.more p { margin: var(--space-1) 0 0; color: var(--muted); max-width: 90c
 .sx-leyenda button:hover { border-color: var(--line); }
 .sx-leyenda button[aria-pressed="false"] { opacity: .4; text-decoration: line-through; }
 .sx-leyenda i { width: 18px; height: 3px; border-radius: 2px; display: inline-block; }
+
+/* Panel SP500: tarjetas de indicadores, secciones, gráficos de Plotly, tablas y accesos */
+.pn-sec { margin: 0 0 var(--space-5); }
+.pn-sec h3 { margin: 0 0 var(--space-1); }
+.pn-nota-sec { margin: 0 0 var(--space-2); font-size: .85rem; max-width: 100ch; }
+.pn-sec p { max-width: 100ch; }
+.pn-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr)); gap: var(--space-3); }
+.pn-card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: var(--space-3) var(--space-4); }
+.pn-et { font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.pn-val { font-size: 1.5rem; font-weight: 700; line-height: 1.25; font-variant-numeric: tabular-nums; }
+.pn-nota { font-size: .78rem; color: var(--muted); min-height: 1.1em; }
+.pn-grafico { width: 100%; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+.pn-accesos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: var(--space-3); }
+.pn-acceso { display: flex; flex-direction: column; gap: 4px; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: var(--space-3) var(--space-4); color: inherit; }
+.pn-acceso:hover { border-color: var(--muted); text-decoration: none; }
+.pn-acceso span { font-size: .85rem; color: var(--muted); }
+.pn-barra { display: flex; justify-content: flex-end; margin-bottom: var(--space-1); }
+.pn-tabla tbody tr { cursor: default; }
+.pn-tabla td.cambio-nueva { color: #1a56c4; font-weight: 650; }
+:root[data-theme="dark"] .pn-tabla td.cambio-nueva { color: #6fa8ff; }
+.pn-cuenta { align-self: center; }

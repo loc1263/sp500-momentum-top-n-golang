@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"math"
 	"os"
+	"path/filepath"
 	"sort"
 	"strings"
 	"time"
@@ -62,6 +63,7 @@ type Output struct {
 	VisorLog      string `toml:"visor_log" json:"visor_log"`
 	DesviacionLog string `toml:"desviacion_log" json:"desviacion_log"`
 	SectorLog     string `toml:"sector_log" json:"sector_log"`
+	PanelLog      string `toml:"panel_log" json:"panel_log"`
 	ExportLog     string `toml:"export_log" json:"export_log"`
 	PruneLog      string `toml:"prune_log" json:"prune_log"`
 	ReportJSON    string `toml:"report_json" json:"report_json"`
@@ -155,6 +157,7 @@ type Config struct {
 	Visor      Visor      `toml:"visor" json:"visor"`
 	Desviacion Desviacion `toml:"desviacion" json:"desviacion"`
 	Sector     Sector     `toml:"sector" json:"sector"`
+	Panel      Panel      `toml:"panel" json:"panel"`
 	Universe   Universe   `toml:"universe" json:"universe"`
 }
 
@@ -187,7 +190,7 @@ func Default() Config {
 		Output: Output{
 			LogDir:    "log",
 			ActualLog: "topwx_actual.log", EtfqLog: "topwx_etfq.log",
-			QuantLog: "topwx_quant.log", EvaluatorLog: "topwx_evaluator.log", VisorLog: "topwx_visor.log", DesviacionLog: "topwx_desviacion.log", SectorLog: "topwx_sector.log", ExportLog: "topwx_export.log", PruneLog: "topwx_prune.log",
+			QuantLog: "topwx_quant.log", EvaluatorLog: "topwx_evaluator.log", VisorLog: "topwx_visor.log", DesviacionLog: "topwx_desviacion.log", SectorLog: "topwx_sector.log", PanelLog: "topwx_panel.log", ExportLog: "topwx_export.log", PruneLog: "topwx_prune.log",
 			ReportJSON:  "output/report.json",
 			HistoryFile: "history/history.json",
 		},
@@ -212,6 +215,7 @@ func Default() Config {
 		},
 		Desviacion: Desviacion{OutputDir: "output/desviacion", Years: 11, MinCoverage: 0.5},
 		Sector:     Sector{Output: "output/sector.json", Years: 5, Lookback: 12, Top: 4, MinCoverage: 0.5},
+		Panel:      defaultPanel(),
 		Universe:   Universe{MinCapBillions: 10, SweepMinCapBillions: []float64{0, 10, 200}},
 	}
 }
@@ -219,6 +223,9 @@ func Default() Config {
 func defaultAliases() map[string]string {
 	return map[string]string{"BK": "BNY", "FI": "FISV", "MMC": "MRSH", "EQR": "VMRK", "PSKY": "SKYD", "SATS": "ECHO"}
 }
+
+// LocalFile es un config.local.toml junto al config.toml: valores propios de cada equipo (como el contacto de la SEC) que no se versionan.
+const LocalFile = "config.local.toml"
 
 func Load(path string) (cfg Config, existed bool, err error) {
 	cfg = Default()
@@ -234,10 +241,18 @@ func Load(path string) (cfg Config, existed bool, err error) {
 	if err != nil {
 		return cfg, true, fmt.Errorf("%s: %w", path, err)
 	}
+	var local []toml.Key
+	if raw, lerr := os.ReadFile(filepath.Join(filepath.Dir(path), LocalFile)); lerr == nil {
+		lmd, err := toml.Decode(string(raw), &cfg)
+		if err != nil {
+			return cfg, true, fmt.Errorf("%s: %w", LocalFile, err)
+		}
+		local = lmd.Undecoded()
+	}
 	if cfg.Tickers.Aliases == nil {
 		cfg.Tickers.Aliases = defaultAliases()
 	}
-	if undecoded := md.Undecoded(); len(undecoded) > 0 {
+	if undecoded := append(md.Undecoded(), local...); len(undecoded) > 0 {
 		return cfg, true, unknownKeys(undecoded)
 	}
 	if err := cfg.Validate(); err != nil {

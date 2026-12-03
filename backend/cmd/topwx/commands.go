@@ -7,6 +7,7 @@ package main
 import (
 	"context"
 	"fmt"
+	"path/filepath"
 	"strings"
 	"topwx/internal/actual"
 	"topwx/internal/cleanup"
@@ -16,6 +17,7 @@ import (
 	"topwx/internal/etfq"
 	"topwx/internal/evaluator"
 	"topwx/internal/market"
+	"topwx/internal/panel"
 	"topwx/internal/quant"
 	"topwx/internal/report"
 	"topwx/internal/sector"
@@ -190,6 +192,63 @@ func runSector(ctx context.Context, args []string) error {
 	return nil
 }
 
+// runPanel corre las etapas de datos del Panel SP500. Las etapas y las opciones se pueden mezclar en cualquier orden:
+// topwx panel precios sec --simbolos AAPL,MSFT.
+func runPanel(ctx context.Context, args []string) error {
+	var etapas []string
+	var simbolos string
+	var o panel.Opciones
+	var cfgPath string
+	for {
+		f := newFlags("panel", "Panel SP500: precios, SEC (fundamentales), indicadores, carteras 13F y análisis (JSON del sitio). Sin etapas corre todas: "+strings.Join(panel.Etapas, ", "))
+		f.StringVar(&simbolos, "simbolos", simbolos, "Solo estos símbolos, separados por coma (modo parcial: los archivos llevan el sufijo _parcial)")
+		f.IntVar(&o.Limite, "limite", o.Limite, "Solo las primeras N empresas (o gestores) (modo parcial)")
+		f.IntVar(&o.Anios, "anios", o.Anios, "Años de historia, en lugar de [panel.prices] y [panel.sec] years")
+		if cfgPath != "" {
+			f.config = cfgPath
+		}
+		if stop, err := f.parse(args); stop {
+			return err
+		}
+		cfgPath = f.config
+		if f.NArg() == 0 {
+			break
+		}
+		etapas = append(etapas, f.Arg(0))
+		args = f.Args()[1:]
+	}
+	etapas, err := panel.ElegirEtapas(etapas)
+	if err != nil {
+		return err
+	}
+	if simbolos != "" {
+		for _, s := range strings.Split(simbolos, ",") {
+			if s = strings.ToUpper(strings.TrimSpace(s)); s != "" {
+				o.Simbolos = append(o.Simbolos, s)
+			}
+		}
+	}
+	cfg, err := start(cfgPath, func(o config.Output) string { return o.PanelLog })
+	if err != nil {
+		return err
+	}
+	y, err := newYahoo(cfg)
+	if err != nil {
+		return err
+	}
+	informes, err := panel.Datos(ctx, cfg, y, o, etapas)
+	for _, inf := range informes {
+		console.Println(fmt.Sprintf("Panel · %s: %d procesados, %d fallidos, %.1f s", inf.Etapa, inf.Procesados, len(inf.Fallidos), inf.Duracion.Seconds()))
+		for _, d := range inf.Detalle {
+			console.Println("  " + d)
+		}
+		for _, a := range inf.Avisos {
+			console.Println("  aviso: " + a)
+		}
+	}
+	return err
+}
+
 func runExport(args []string) error {
 	f := newFlags("export", "Exporta los resultados de SQLite a JSON para el sitio")
 	if stop, err := f.parse(args); stop {
@@ -215,6 +274,7 @@ func runSite(ctx context.Context, args []string) error {
 	f.StringVar(&paths.Evaluator, "evaluator", "", "JSON del evaluador (default: [evaluator] output del config)")
 	f.StringVar(&paths.Desviacion, "desviacion", "", "Carpeta del canal de desviación estándar (default: [desviacion] output_dir del config)")
 	f.StringVar(&paths.Sector, "sector", "", "JSON de Sectores (default: [sector] output del config)")
+	f.StringVar(&paths.Panel, "panel", "", "Carpeta con los JSON del Panel SP500 (default: [panel] output_dir del config, subcarpeta web)")
 	out := f.String("out", "../frontend", "App Vue (Vite) donde se escriben los datos (public/data y public)")
 	if stop, err := f.parse(args); stop {
 		return err
@@ -223,7 +283,7 @@ func runSite(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
-	for path, def := range map[*string]string{&paths.Visor: cfg.Visor.Output, &paths.Report: cfg.Output.ReportJSON, &paths.Evaluator: cfg.Evaluator.Output, &paths.Desviacion: cfg.Desviacion.OutputDir, &paths.Sector: cfg.Sector.Output} {
+	for path, def := range map[*string]string{&paths.Visor: cfg.Visor.Output, &paths.Report: cfg.Output.ReportJSON, &paths.Evaluator: cfg.Evaluator.Output, &paths.Desviacion: cfg.Desviacion.OutputDir, &paths.Sector: cfg.Sector.Output, &paths.Panel: filepath.Join(cfg.Panel.OutputDir, panel.DirWeb)} {
 		if *path == "" {
 			*path = def
 		}

@@ -25,6 +25,8 @@ const copiarPaginas = () => ({
 
 export default defineConfig({
   base,
+  // Plotly (carga diferida, solo en las páginas del Panel SP500) pesa más de 500 kB por sí solo.
+  build: { chunkSizeWarningLimit: 5000 },
   plugins: [vue(), copiarPaginas()],
   test: { environment: 'jsdom', include: ['src/**/*.test.js'] },
 });

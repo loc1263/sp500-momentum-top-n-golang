@@ -136,6 +136,8 @@ func (c Config) Validate() error {
 	}
 	p.fraction("sector", "min_coverage", sc.MinCoverage)
 
+	p.validatePanel(c.Panel)
+
 	p.atLeast0("universe", "min_cap_billions", c.Universe.MinCapBillions)
 	for _, l := range c.Universe.SweepMinCapBillions {
 		p.atLeast0("universe", "sweep_min_cap_billions", l)

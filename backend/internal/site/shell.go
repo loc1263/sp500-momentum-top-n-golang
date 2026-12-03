@@ -43,6 +43,26 @@ var tabs = []tab{
 		Sub: "Rendimientos de 1 a 12 meses y de 1 a 5 años, Sharpe, beta, caída máxima y comparación contra SPY de las acciones de EE. UU. con capitalización mayor a 100 B y de los ETFs de mayor AUM.",
 	},
 	{
+		ID: "panel", Group: "Panel SP500", Label: "Resumen", Title: "Panel SP500", File: "panel.html",
+		Sub: "Calidad, valor, riesgo y carteras de gestores de las empresas del S&P 500, con precios de Yahoo Finance y estados financieros de la SEC.",
+	},
+	{
+		ID: "panel-screening", Group: "Panel SP500", Label: "Screening", Title: "Screening · Calidad y valor", File: "panel-screening.html",
+		Sub: "Ranking de las empresas por calidad del negocio y valoración, con cada métrica medida en percentiles dentro de su sector.",
+	},
+	{
+		ID: "panel-riesgo", Group: "Panel SP500", Label: "Riesgo y retorno", Title: "Riesgo y retorno", File: "panel-riesgo.html",
+		Sub: "Retorno, volatilidad, Sharpe, caídas, beta y correlaciones entre sectores de las acciones del S&P 500.",
+	},
+	{
+		ID: "panel-empresas", Group: "Panel SP500", Label: "Empresas", Title: "Empresas del S&P 500", File: "panel-empresas.html",
+		Sub: "Todas las empresas con su ficha: valoración, calidad, precio, riesgo, fundamentales y comparables.",
+	},
+	{
+		ID: "panel-carteras", Group: "Panel SP500", Label: "Carteras 13F", Title: "Carteras de gestores", File: "panel-carteras.html",
+		Sub: "Posiciones de gestores conocidos según sus formularios 13F: consenso, compras y ventas del último trimestre.",
+	},
+	{
 		ID: "sector", Group: "Sectores", Label: "Rotación y tendencia", Title: "Sectores", File: "sector.html",
 		Sub: "Los 11 ETF sectoriales SPDR: señal de rotación mensual (los mejores por retorno a 12 meses) y seguimiento de tendencia a 5 y 20 días frente al SPY.",
 	},

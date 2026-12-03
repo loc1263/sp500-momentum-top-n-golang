@@ -31,12 +31,13 @@ type Inputs struct {
 	Evaluator *evaluator.Payload
 	Quant     *quantData
 	Sector    *sector.Payload
+	Panel     *panelData
 	// DesviacionDir es la carpeta que dejó topwx desviacion; vacía si no existe.
 	DesviacionDir string
 }
 
 // Paths son las rutas de los JSON que lee LoadInputs.
-type Paths struct{ Visor, Report, Evaluator, Desviacion, Sector string }
+type Paths struct{ Visor, Report, Evaluator, Desviacion, Sector, Panel string }
 
 func readJSON[T any](path string) (*T, error) {
 	raw, err := os.ReadFile(path)
@@ -67,6 +68,9 @@ func LoadInputs(p Paths) (Inputs, error) {
 		return in, err
 	}
 	if in.Sector, err = readJSON[sector.Payload](p.Sector); err != nil {
+		return in, err
+	}
+	if in.Panel, err = loadPanel(p.Panel); err != nil {
 		return in, err
 	}
 	if in.Report != nil && len(in.Report.Etfq) > 0 && string(in.Report.Etfq) != "null" {
@@ -118,6 +122,7 @@ func Build(in Inputs, siteDir string) (string, error) {
 		func() error { return b.evaluator(in.Evaluator) },
 		func() error { return b.quant(in.Quant) },
 		func() error { return b.sector(in.Sector) },
+		func() error { return b.panel(in.Panel) },
 		func() error { return b.desviacion(in.DesviacionDir) },
 		func() error { return b.write("grafo.html", "grafo", "grafo", nil) },
 		func() error { return b.about(in.Report) },

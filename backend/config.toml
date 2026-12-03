@@ -163,6 +163,21 @@ top = 4
 # Fracción mínima de los 11 sectores con precios para guardar el resultado (si no, se conserva el anterior)
 min_coverage = 0.5
 
+[panel]
+# Panel SP500 (topwx panel): precios de Yahoo, fundamentales de la SEC (10-K y 10-Q), indicadores, valoración y carteras de gestores (13F).
+# Los valores por defecto, la lista de métricas XBRL y la de gestores están en internal/config/panel.toml: aquí solo se repite lo que se
+# quiera cambiar. Los archivos intermedios (CSV) y el JSON que lee topwx site van a esta carpeta.
+output_dir = "output/panel"
+# Máximo de símbolos fallidos en una etapa de descarga; si se supera no se guarda el resultado y se conserva el anterior
+max_failed = 5
+
+[panel.sec]
+# La SEC exige identificarse con nombre y correo: define la variable de entorno SEC_USER_AGENT («Nombre Apellido correo@dominio.com»;
+# en GitHub, el secreto del mismo nombre) o [panel.sec] user_agent en backend/config.local.toml, que no se versiona.
+# No lo escribas aquí: este archivo es público.
+# Mínimo entre solicitudes de todas las goroutines; la SEC permite 10 por segundo.
+interval_ms = 125
+
 [visor]
 # Visor (topwx visor): rendimientos de 1 a 12 meses y de 1 a 5 años, Sharpe, beta, caída máxima y comparación contra SPY de las
 # acciones grandes de EE. UU. y de los ETFs de mayor AUM. Arma su propio universo con el screener de Yahoo Finance.

@@ -26,5 +26,7 @@ docs/
 __pycache__/
 /tools/grafo/*.nuevo.json
 /frontend/public/desviacion/
+/frontend/public/panel/
+/backend/config.local.toml
 /frontend/public/visor/
 /frontend/public/tablas/

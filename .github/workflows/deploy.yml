@@ -3,6 +3,8 @@ name: Actualizar datos y publicar
 # Corre el pipeline del backend, guarda el historial en git y publica en GitHub Pages el sitio estático que arma Vite (frontend/, Vue) con los
 # datos que deja topwx site.
 # Requiere: Settings > Pages > Source = "GitHub Actions".
+# El Panel SP500 usa además el secret SEC_USER_AGENT (Settings > Secrets and variables > Actions), con el formato "Nombre correo@dominio": la SEC
+# exige identificarse. Es el mismo secret que usa grafo.yml. Sin él, el paso del panel avisa y se omite, y el resto del sitio se publica igual.
 on:
   schedule:
     - cron: "30 22 * * 1-5" # días hábiles, después del cierre de EE. UU. (hora UTC)
@@ -51,6 +53,8 @@ jobs:
 
       - name: Pipeline
         working-directory: backend
+        env:
+          SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
         run: |
           go build -o bin/topwx ./cmd/topwx
           ./bin/topwx pipeline

@@ -2,4 +2,4 @@
 // Autor: Luis Oyanader C + Claude
 // Fecha: 2026-12-01
 
-export const PAGES = ['index', 'about', 'etfq', 'quant', 'evaluador', 'visor', 'empresa', 'desviacion', 'sector', 'grafo'];
+export const PAGES = ['index', 'about', 'etfq', 'quant', 'evaluador', 'visor', 'empresa', 'desviacion', 'sector', 'panel', 'panel-screening', 'panel-riesgo', 'panel-empresas', 'panel-carteras', 'panel-ficha', 'panel-cartera', 'grafo'];

@@ -94,6 +94,7 @@ topwx pipeline --skip-evaluator # omite el evaluador de empresas
 topwx pipeline --skip-visor     # omite el visor de acciones grandes y ETFs
 topwx pipeline --skip-desviacion # omite el canal de desviación estándar
 topwx pipeline --skip-sector     # omite la página Sectores
+topwx pipeline --skip-panel      # omite el Panel SP500
 topwx pipeline --skip-site      # no genera el sitio estático al final
 ```
 
@@ -287,6 +288,72 @@ topwx sector
 - **Cobertura mínima**: si faltan los precios del SPY o menos de `[sector] min_coverage` (50%) de los sectores tiene datos, no se guarda nada y
   se conserva el JSON anterior (`TOP-SEC-002`). Los ETF sin precios se avisan con `TOP-SEC-001`.
 
+### Panel SP500 (`topwx panel`)
+
+Migración del proyecto «Panel de datos del S&P 500» (que estaba en Rust, Python y Astro) a Go y Vue. Descarga los precios de las empresas del
+índice (Yahoo, vía `gohoo`) y sus estados financieros (SEC EDGAR), calcula indicadores, screening de calidad y valor, riesgo y retorno, y
+trae las carteras de gestores conocidos (formularios 13F). No usa SQLite: cada etapa deja archivos CSV en `[panel] output_dir`
+(`output/panel/`, ignorada por git) y el análisis deja los JSON del sitio en `output/panel/web/`.
+
+```
+topwx panel                                   # las cinco etapas
+topwx panel precios sec                       # solo esas (las etapas y las opciones se pueden mezclar)
+topwx panel analisis                          # recalcula el análisis con los archivos que ya hay, sin descargar nada
+topwx panel --simbolos AAPL,MSFT,BRK.B        # modo parcial: los archivos llevan el sufijo _parcial y no pisan los completos
+```
+
+- **Contacto de la SEC.** La SEC exige identificarse en cada solicitud con «Nombre correo@dominio.com». Se toma de la variable de entorno
+  `SEC_USER_AGENT` (en GitHub, el secreto del mismo nombre, que también usa `grafo.yml`) o de `[panel.sec] user_agent` en
+  `backend/config.local.toml`, que no se versiona; `config.toml` es público y no debe llevarlo. Sin contacto, `topwx panel` falla de entrada
+  con `TOP-PAN-001`, antes de descargar nada. El contacto solo se envía a sec.gov.
+- **Etapas** (`internal/panel/`). `precios` y `sec` corren en paralelo (servidores distintos); `indicadores` necesita a ambas; `carteras` corre
+  después de la SEC (el límite de la SEC es por IP: 10 solicitudes por segundo, se usan 8); `analisis` cierra.
+  - `precios` (`precios.go`): `Close` sin ajustar, `AdjClose` (con dividendos) y splits de `[panel.prices] years` (5) años, más las referencias
+    `^GSPC` (beta y correlación) y `^IRX` (tasa libre de riesgo del Sharpe). Un símbolo cuyo último precio es anterior al del resto se avisa.
+    Archivos: `sp500_precios.csv`, `sp500_splits.csv`, `referencias.csv` y `sp500_empresas.csv` (con sector GICS).
+  - `sec` (`sec.go`, `companyfacts.go`, `fundamentales.go`): baja el `companyfacts` XBRL de cada empresa y arma `sec_fundamentales.csv` (una
+    fila por empresa y período Q, 6M, 9M o FY, una columna por métrica de `[[panel.fundamentals.metrics]]`; el primer concepto con dato gana)
+    y `sec_acciones.csv` (los hechos de acciones en circulación que usa la valoración). Para cada período se usa el hecho presentado más
+    recientemente (`Filed` máximo): las cifras son las últimas reexpresadas, no las originales.
+  - `indicadores` (`periodos.go`, `valoracion.go`, `estadisticas.go`): trimestres derivados de los acumulados (Q4 = FY − 9M; el TTM suma el año
+    fiscal previo), márgenes, retornos, apalancamiento y crecimiento (`sp500_indicadores.csv`), y la valoración actual (`sp500_valoracion.csv`).
+    Un ratio queda vacío si el denominador es nulo o negativo, y los cambios interanuales si la base es ≤ 0. La deuda total suma la deuda de
+    largo plazo, la porción corriente (sin contarla dos veces) y los arrendamientos financieros. Los símbolos con historia corta (p. ej. XOM, HONA,
+    VYLR) no tienen año fiscal completo y quedan fuera.
+  - `carteras` (`carteras.go`, `xml13f.go`): 13F-HR originales de los gestores de `[[panel.portfolios.managers]]` (últimos `quarters`),
+    con las filas de sub-gestores sumadas por título. Algunos gestores informan el valor en miles de dólares: se detecta por el precio mediano
+    implícito (`min_median_price`) y se corrige. Archivo: `carteras.csv`.
+  - `analisis` (`screening.go`, `riesgo.go`, `holdings.go`, `exportar.go`, `carteras_export.go`): calcula todo y escribe `web/` (ver abajo).
+- **Capitalización.** Precio sin ajustar por dividendos × acciones, llevadas a la base actual con los splits posteriores a su informe. La fuente
+  de las acciones queda en `SharesCheck`: `ok` (la portada la respalda el balance o el promedio diluido), `sin_verificar`, `inconsistente`
+  (sin capitalización), `promedio_diluido` (sin portada, con P/S verosímil entre `ps_min` y `ps_max`) y `sin_acciones`. Algunas empresas con varias
+  clases de acciones quedan sin valoración.
+- **Screening.** Cada métrica de `[[panel.quality]]` y `[[panel.value]]` se convierte en un percentil (0-100, promedio de empates) dentro del sector
+  (o del universo si el sector tiene menos de `min_sector_companies` datos); cada grupo promedia sus métricas, cada eje sus grupos y el puntaje
+  es `quality_weight` × calidad + `value_weight` × valor. Las alertas de `[panel.alerts]` marcan valores extremos en la columna «Revisar».
+- **Riesgo.** Retornos diarios con `AdjClose` que no cruzan huecos de datos; Sharpe con el promedio de `^IRX` en el período; beta y correlación
+  frente a `^GSPC` (o el promedio simple del universo si faltara); con menos de `min_sessions` sesiones no hay métricas anuales.
+- **Carteras.** Los emisores de los 13F se emparejan con el S&P 500 por nombre normalizado (sin puntuación, abreviaturas expandidas, sin sufijos, con
+  nombres cortados a ~30 caracteres); los casos conocidos se corrigen en `[panel.holdings] alias`. Los cambios (nueva, aumentada, reducida, igual,
+  vendida) comparan acciones con el trimestre anterior, ajustadas por los splits. El consenso solo cuenta gestores cuyo último 13F no es más
+  antiguo que `max_age_days` respecto del más reciente.
+- **Salida del análisis** (`output/panel/web/`): `meta.json` (con `version`: un cambio incompatible exige subirla en `exportar.go` y en `site`),
+  `empresas.json`, `mercado.json`, `fichas/<SIMBOLO>.json`, `carteras.json` y `carteras/<CIK>.json`. Los datos ausentes salen como `null`,
+  nunca como NaN. `topwx site` los lee (`internal/site/panel_page.go`), calcula las medianas por sector, los comparables y los gestores de cada
+  empresa y escribe `frontend/public/panel/` (una ficha por empresa y un archivo por gestor, que la vista pide solo cuando los necesita).
+- **Cobertura mínima.** Si fallan más de `[panel] max_failed` símbolos en `precios` o `sec`, no se guarda la etapa y se conserva el archivo anterior
+  (`TOP-PAN-003`). Todos los archivos se escriben a un archivo parcial que se renombra al terminar: una corrida interrumpida no deja datos truncados.
+- **Fiabilidad.** Nada se rellena ni se interpola: un dato que falta deja vacío lo que depende de él, y lo que se omite queda en el log
+  (`TOP-PAN-006`). Antes de dar un cambio por bueno se compara con una corrida del proyecto original (mismos CSV de entrada: el JSON de salida
+  coincide con tolerancia 1e-9).
+- **Límites de los datos.** El universo son las empresas que hoy integran el índice (sesgo de supervivencia). Los fundamentales son los últimos
+  reexpresados, no sirven para simular lo que se sabía en cada fecha. Los 13F son una foto trimestral con hasta 45 días de retraso, solo de
+  acciones de EE. UU., sin posiciones cortas ni efectivo. `AdjClose` varía en la 6.ª cifra significativa entre descargas por el redondeo de
+  Yahoo. Yahoo puede limitar las IP de los runners de GitHub.
+- **Diferencias con el proyecto original.** Los archivos intermedios son CSV sin `Open`, `High`, `Low` ni `Volume` (no se usaban), con los splits
+  como razón y sin el CSV largo de 593 MB de `companyfacts`: `sec_acciones.csv` guarda solo los hechos de acciones. No se escriben
+  `screening.csv` ni `riesgo.csv`. La ficha de una empresa muestra la variación de acciones de cada gestor.
+
 ### Modelo por score (`topwx quant`)
 
 Un score para cada acción del S&P 500 actual, es una foto de hoy. Corre dentro del pipeline, deja todo en
@@ -386,7 +453,9 @@ con huecos o de tipo efectivo no entra (se cuenta en la web). Un aviso `TOP-GES-
 ## Configuración (`backend/config.toml`)
 
 Los valores de la columna «Por defecto» son los que se usan si la clave no está en el archivo; el `config.toml`
-incluido puede traer otros.
+incluido puede traer otros. Las secciones `[sector]` y `[panel.*]` (Panel SP500: precios, SEC, fundamentales, indicadores, screening, riesgo, carteras)
+se documentan en sus apartados; los valores por defecto del panel, con la lista de métricas XBRL y de gestores, están en `internal/config/panel.toml`.
+Un `backend/config.local.toml` (ignorado por git) se superpone a `config.toml` clave por clave.
 
 | Sección | Clave | Por defecto | Descripción |
 |---|---|---|---|
@@ -577,6 +646,12 @@ Para buscar en el log: `grep TOP-BKT backend/log/topwx_actual.log`.
 | `TOP-DES-004` | Error | No se pudo calcular ningún universo del canal de desviación | Revisa la conexión y el log de la corrida; reintenta más tarde. |
 | `TOP-SEC-001` | Aviso | ETF sectoriales sin precios en Yahoo | Quedan fuera de la señal y del seguimiento; se reintentan en la próxima corrida. |
 | `TOP-SEC-002` | Error | Se obtuvieron precios de muy pocos ETF sectoriales | No se guardó el resultado para no reemplazar el anterior con uno incompleto. Suele ser un límite de Yahoo: reintenta más tarde o baja `[sector] min_coverage`. |
+| `TOP-PAN-001` | Error | Falta el contacto para la SEC | La SEC exige identificarse con «Nombre correo@dominio.com». Define la variable de entorno `SEC_USER_AGENT` (en GitHub, el secreto del mismo nombre) o `[panel.sec] user_agent` en `config.local.toml`. |
+| `TOP-PAN-002` | Aviso | Símbolos sin datos en el Panel SP500 | Quedan fuera del panel; se reintentan en la próxima corrida. El detalle de cada causa está en el log. |
+| `TOP-PAN-003` | Error | Se superó el máximo de símbolos fallidos de una etapa del Panel SP500 | No se guardó la etapa para no reemplazar el resultado anterior con uno incompleto. Suele ser un límite de Yahoo o de la SEC: reintenta más tarde o sube `[panel] max_failed`. |
+| `TOP-PAN-004` | Error | Falta un archivo de una etapa anterior del Panel SP500 | Corre antes las etapas que lo generan: `topwx panel precios sec` (o sin etapas, para correr todas). |
+| `TOP-PAN-005` | Aviso | No se pudo leer el 13F de un gestor | Se omite ese trimestre o gestor; el resto de las carteras se publica igual. |
+| `TOP-PAN-006` | Aviso | Dato del Panel SP500 a revisar | No se alteró ni se rellenó: el campo queda vacío o el símbolo fuera del cálculo, y el motivo está en el log. |
 | `TOP-SEC-003` | Error | No se pudo calcular la señal o el seguimiento de sectores | Faltan datos: la señal necesita `[sector] lookback` + 2 meses cerrados y el seguimiento 55 sesiones. Sube `[sector] years` o reintenta más tarde. |
 
 ## Estructura y desarrollo
@@ -585,7 +660,7 @@ Para buscar en el log: `grep TOP-BKT backend/log/topwx_actual.log`.
 backend/           # Go: Top actual, ranking de ETFs, modelo por score, evaluador de empresas, visor, datos del sitio y base SQLite
   config.toml         # configuración
   history/            # datos que se versionan en git: el historial
-  cmd/topwx/           # línea de comandos: actual, etfq, quant, evaluator, visor, desviacion, sector, export, site, prune y pipeline
+  cmd/topwx/           # línea de comandos: actual, etfq, quant, evaluator, visor, desviacion, sector, panel, export, site, prune y pipeline
   internal/           # la lógica, un paquete por responsabilidad (internal/site genera los datos del sitio)
   output/             # JSON de datos que lee topwx site (report.json, evaluator.json, visor.json, sector.json); se crea solo
 frontend/             # app Vue (Vite) del sitio; public/data y el resto de public/ los genera topwx site (no se versionan)
@@ -599,8 +674,9 @@ frontend/             # app Vue (Vite) del sitio; public/data y el resto de publ
 | `topwx evaluator` | Evaluador de empresas: análisis fundamental del S&P 500; escribe `output/evaluator.json` |
 | `topwx visor` | Visor: rendimientos, riesgo y comparación contra SPY de las acciones grandes y los ETFs de mayor AUM; escribe `output/visor.json` |
 | `topwx desviacion` | Canal de desviación estándar del S&P 500, ETF e IPSA; escribe `output/desviacion/` |
+| `topwx panel` | Panel SP500: precios, fundamentales de la SEC, indicadores, carteras 13F y análisis; escribe `output/panel/` |
 | `topwx sector` | Sectores: señal de rotación mensual y tendencia de los 11 ETF sectoriales SPDR; escribe `output/sector.json` |
-| `topwx pipeline` | Pipeline completo: Top actual de cada universo + ETFs + modelo por score + evaluador + visor + desviación estándar + sectores + JSON + datos del sitio + limpieza |
+| `topwx pipeline` | Pipeline completo: Top actual de cada universo + ETFs + modelo por score + evaluador + visor + desviación estándar + sectores + panel SP500 + JSON + datos del sitio + limpieza |
 | `topwx prune` | Limpieza de lo viejo: caché vencida y precios fuera de la ventana (el pipeline la corre al final) |
 | `topwx site` | Genera los datos del sitio en `frontend/` (app Vue; `npm run build` arma la SPA) |
 | `topwx export` | Escribe el JSON en `output/report.json` (lo hacen solos los comandos al terminar) |
@@ -614,11 +690,12 @@ report, cleanup, pipeline...) está en [`backend/README.md`](backend/README.md).
 | Archivo | Responsabilidad |
 |---|---|
 | `site.go`, `build.go` | Paquete; `build.go` lee los JSON (`LoadInputs`), arma los datos de cada página y los escribe en `frontend/` (`Build`); si falta un JSON, la página lo avisa |
-| `shell.go` | Cáscara común: encabezado, pestañas en ocho grupos (Momentum, ETFs, Acciones por score, Análisis fundamental, Visor, Sectores, Desviación estándar y Grafo), Home / About / tema, subtítulo y pie (fecha de generación y aviso de que no es una recomendación de inversión) |
+| `shell.go` | Cáscara común: encabezado, pestañas en nueve grupos (Momentum, ETFs, Acciones por score, Análisis fundamental, Visor, Sectores, Panel SP500, Desviación estándar y Grafo), Home / About / tema, subtítulo y pie (fecha de generación y aviso de que no es una recomendación de inversión) |
 | `actual_page.go` | Top actual (Home): un bloque por universo con selector, cambios, suplentes y seguimiento |
 | `etfq_page.go`, `quant_page.go` | ETFs por gestora y modelo por score (cómo se calcula, Markowitz y ranking) |
 | `evaluator_page.go`, `evaluator_xlsx.go`, `evalfmt.go` | Evaluador: listado, ficha de cada empresa (`empresas/<TICKER>.json`) y exportación a Excel |
 | `desviacion_page.go` | Desviación estándar: copia `output/desviacion/` a `public/desviacion/` y arma el selector de universos |
+| `panel_page.go` | Panel SP500: lee `output/panel/web/`, arma el cuerpo de cada página, la ficha de cada empresa (con medianas del sector, comparables y gestores) y la cartera de cada gestor en `public/panel/` |
 | `sector_page.go` | Sectores: pasa `output/sector.json` como cuerpo de la página |
 | `table_data.go` | Filas de las tablas grandes: las saca del JSON de la página y las escribe en `public/tablas/<nombre>.json` (claves cortas que lee `table.js`) |
 | `visor_page.go`, `visor_format.go` | Visor: la página lleva solo pestañas y encabezados; cada sección va a `public/visor/<sección>.json` con las celdas ya formateadas y los valores crudos para filtrar, ordenar y descargar CSV |
@@ -637,6 +714,9 @@ report, cleanup, pipeline...) está en [`backend/README.md`](backend/README.md).
 | `src/composables/` | `usePage` (JSON de página), `useTheme`, `useEmpresa`, `useColumnasEstables` (el ancho de cada columna solo crece, así no se corren al paginar o filtrar) |
 | `src/lib/desviacion.js` | Desviación estándar: baja el universo elegido, arma resumen, señales y ranking, y dibuja en SVG el canal de 10 y 5 años de cada instrumento |
 | `src/lib/sector.js` | Sectores (con `SectorView.vue`): filas de cada gráfico, fechas y SVG de barras horizontales con marcas de hace 5 y 20 días y línea del SPY |
+| `src/lib/panel.js`, `panel-graficos.js` | Panel SP500: formatos es-AR, columnas de las tablas, orden, CSV y especificaciones de los gráficos de Plotly (con los colores del tema) |
+| `src/components/PlotlyChart.vue`, `PanelTable.vue`, `PanelCards.vue`, `PanelSeccion.vue` | Panel SP500: gráfico de Plotly (la biblioteca se baja solo al acercarse a un gráfico), tabla ordenable con descarga a CSV, tarjetas de indicadores y secciones |
+| `src/views/Panel*View.vue` | Panel SP500: Resumen, Screening, Riesgo, Empresas, Ficha (`panel-ficha.html#AAPL`), Carteras y Cartera de un gestor (`panel-cartera.html#slug`) |
 | `src/lib/table.js` | Lógica pura de las tablas: filtros, búsqueda, orden y paginación. Las tablas grandes (Modelo por score, ETFs por gestora y Evaluador) bajan sus filas de `tablas/<nombre>.json` y pintan solo la página actual; las chicas (Top actual) llevan las filas en `data/<página>.json` |
 | `src/lib/visor.js` | Visor (con `VisorView.vue`): baja `visor/<sección>.json` al abrir cada pestaña, filtra, ordena y pinta solo las 12 filas de la página actual |
 | `src/lib/empresa.js`, `fetch-json.js` | Clave de la ficha según el hash y descarga de JSON con caché (la ficha incluye los diagramas de flujos) |
@@ -675,6 +755,10 @@ push a `main`:
 2. Hace commit de `backend/history/history.json` si cambió (el commit del bot no
    dispara otra ejecución).
 3. Arma el sitio (Vue + Vite) (`npm ci && npm test && npm run build` en `frontend/`, con `SITE_BASE` según el nombre del repositorio) y publica `frontend/dist` en GitHub Pages.
+
+El paso del pipeline recibe el secreto `SEC_USER_AGENT` («Nombre correo@dominio.com», Settings > Secrets and variables > Actions; es el mismo que usa
+`grafo.yml`). El Panel SP500 es un paso opcional: si el secreto falta o la SEC o Yahoo fallan, ese paso avisa (`TOP-PAN-001` o `TOP-PAN-003`) y el
+resto del sitio se publica igual, con las páginas del panel indicando qué comando correr. El panel agrega unos 2 minutos a la corrida.
 
 Requiere activar Settings > Pages > Source = **GitHub Actions**. Si el caché se pierde (GitHub lo borra tras 7 días sin
 uso), la siguiente ejecución vuelve a bajar los precios (varios minutos) y restaura el historial desde el JSON. Si el

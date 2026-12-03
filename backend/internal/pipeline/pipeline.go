@@ -8,6 +8,7 @@
 //	topwx pipeline --skip-visor     # omite el visor de acciones grandes y ETFs
 //	topwx pipeline --skip-desviacion # omite el canal de desviación estándar
 //	topwx pipeline --skip-sector     # omite la página Sectores
+//	topwx pipeline --skip-panel      # omite el Panel SP500 (precios, SEC, indicadores, carteras 13F y análisis)
 //
 // Cada paso es un comando (`topwx <comando>`) que se ejecuta en su propio proceso; si uno falla, el pipeline se corta.
 // Plazo y universos del Top actual salen de config.toml ([actual] months, [universe] sweep_min_cap_billions).
@@ -45,6 +46,7 @@ type Options struct {
 	SkipVisor      bool
 	SkipDesviacion bool
 	SkipSector     bool
+	SkipPanel      bool
 	SkipEtfq       bool
 	SkipSite       bool
 	SkipPrune      bool
@@ -106,6 +108,9 @@ func BuildSteps(cfg config.Config, o Options, self string) []Step {
 	if !o.SkipSector {
 		steps = append(steps, Step{Name: "Sectores: señal de rotación y tendencia de los ETF sectoriales", Cmd: cmd("sector"), Optional: true})
 	}
+	if !o.SkipPanel {
+		steps = append(steps, Step{Name: "Panel SP500: precios, SEC, indicadores, carteras 13F y análisis", Cmd: cmd("panel"), Optional: true})
+	}
 	steps = append(steps, Step{Name: "Exportar JSON para el sitio", Cmd: cmd("export")})
 	if !o.SkipSite {
 		steps = append(steps, Step{Name: "Generar los datos del sitio (JSON para la app Vue)", Cmd: cmd("site")})
@@ -135,6 +140,7 @@ func Main(args []string) int {
 	fs.BoolVar(&o.SkipVisor, "skip-visor", false, "Omite el visor de acciones grandes y ETFs")
 	fs.BoolVar(&o.SkipDesviacion, "skip-desviacion", false, "Omite el canal de desviación estándar")
 	fs.BoolVar(&o.SkipSector, "skip-sector", false, "Omite la página Sectores")
+	fs.BoolVar(&o.SkipPanel, "skip-panel", false, "Omite el Panel SP500")
 	fs.BoolVar(&o.SkipSite, "skip-site", false, "Omite la generación de los datos del sitio")
 	fs.BoolVar(&o.SkipPrune, "skip-prune", false, "Omite la limpieza final de datos y reportes viejos")
 	if err := fs.Parse(args); err != nil {

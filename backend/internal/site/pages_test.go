@@ -301,7 +301,7 @@ func TestOrdenYArchivos(t *testing.T) {
 
 func TestShell(t *testing.T) {
 	sh := newShell("visor", Meta{TopN: 4}, "2026-11-18 20:29:17", nil)
-	if len(sh.Groups) != 8 {
+	if len(sh.Groups) != 9 {
 		t.Errorf("grupos = %d", len(sh.Groups))
 	}
 	if sh.Home.Active || sh.Home.Href != "index.html" || sh.About.Href != "about.html" {

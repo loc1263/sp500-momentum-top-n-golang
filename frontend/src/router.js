@@ -15,6 +15,13 @@ const VISTAS = {
   empresa: () => import('./views/EmpresaView.vue'),
   desviacion: () => import('./views/DesviacionView.vue'),
   sector: () => import('./views/SectorView.vue'),
+  panel: () => import('./views/PanelView.vue'),
+  'panel-screening': () => import('./views/PanelScreeningView.vue'),
+  'panel-riesgo': () => import('./views/PanelRiesgoView.vue'),
+  'panel-empresas': () => import('./views/PanelEmpresasView.vue'),
+  'panel-carteras': () => import('./views/PanelCarterasView.vue'),
+  'panel-ficha': () => import('./views/PanelFichaView.vue'),
+  'panel-cartera': () => import('./views/PanelCarteraView.vue'),
   grafo: () => import('./views/GrafoView.vue'),
 };
 

@@ -1,0 +1,549 @@
+# Valores por defecto de la sección Panel SP500 (topwx panel). Se cargan antes que config.toml, que solo necesita repetir lo que cambie.
+# Los conceptos XBRL de cada métrica y la lista de gestores salen del proyecto Panel de datos del S&P 500.
+#
+# Autor: Luis Oyanader C + Claude
+# Fecha: 2026-12-03
+
+[panel]
+# Carpeta de los archivos intermedios (CSV) y del JSON que lee topwx site
+output_dir = "output/panel"
+# Empresas del S&P 500 con su sector GICS (CSV con columnas Symbol, Security, GICS Sector, GICS Sub-Industry)
+constituents_url = "https://raw.githubusercontent.com/datasets/s-and-p-500-companies/main/data/constituents.csv"
+
+# Máximo de símbolos fallidos en una etapa de descarga; si se supera no se guarda el resultado y se conserva el anterior
+max_failed = 5
+
+[panel.prices]
+# Años de precios diarios de Yahoo (Close sin ajustar por dividendos, AdjClose y splits)
+years = 5
+workers = 16
+# Referencias que no son empresas del índice: el S&P 500 (beta y correlación) y el rendimiento de las letras del Tesoro a 13 semanas
+references = ["^GSPC", "^IRX"]
+
+[panel.sec]
+# La SEC exige identificarse con nombre y correo: se toma de la variable de entorno SEC_USER_AGENT (en GitHub, el secreto del mismo
+# nombre) o de config.local.toml, que no se versiona. Este valor es solo un marcador.
+user_agent = "Nombre Apellido correo@example.com"
+tickers_url = "https://www.sec.gov/files/company_tickers.json"
+# Marcador: {cik} (10 dígitos)
+facts_url = "https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.json"
+forms = ["10-K", "10-Q"]
+years = 5
+workers = 8
+retries = 4
+retry_wait_ms = 1000
+# Mínimo entre solicitudes de todos los hilos; la SEC permite 10 por segundo.
+interval_ms = 125
+timeout_s = 120
+
+[panel.fundamentals]
+
+# Períodos de los hechos de flujo según su duración en días. Los hechos con otra duración se ignoran.
+# Los estados de flujo de caja de 10-Q solo existen acumulados (6M, 9M).
+[[panel.fundamentals.periods]]
+name = "Q"
+min_days = 80
+max_days = 100
+
+[[panel.fundamentals.periods]]
+name = "6M"
+min_days = 170
+max_days = 200
+
+[[panel.fundamentals.periods]]
+name = "9M"
+min_days = 260
+max_days = 290
+
+[[panel.fundamentals.periods]]
+name = "FY"
+min_days = 350
+max_days = 380
+
+# Métricas: una columna por cada una, en este orden. El primer concepto con dato gana para cada período.
+[[panel.fundamentals.metrics]]
+name = "Revenue"
+kind = "flow"
+taxonomy = "us-gaap"
+unit = "USD"
+concepts = ["Revenues", "RevenueFromContractWithCustomerExcludingAssessedTax", "RevenueFromContractWithCustomerIncludingAssessedTax", "SalesRevenueNet", "RevenuesNetOfInterestExpense"]
+
+[[panel.fundamentals.metrics]]
+name = "CostOfRevenue"
+kind = "flow"
+taxonomy = "us-gaap"
+unit = "USD"
+concepts = ["CostOfRevenue", "CostOfGoodsAndServicesSold", "CostOfGoodsSold"]
+
+[[panel.fundamentals.metrics]]
+name = "GrossProfit"
+kind = "flow"
+taxonomy = "us-gaap"
+unit = "USD"
+concepts = ["GrossProfit"]
+
+[[panel.fundamentals.metrics]]
+name = "ResearchAndDevelopment"
+kind = "flow"
+taxonomy = "us-gaap"
+unit = "USD"
+concepts = ["ResearchAndDevelopmentExpense"]
+
+[[panel.fundamentals.metrics]]
+name = "SellingGeneralAdmin"
+kind = "flow"
+taxonomy = "us-gaap"
+unit = "USD"
+concepts = ["SellingGeneralAndAdministrativeExpense"]
+
+[[panel.fundamentals.metrics]]
+name = "OperatingIncome"
+kind = "flow"
+taxonomy = "us-gaap"
+unit = "USD"
+concepts = ["OperatingIncomeLoss"]
+
+[[panel.fundamentals.metrics]]
+name = "InterestExpense"
+kind = "flow"
+taxonomy = "us-gaap"
+unit = "USD"
+concepts = ["InterestExpense", "InterestExpenseNonoperating"]
+
+[[panel.fundamentals.metrics]]
+name = "PretaxIncome"
+kind = "flow"
+taxonomy = "us-gaap"
+unit = "USD"
+concepts = ["IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest", "IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments"]
+
+[[panel.fundamentals.metrics]]
+name = "IncomeTax"
+kind = "flow"
+taxonomy = "us-gaap"
+unit = "USD"
+concepts = ["IncomeTaxExpenseBenefit"]
+
+[[panel.fundamentals.metrics]]
+name = "NetIncome"
+kind = "flow"
+taxonomy = "us-gaap"
+unit = "USD"
+concepts = ["NetIncomeLoss", "ProfitLoss"]
+
+[[panel.fundamentals.metrics]]
+name = "EPSBasic"
+kind = "flow"
+taxonomy = "us-gaap"
+unit = "USD/shares"
+concepts = ["EarningsPerShareBasic"]
+
+[[panel.fundamentals.metrics]]
+name = "EPSDiluted"
+kind = "flow"
+taxonomy = "us-gaap"
+unit = "USD/shares"
+concepts = ["EarningsPerShareDiluted"]
+
+[[panel.fundamentals.metrics]]
+name = "SharesDiluted"
+kind = "flow"
+taxonomy = "us-gaap"
+unit = "shares"
+concepts = ["WeightedAverageNumberOfDilutedSharesOutstanding"]
+
+[[panel.fundamentals.metrics]]
+name = "DepreciationAmortization"
+kind = "flow"
+taxonomy = "us-gaap"
+unit = "USD"
+concepts = ["DepreciationDepletionAndAmortization", "DepreciationAndAmortization", "DepreciationAmortizationAndAccretionNet"]
+
+[[panel.fundamentals.metrics]]
+name = "OperatingCashFlow"
+kind = "flow"
+taxonomy = "us-gaap"
+unit = "USD"
+concepts = ["NetCashProvidedByUsedInOperatingActivities"]
+
+[[panel.fundamentals.metrics]]
+name = "CapEx"
+kind = "flow"
+taxonomy = "us-gaap"
+unit = "USD"
+concepts = ["PaymentsToAcquirePropertyPlantAndEquipment", "PaymentsToAcquireProductiveAssets", "PaymentsToAcquireOtherPropertyPlantAndEquipment", "PaymentsForCapitalImprovements"]
+
+[[panel.fundamentals.metrics]]
+name = "DividendsPaid"
+kind = "flow"
+taxonomy = "us-gaap"
+unit = "USD"
+concepts = ["PaymentsOfDividends", "PaymentsOfDividendsCommonStock"]
+
+[[panel.fundamentals.metrics]]
+name = "ShareRepurchases"
+kind = "flow"
+taxonomy = "us-gaap"
+unit = "USD"
+concepts = ["PaymentsForRepurchaseOfCommonStock"]
+
+[[panel.fundamentals.metrics]]
+name = "TotalAssets"
+kind = "stock"
+taxonomy = "us-gaap"
+unit = "USD"
+concepts = ["Assets"]
+
+[[panel.fundamentals.metrics]]
+name = "CurrentAssets"
+kind = "stock"
+taxonomy = "us-gaap"
+unit = "USD"
+concepts = ["AssetsCurrent"]
+
+[[panel.fundamentals.metrics]]
+name = "Cash"
+kind = "stock"
+taxonomy = "us-gaap"
+unit = "USD"
+concepts = ["CashAndCashEquivalentsAtCarryingValue", "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents"]
+
+[[panel.fundamentals.metrics]]
+name = "AccountsReceivable"
+kind = "stock"
+taxonomy = "us-gaap"
+unit = "USD"
+concepts = ["AccountsReceivableNetCurrent"]
+
+[[panel.fundamentals.metrics]]
+name = "Inventory"
+kind = "stock"
+taxonomy = "us-gaap"
+unit = "USD"
+concepts = ["InventoryNet"]
+
+[[panel.fundamentals.metrics]]
+name = "Goodwill"
+kind = "stock"
+taxonomy = "us-gaap"
+unit = "USD"
+concepts = ["Goodwill"]
+
+[[panel.fundamentals.metrics]]
+name = "TotalLiabilities"
+kind = "stock"
+taxonomy = "us-gaap"
+unit = "USD"
+concepts = ["Liabilities"]
+
+[[panel.fundamentals.metrics]]
+name = "CurrentLiabilities"
+kind = "stock"
+taxonomy = "us-gaap"
+unit = "USD"
+concepts = ["LiabilitiesCurrent"]
+
+[[panel.fundamentals.metrics]]
+name = "LongTermDebt"
+kind = "stock"
+taxonomy = "us-gaap"
+unit = "USD"
+concepts = ["LongTermDebtNoncurrent", "LongTermDebt"]
+
+[[panel.fundamentals.metrics]]
+name = "StockholdersEquity"
+kind = "stock"
+taxonomy = "us-gaap"
+unit = "USD"
+concepts = ["StockholdersEquity", "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest"]
+
+[[panel.fundamentals.metrics]]
+name = "SharesOutstanding"
+kind = "stock"
+taxonomy = "us-gaap"
+unit = "shares"
+concepts = ["CommonStockSharesOutstanding"]
+
+# Bancos y financieras: sin «ingresos» propios, el total se arma con estos dos componentes (ver indicadores).
+[[panel.fundamentals.metrics]]
+name = "NetInterestIncome"
+kind = "flow"
+taxonomy = "us-gaap"
+unit = "USD"
+concepts = ["InterestIncomeExpenseNet"]
+
+[[panel.fundamentals.metrics]]
+name = "NoninterestIncome"
+kind = "flow"
+taxonomy = "us-gaap"
+unit = "USD"
+concepts = ["NoninterestIncome"]
+
+# Deuda total = largo plazo (+ porción corriente) + arrendamientos financieros. Los arrendamientos operativos no
+# se incluyen: su costo ya está descontado en el EBITDA.
+[[panel.fundamentals.metrics]]
+name = "LongTermDebtNoncurrent"
+kind = "stock"
+taxonomy = "us-gaap"
+unit = "USD"
+concepts = ["LongTermDebtNoncurrent"]
+
+[[panel.fundamentals.metrics]]
+name = "LongTermDebtTotal"
+kind = "stock"
+taxonomy = "us-gaap"
+unit = "USD"
+concepts = ["LongTermDebt"]
+
+[[panel.fundamentals.metrics]]
+name = "DebtCurrent"
+kind = "stock"
+taxonomy = "us-gaap"
+unit = "USD"
+concepts = ["DebtCurrent", "LongTermDebtCurrent", "ShortTermBorrowings"]
+
+[[panel.fundamentals.metrics]]
+name = "FinanceLeaseLiability"
+kind = "stock"
+taxonomy = "us-gaap"
+unit = "USD"
+concepts = ["FinanceLeaseLiability", "FinanceLeaseLiabilityNoncurrent"]
+
+[panel.indicators]
+# Indicadores calculados a partir de precios, splits, companyfacts y fundamentales.
+# Decimales de los ratios; los montos se escriben sin decimales.
+decimals = 4
+year_days = 365
+# Margen al ubicar un trimestre respecto del cierre del año fiscal (años de 52/53 semanas).
+tolerance_days = 15
+# Diferencia máxima aceptada entre las acciones de la portada y las del balance (0.10 = 10 %).
+shares_tolerance = 0.10
+# Una capitalización estimada con el promedio de acciones diluidas solo se acepta si el P/S queda en este rango
+# (descarta errores groseros, p. ej. acciones expresadas en otra clase o unidad).
+ps_min = 0.02
+ps_max = 300.0
+trading_days_year = 252
+# Horizontes de rentabilidad, en meses.
+horizons_months = [1, 3, 6, 12, 36, 60]
+
+# Trimestres fiscales: tipo de período acumulado (de [[panel.fundamentals.periods]]) y días antes del cierre del año.
+[[panel.indicators.positions]]
+period = "Q"
+days_before = 273
+
+[[panel.indicators.positions]]
+period = "6M"
+days_before = 182
+
+[[panel.indicators.positions]]
+period = "9M"
+days_before = 91
+
+[[panel.indicators.positions]]
+period = "FY"
+days_before = 0
+
+[panel.portfolios]
+# Posiciones de gestores conocidos según sus formularios 13F-HR (SEC EDGAR). Usa la identificación y el ritmo de [sec].
+# Corre después de `sec` para no sumar solicitudes a la SEC (el límite es por dirección IP).
+quarters = 8
+workers = 4
+# Algunos gestores siguen informando el valor en miles de dólares aunque la SEC pide dólares. Si el precio mediano
+# implícito (valor / acciones) de un 13F queda por debajo de este umbral, se entiende que el valor viene en miles.
+min_median_price = 2.0
+# Marcadores: {cik} (10 dígitos en url_envio, sin ceros en las otras), {accession} (sin guiones), {archivo}
+submissions_url = "https://data.sec.gov/submissions/CIK{cik}.json"
+index_url = "https://www.sec.gov/Archives/edgar/data/{cik}/{accession}/index.json"
+file_url = "https://www.sec.gov/Archives/edgar/data/{cik}/{accession}/{archivo}"
+
+[[panel.portfolios.managers]]
+name = "Berkshire Hathaway"
+person = "Warren Buffett"
+cik = 1067983
+
+[[panel.portfolios.managers]]
+name = "Bridgewater Associates"
+person = "Ray Dalio"
+cik = 1350694
+
+[[panel.portfolios.managers]]
+name = "Pershing Square"
+person = "Bill Ackman"
+cik = 1336528
+
+[[panel.portfolios.managers]]
+name = "Scion Asset Management"
+person = "Michael Burry"
+cik = 1649339
+
+[[panel.portfolios.managers]]
+name = "Third Point"
+person = "Daniel Loeb"
+cik = 1040273
+
+[[panel.portfolios.managers]]
+name = "Appaloosa"
+person = "David Tepper"
+cik = 1656456
+
+[[panel.portfolios.managers]]
+name = "Duquesne Family Office"
+person = "Stanley Druckenmiller"
+cik = 1536411
+
+[[panel.portfolios.managers]]
+name = "Baupost Group"
+person = "Seth Klarman"
+cik = 1061768
+
+[[panel.portfolios.managers]]
+name = "Greenlight Capital"
+person = "David Einhorn"
+cik = 1079114
+
+[[panel.portfolios.managers]]
+name = "Himalaya Capital"
+person = "Li Lu"
+cik = 1709323
+
+[[panel.portfolios.managers]]
+name = "Dalal Street"
+person = "Mohnish Pabrai"
+cik = 1549575
+
+[[panel.portfolios.managers]]
+name = "Tiger Global"
+person = "Chase Coleman"
+cik = 1167483
+
+[panel.screening]
+# Un sector con menos empresas con dato que esto se compara contra todo el universo.
+min_sector_companies = 8
+top_general = 30
+top_per_sector = 5
+# Ponderación del puntaje final (suman 1).
+quality_weight = 0.5
+value_weight = 0.5
+# Mínimo de grupos con dato para calificar.
+min_quality_groups = 3
+min_value_groups = 1
+# Trimestres de la ventana para medir la estabilidad del margen operativo.
+stability_quarters = 8
+min_stability_quarters = 6
+
+# Valores que probablemente reflejan una utilidad extraordinaria o un dato a revisar; se marcan en las tablas.
+[panel.alerts]
+pe_min = 3.0
+fcf_yield_max = 0.25
+revenue_growth_max = 1.0
+roe_max = 1.0
+
+[panel.risk]
+# Referencia de mercado para la beta y la correlación (símbolo de [panel.prices] references). Si no está disponible se usa el promedio
+# simple de todas las acciones del universo.
+index = "^GSPC"
+# Tasa libre de riesgo del Sharpe: "irx" = promedio del período del rendimiento de las letras del Tesoro a 13 semanas (%, anual);
+# "fixed" = el valor de risk_free_fixed. Si falta el dato, se usa la fija.
+risk_free_mode = "irx"
+risk_free_symbol = "^IRX"
+risk_free_fixed = 0.0
+trading_days_year = 252
+# Mínimo de sesiones para calcular estadísticas anuales de una acción.
+min_sessions = 252
+# Un movimiento diario mayor a este umbral se informa como alerta de datos (puede ser real).
+daily_alert_threshold = 0.40
+extremes_count = 15
+
+# Cada grupo promedia los percentiles (0-100, dentro del sector) de sus métricas; el puntaje del eje es el promedio de sus grupos.
+# not_applicable lista sectores donde la métrica no tiene sentido; positive_only: un valor <= 0 se trata como dato ausente (p. ej. P/E con pérdidas).
+
+[[panel.quality]]
+name = "Rentabilidad"
+metrics = [
+  { column = "ROE", higher_is_better = true },
+  { column = "ROA", higher_is_better = true },
+]
+
+[[panel.quality]]
+name = "Márgenes"
+metrics = [
+  { column = "OperatingMargin", higher_is_better = true },
+  { column = "FCFMargin", higher_is_better = true, not_applicable = ["Financials"] },
+  { column = "NetMargin", higher_is_better = true },
+  { column = "PretaxMargin", higher_is_better = true },
+]
+
+[[panel.quality]]
+name = "Solidez"
+metrics = [
+  { column = "NetDebtToEBITDA", higher_is_better = false, not_applicable = ["Financials"] },
+  { column = "InterestCoverage", higher_is_better = true, not_applicable = ["Financials"] },
+  { column = "LiabilitiesToAssets", higher_is_better = false },
+  { column = "EquityToAssets", higher_is_better = true },
+]
+
+[[panel.quality]]
+name = "Crecimiento"
+metrics = [
+  { column = "Crec_Ingresos_TTM", higher_is_better = true },
+  { column = "Crec_UtilidadOp_TTM", higher_is_better = true },
+  { column = "Crec_Utilidad_TTM", higher_is_better = true },
+]
+
+[[panel.quality]]
+name = "Estabilidad"
+metrics = [
+  { column = "Estab_MargenOp", higher_is_better = false },
+  { column = "Estab_MargenNeto", higher_is_better = false },
+]
+
+[[panel.value]]
+name = "Múltiplos"
+metrics = [
+  { column = "PE", higher_is_better = false, positive_only = true },
+  { column = "EV_EBITDA", higher_is_better = false, positive_only = true, not_applicable = ["Financials"] },
+  { column = "PS", higher_is_better = false, positive_only = true },
+  { column = "PB", higher_is_better = false, positive_only = true },
+]
+
+[[panel.value]]
+name = "Rendimientos"
+metrics = [
+  { column = "FCFYield", higher_is_better = true, not_applicable = ["Financials"] },
+  { column = "RendimientoAccionista", higher_is_better = true },
+]
+
+# Gestores: umbrales y emparejamiento de los emisores de los 13F con el S&P 500 (por nombre).
+[panel.holdings]
+# Variación de acciones (en %) dentro de la cual una posición se considera sin cambios.
+change_tolerance = 0.01
+# Un gestor cuyo último 13F es más antiguo que esto (respecto del más reciente) no cuenta en el consenso.
+max_age_days = 120
+consensus_top = 30
+# Ancho del campo con el nombre del emisor en el formulario 13F: los nombres más largos vienen cortados.
+name_width_13f = 30
+# Los emisores se emparejan con el S&P 500 por nombre: ambos lados se normalizan (sin puntuación, con las
+# abreviaturas de los 13F expandidas y sin los sufijos del final).
+suffixes = ["INC", "CORP", "CORPORATION", "CO", "COMPANY", "LTD", "LIMITED", "PLC", "PL", "LLC", "LP", "NV", "SA", "AG", "SE", "DEL", "NEW", "COM", "CL", "CLASS", "A", "B", "C", "ORD", "SHS", "TECHNOLOGIES", "TECHNOLOGY", "HOLDINGS", "HOLDING", "SOFTWARE", "FINANCIAL"]
+# Equivalencias manuales: nombre del 13F (se normaliza igual) -> símbolo del S&P 500.
+alias = {}
+
+[panel.holdings.abbreviations]
+AMER = "AMERICA"
+PETE = "PETROLEUM"
+FINL = "FINANCIAL"
+INTL = "INTERNATIONAL"
+HLDGS = "HOLDINGS"
+HLDNGS = "HOLDINGS"
+HLDG = "HOLDING"
+GRP = "GROUP"
+SVCS = "SERVICES"
+SYS = "SYSTEMS"
+MGMT = "MANAGEMENT"
+ENTMT = "ENTERTAINMENT"
+NATL = "NATIONAL"
+PPTYS = "PROPERTIES"
+HLTH = "HEALTH"
+PAC = "PACIFIC"
+MATLS = "MATERIALS"
+SOFTWAR = "SOFTWARE"
