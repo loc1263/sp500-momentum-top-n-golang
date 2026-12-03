@@ -123,6 +123,19 @@ func (c Config) Validate() error {
 	}
 	p.fraction("desviacion", "min_coverage", ds.MinCoverage)
 
+	sc := c.Sector
+	p.filled("sector", "output", sc.Output)
+	if sc.Years < 2 {
+		p.add("sector", "years", "debe ser al menos 2 (la señal usa 12 meses más el cierre anterior)", sc.Years)
+	}
+	if sc.Lookback < 1 {
+		p.add("sector", "lookback", "debe ser al menos 1", sc.Lookback)
+	}
+	if sc.Top < 1 || sc.Top > 11 {
+		p.add("sector", "top", "debe estar entre 1 y 11", sc.Top)
+	}
+	p.fraction("sector", "min_coverage", sc.MinCoverage)
+
 	p.atLeast0("universe", "min_cap_billions", c.Universe.MinCapBillions)
 	for _, l := range c.Universe.SweepMinCapBillions {
 		p.atLeast0("universe", "sweep_min_cap_billions", l)

@@ -37,6 +37,8 @@ func TestValidateRules(t *testing.T) {
 		"[quant] w_max":                     func(c *Config) { c.Quant.WMin, c.Quant.WMax = 0.3, 0.2 },
 		"[quant] sector_max":                func(c *Config) { c.Quant.SectorMax = 0 },
 		"[desviacion] years":                func(c *Config) { c.Desviacion.Years = 0 },
+		"[sector] top":                      func(c *Config) { c.Sector.Top = 12 },
+		"[sector] years":                    func(c *Config) { c.Sector.Years = 1 },
 		"[universe] sweep_min_cap_billions": func(c *Config) { c.Universe.SweepMinCapBillions = []float64{0, -5} },
 	}
 	for want, mutate := range cases {

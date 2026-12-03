@@ -28,6 +28,7 @@ o sin compilar: `go run ./cmd/topwx pipeline`.
 | `topwx evaluator` | `[--no-cache]` |
 | `topwx visor` | |
 | `topwx desviacion` | |
+| `topwx sector` | |
 | `topwx export` | |
 | `topwx prune` | |
 
@@ -54,9 +55,10 @@ internal/etfq       ETFs de iShares, Vanguard, SPDR, Invesco y Schwab: momentum 
 internal/quant      scores de momentum, salud y técnico, Markowitz (puntos interiores) y el JSON del modelo
 internal/evaluator  evaluador de empresas: análisis fundamental del S&P 500 (propio, solo usa gohoo y la lista de tickers)
 internal/desviacion canal de desviación estándar (regresión y bandas ±1..±4σ) del S&P 500, ETF e IPSA (propio, solo usa gohoo)
+internal/sector     sectores: señal de rotación mensual y seguimiento de tendencia de los 11 ETF sectoriales SPDR (propio, solo usa gohoo)
 internal/visor      visor: rendimientos, riesgo y comparación contra SPY de acciones grandes y ETFs (propio, solo usa gohoo)
 internal/report     el JSON de datos (Top actual, ETFs y modelo por score)
-internal/site       datos del sitio (un JSON por página para la app Vue de ../frontend): Visor, Top actual, ETFs, Quant, Evaluador y About
+internal/site       datos del sitio (un JSON por página para la app Vue de ../frontend): Visor, Top actual, ETFs, Quant, Evaluador, Sectores y About
 internal/xlsx       escritor mínimo de archivos .xlsx (colores y formatos de número) con solo la biblioteca estándar; lo usa el sitio
 internal/history    historial del Top actual y de ETFs en JSON versionado (la base SQLite es solo caché)
 internal/cleanup    limpieza de caché vencida y precios fuera de la ventana

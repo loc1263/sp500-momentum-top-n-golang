@@ -29,7 +29,7 @@ func TestPipelineSteps(t *testing.T) {
 	if n[0] != "Tests" || !reflect.DeepEqual(n[len(n)-3:], []string{"Exportar JSON para el sitio", "Generar los datos del sitio (JSON para la app Vue)", "Limpieza de datos y reportes viejos"}) {
 		t.Fatalf("pasos: %v", n)
 	}
-	if len(steps) != 1+3+1+1+1+1+1+1+1+1 {
+	if len(steps) != 1+3+1+1+1+1+1+1+1+1+1 {
 		t.Fatalf("%d pasos: %v", len(steps), n)
 	}
 	if !slices.ContainsFunc(n, func(s string) bool { return strings.HasPrefix(s, "ETFs por gestora") }) || !slices.ContainsFunc(n, func(s string) bool { return strings.HasPrefix(s, "Modelo por score") }) || !slices.ContainsFunc(n, func(s string) bool { return strings.HasPrefix(s, "Evaluador") }) {
@@ -45,7 +45,7 @@ func TestPipelineSteps(t *testing.T) {
 		t.Fatalf("universos del Top actual: %v", withCap)
 	}
 
-	only := BuildSteps(cfg, Options{Config: "config.toml", SkipActual: true, SkipEtfq: true, SkipQuant: true, SkipEvaluator: true, SkipVisor: true, SkipDesviacion: true, SkipSite: true, SkipPrune: true}, "topwx")
+	only := BuildSteps(cfg, Options{Config: "config.toml", SkipActual: true, SkipEtfq: true, SkipQuant: true, SkipEvaluator: true, SkipVisor: true, SkipDesviacion: true, SkipSector: true, SkipSite: true, SkipPrune: true}, "topwx")
 	if !reflect.DeepEqual(names(only), []string{"Exportar JSON para el sitio"}) {
 		t.Fatalf("solo export: %v", names(only))
 	}
@@ -72,9 +72,9 @@ func TestPipelinePassesNoCacheOnlyToTheFirstDownloadingStep(t *testing.T) {
 	}
 }
 
-func TestOnlyEvaluatorVisorAndDesviacionAreOptional(t *testing.T) {
+func TestOnlyEvaluatorVisorDesviacionAndSectorAreOptional(t *testing.T) {
 	for _, s := range BuildSteps(config.Default(), Options{Config: "c.toml"}, "topwx") {
-		if want := strings.HasPrefix(s.Name, "Evaluador") || strings.HasPrefix(s.Name, "Visor") || strings.HasPrefix(s.Name, "Desviación"); s.Optional != want {
+		if want := strings.HasPrefix(s.Name, "Evaluador") || strings.HasPrefix(s.Name, "Visor") || strings.HasPrefix(s.Name, "Desviación") || strings.HasPrefix(s.Name, "Sectores"); s.Optional != want {
 			t.Errorf("%s: Optional = %v, quiero %v", s.Name, s.Optional, want)
 		}
 	}

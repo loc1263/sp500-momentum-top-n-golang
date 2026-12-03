@@ -149,6 +149,20 @@ years = 11
 # Fracción mínima de instrumentos de un universo con precios para guardarlo (si no, se conserva el anterior)
 min_coverage = 0.5
 
+[sector]
+# Sectores (topwx sector): señal de rotación mensual (los `top` ETF sectoriales SPDR con mejor retorno de los últimos `lookback` meses
+# cerrados, contra la posición del cierre anterior) y seguimiento de tendencia a 5 y 20 días frente al SPY. Los tickers están en internal/sector/.
+# JSON que lee topwx site
+output = "output/sector.json"
+# Años de precios diarios a bajar; deben cubrir lookback + 2 meses
+years = 5
+# Meses de retorno que forman la señal
+lookback = 12
+# ETF que se mantienen, con igual peso
+top = 4
+# Fracción mínima de los 11 sectores con precios para guardar el resultado (si no, se conserva el anterior)
+min_coverage = 0.5
+
 [visor]
 # Visor (topwx visor): rendimientos de 1 a 12 meses y de 1 a 5 años, Sharpe, beta, caída máxima y comparación contra SPY de las
 # acciones grandes de EE. UU. y de los ETFs de mayor AUM. Arma su propio universo con el screener de Yahoo Finance.

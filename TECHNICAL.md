@@ -93,6 +93,7 @@ topwx pipeline --skip-quant     # omite el modelo por score
 topwx pipeline --skip-evaluator # omite el evaluador de empresas
 topwx pipeline --skip-visor     # omite el visor de acciones grandes y ETFs
 topwx pipeline --skip-desviacion # omite el canal de desviación estándar
+topwx pipeline --skip-sector     # omite la página Sectores
 topwx pipeline --skip-site      # no genera el sitio estático al final
 ```
 
@@ -262,6 +263,29 @@ topwx desviacion
 - **Omitidos**: los instrumentos con menos de 500 sesiones no entran; los de menos de 2500 usan lo disponible (`historia_corta`).
 - **Cobertura mínima**: si menos de `[desviacion] min_coverage` (50%) de un universo tiene precios, ese universo no se guarda y se conserva el
   anterior (`TOP-DES-003`); un universo que falla no detiene a los demás (`TOP-DES-001`) y solo es error que ninguno quede listo (`TOP-DES-004`).
+
+### Sectores (`topwx sector`)
+
+Señal de rotación mensual y seguimiento de tendencia de los 11 ETF sectoriales SPDR (XLB, XLC, XLE, XLF, XLI, XLK, XLP, XLRE, XLU, XLV, XLY),
+con SPY de benchmark. Es una sección aparte: baja `[sector] years` (5) años de precios diarios en cada corrida, sin usar SQLite. Los tickers y
+nombres están en `internal/sector/sector.go`.
+
+```
+topwx sector
+```
+
+- **Señal** (`internal/sector/senal.go`): del precio diario se toma el último de cada mes cerrado (el mes en curso se descarta) y se rankean los
+  ETF por retorno de `[sector] lookback` (12) meses. La posición nueva son los `[sector] top` (4) mejores, con igual peso, al último cierre; la
+  posición actual es la del cierre anterior. Si difieren, la señal es ROTAR. No hace falta simular el histórico porque la selección no depende
+  de costos ni de capital. XLRE (desde 2015) y XLC (desde 2018) entran al ranking al cumplir los meses de la ventana. La próxima revisión es el
+  primer día del mes siguiente, cuando el mes en curso ya está cerrado.
+- **Tendencia** (`internal/sector/tendencia.go`): retorno a 5 y 20 días hábiles, el mismo medido hace 5 y 20 días, si el precio está sobre su
+  media de 50 días y si el retorno de 20 días sube, baja o se mantiene (umbral de 0,2 puntos) frente a hace 5 días. Los sectores con menos de 55
+  sesiones quedan en `omitidos`.
+- **Salida** (`[sector] output`, `output/sector.json`, ignorada por git): tendencia, series de precios alineadas a un calendario común, SPY y
+  señal. `topwx site` lo pasa como cuerpo de `data/sector.json` y `sector.js` dibuja los gráficos de barras en SVG.
+- **Cobertura mínima**: si faltan los precios del SPY o menos de `[sector] min_coverage` (50%) de los sectores tiene datos, no se guarda nada y
+  se conserva el JSON anterior (`TOP-SEC-002`). Los ETF sin precios se avisan con `TOP-SEC-001`.
 
 ### Modelo por score (`topwx quant`)
 
@@ -551,6 +575,9 @@ Para buscar en el log: `grep TOP-BKT backend/log/topwx_actual.log`.
 | `TOP-DES-002` | Aviso | Instrumentos sin precios en Yahoo para el canal de desviación | Quedan fuera del ranking; se reintentan en la próxima corrida. |
 | `TOP-DES-003` | Error | Se obtuvieron precios de muy pocos instrumentos del universo | No se guardó el universo para no reemplazar el anterior con uno incompleto. Suele ser un límite de Yahoo: reintenta más tarde o baja `[desviacion] min_coverage`. |
 | `TOP-DES-004` | Error | No se pudo calcular ningún universo del canal de desviación | Revisa la conexión y el log de la corrida; reintenta más tarde. |
+| `TOP-SEC-001` | Aviso | ETF sectoriales sin precios en Yahoo | Quedan fuera de la señal y del seguimiento; se reintentan en la próxima corrida. |
+| `TOP-SEC-002` | Error | Se obtuvieron precios de muy pocos ETF sectoriales | No se guardó el resultado para no reemplazar el anterior con uno incompleto. Suele ser un límite de Yahoo: reintenta más tarde o baja `[sector] min_coverage`. |
+| `TOP-SEC-003` | Error | No se pudo calcular la señal o el seguimiento de sectores | Faltan datos: la señal necesita `[sector] lookback` + 2 meses cerrados y el seguimiento 55 sesiones. Sube `[sector] years` o reintenta más tarde. |
 
 ## Estructura y desarrollo
 
@@ -558,9 +585,9 @@ Para buscar en el log: `grep TOP-BKT backend/log/topwx_actual.log`.
 backend/           # Go: Top actual, ranking de ETFs, modelo por score, evaluador de empresas, visor, datos del sitio y base SQLite
   config.toml         # configuración
   history/            # datos que se versionan en git: el historial
-  cmd/topwx/           # línea de comandos: actual, etfq, quant, evaluator, visor, desviacion, export, site, prune y pipeline
+  cmd/topwx/           # línea de comandos: actual, etfq, quant, evaluator, visor, desviacion, sector, export, site, prune y pipeline
   internal/           # la lógica, un paquete por responsabilidad (internal/site genera los datos del sitio)
-  output/             # JSON de datos que lee topwx site (report.json, evaluator.json, visor.json); se crea solo
+  output/             # JSON de datos que lee topwx site (report.json, evaluator.json, visor.json, sector.json); se crea solo
 frontend/             # app Vue (Vite) del sitio; public/data y el resto de public/ los genera topwx site (no se versionan)
 ```
 
@@ -572,7 +599,8 @@ frontend/             # app Vue (Vite) del sitio; public/data y el resto de publ
 | `topwx evaluator` | Evaluador de empresas: análisis fundamental del S&P 500; escribe `output/evaluator.json` |
 | `topwx visor` | Visor: rendimientos, riesgo y comparación contra SPY de las acciones grandes y los ETFs de mayor AUM; escribe `output/visor.json` |
 | `topwx desviacion` | Canal de desviación estándar del S&P 500, ETF e IPSA; escribe `output/desviacion/` |
-| `topwx pipeline` | Pipeline completo: Top actual de cada universo + ETFs + modelo por score + evaluador + visor + desviación estándar + JSON + datos del sitio + limpieza |
+| `topwx sector` | Sectores: señal de rotación mensual y tendencia de los 11 ETF sectoriales SPDR; escribe `output/sector.json` |
+| `topwx pipeline` | Pipeline completo: Top actual de cada universo + ETFs + modelo por score + evaluador + visor + desviación estándar + sectores + JSON + datos del sitio + limpieza |
 | `topwx prune` | Limpieza de lo viejo: caché vencida y precios fuera de la ventana (el pipeline la corre al final) |
 | `topwx site` | Genera los datos del sitio en `frontend/` (app Vue; `npm run build` arma la SPA) |
 | `topwx export` | Escribe el JSON en `output/report.json` (lo hacen solos los comandos al terminar) |
@@ -586,11 +614,12 @@ report, cleanup, pipeline...) está en [`backend/README.md`](backend/README.md).
 | Archivo | Responsabilidad |
 |---|---|
 | `site.go`, `build.go` | Paquete; `build.go` lee los JSON (`LoadInputs`), arma los datos de cada página y los escribe en `frontend/` (`Build`); si falta un JSON, la página lo avisa |
-| `shell.go` | Cáscara común: encabezado, pestañas en siete grupos (Momentum, ETFs, Acciones por score, Análisis fundamental, Visor, Desviación estándar y Grafo), Home / About / tema, subtítulo y pie (fecha de generación y aviso de que no es una recomendación de inversión) |
+| `shell.go` | Cáscara común: encabezado, pestañas en ocho grupos (Momentum, ETFs, Acciones por score, Análisis fundamental, Visor, Sectores, Desviación estándar y Grafo), Home / About / tema, subtítulo y pie (fecha de generación y aviso de que no es una recomendación de inversión) |
 | `actual_page.go` | Top actual (Home): un bloque por universo con selector, cambios, suplentes y seguimiento |
 | `etfq_page.go`, `quant_page.go` | ETFs por gestora y modelo por score (cómo se calcula, Markowitz y ranking) |
 | `evaluator_page.go`, `evaluator_xlsx.go`, `evalfmt.go` | Evaluador: listado, ficha de cada empresa (`empresas/<TICKER>.json`) y exportación a Excel |
 | `desviacion_page.go` | Desviación estándar: copia `output/desviacion/` a `public/desviacion/` y arma el selector de universos |
+| `sector_page.go` | Sectores: pasa `output/sector.json` como cuerpo de la página |
 | `table_data.go` | Filas de las tablas grandes: las saca del JSON de la página y las escribe en `public/tablas/<nombre>.json` (claves cortas que lee `table.js`) |
 | `visor_page.go`, `visor_format.go` | Visor: la página lleva solo pestañas y encabezados; cada sección va a `public/visor/<sección>.json` con las celdas ya formateadas y los valores crudos para filtrar, ordenar y descargar CSV |
 | `about_page.go` | About: qué se muestra, conceptos, fuentes y límites |
@@ -607,6 +636,7 @@ report, cleanup, pipeline...) está en [`backend/README.md`](backend/README.md).
 | `src/components/` | Tablas (`DataTable`, `TableCell`, `SortHeader`, `Pager`, `Hint`) |
 | `src/composables/` | `usePage` (JSON de página), `useTheme`, `useEmpresa`, `useColumnasEstables` (el ancho de cada columna solo crece, así no se corren al paginar o filtrar) |
 | `src/lib/desviacion.js` | Desviación estándar: baja el universo elegido, arma resumen, señales y ranking, y dibuja en SVG el canal de 10 y 5 años de cada instrumento |
+| `src/lib/sector.js` | Sectores (con `SectorView.vue`): filas de cada gráfico, fechas y SVG de barras horizontales con marcas de hace 5 y 20 días y línea del SPY |
 | `src/lib/table.js` | Lógica pura de las tablas: filtros, búsqueda, orden y paginación. Las tablas grandes (Modelo por score, ETFs por gestora y Evaluador) bajan sus filas de `tablas/<nombre>.json` y pintan solo la página actual; las chicas (Top actual) llevan las filas en `data/<página>.json` |
 | `src/lib/visor.js` | Visor (con `VisorView.vue`): baja `visor/<sección>.json` al abrir cada pestaña, filtra, ordena y pinta solo las 12 filas de la página actual |
 | `src/lib/empresa.js`, `fetch-json.js` | Clave de la ficha según el hash y descarga de JSON con caché (la ficha incluye los diagramas de flujos) |

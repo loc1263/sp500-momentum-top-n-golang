@@ -1,6 +1,6 @@
 // Command topwx es el punto de entrada único del backend: `topwx <comando> [opciones]`.
 //
-// Comandos: actual, etfq, quant, evaluator, visor, desviacion, export, site, prune y pipeline (corre todos en orden, cada uno en su propio proceso).
+// Comandos: actual, etfq, quant, evaluator, visor, desviacion, sector, export, site, prune y pipeline (corre todos en orden, cada uno en su propio proceso).
 //
 // Fecha: 2026-11-19
 package main
@@ -40,6 +40,7 @@ var commands = []command{
 	{"evaluator", runEvaluator},
 	{"visor", runVisor},
 	{"desviacion", runDesviacion},
+	{"sector", runSector},
 	{"export", withoutContext(runExport)},
 	{"site", runSite},
 	{"prune", withoutContext(runPrune)},

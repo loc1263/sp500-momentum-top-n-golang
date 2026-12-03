@@ -433,3 +433,29 @@ details.more p { margin: var(--space-1) 0 0; color: var(--muted); max-width: 90c
   .dv-par { grid-template-columns: minmax(0, 1fr); }
   .dv-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* Sectores: tarjetas, gráficos de barras (SVG), señal y leyenda de sectores */
+:root { --sx0: #2a78d6; --sx1: #eb6834; --sx2: #2ca58d; --sx3: #b8901a; --sx4: #8e5bd0; --sx5: #d6457a; --sx6: #5f6b7a; --sx7: #6f9a2c; --sx8: #17a2c7; --sx9: #a0522d; --sx10: #202b4d; }
+:root[data-theme="dark"] { --sx0: #3987e5; --sx1: #eb7a4a; --sx2: #34b99f; --sx3: #d4a82a; --sx4: #a578e0; --sx5: #e5648f; --sx6: #8b97a8; --sx7: #86b440; --sx8: #3bb8da; --sx9: #c9744a; --sx10: #f2f2f5; }
+.sx-card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: var(--space-3) var(--space-4); margin-bottom: var(--space-3); }
+.sx-card h3 { margin: 0 0 2px; }
+.sx-card .note { margin-top: 0; margin-bottom: var(--space-2); }
+.sx-chart { min-width: 0; }
+.sx-svg { display: block; width: 100%; height: auto; overflow: visible; }
+.sx-posicion { margin: var(--space-3) 0 var(--space-1); }
+.sx-estado { display: inline-block; font-weight: 650; border: 1.5px solid currentColor; border-radius: 999px; padding: 1px 12px; margin-left: 4px; }
+.sx-estado.ok { color: var(--pos); }
+.sx-estado.rotar { color: #b8741a; }
+:root[data-theme="dark"] .sx-estado.rotar { color: #d29922; }
+.sx-clave { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: var(--space-2) 0; font-size: .8rem; }
+.sx-clave span { display: inline-flex; align-items: center; gap: 6px; }
+.sx-clave i { display: inline-block; }
+.sx-b1 { width: 14px; height: 10px; border-radius: 2px; background: linear-gradient(90deg, var(--pos) 50%, var(--neg) 50%); }
+.sx-b2 { width: 14px; height: 10px; border-radius: 2px; background: var(--muted); opacity: .45; }
+.sx-t { width: 2px; height: 14px; background: var(--fg); }
+.sx-p { width: 0; height: 14px; border-left: 2px dashed var(--fg); }
+.sx-leyenda { display: flex; flex-wrap: wrap; gap: 4px 6px; margin: var(--space-3) 0; }
+.sx-leyenda button { display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: .8rem; color: var(--muted); background: none; border: 1px solid transparent; border-radius: var(--radius); padding: 2px 8px; cursor: pointer; }
+.sx-leyenda button:hover { border-color: var(--line); }
+.sx-leyenda button[aria-pressed="false"] { opacity: .4; text-decoration: line-through; }
+.sx-leyenda i { width: 18px; height: 3px; border-radius: 2px; display: inline-block; }

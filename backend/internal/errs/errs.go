@@ -2,7 +2,7 @@
 // lleva su ID.
 //
 // Formato: TOP-<ÁREA>-<NNN>. Áreas: CFG configuración, NET descargas, DAT datos, BKT backtest, ACT Top actual,
-// ETF referencia libre de riesgo de los ETFs, GES ETFs por gestora, QNT modelo por score, EVA evaluador, VIS visor, DES canal de desviación estándar. Los IDs no se reutilizan ni se renumeran: documentarlos en la tabla de errores del README.
+// ETF referencia libre de riesgo de los ETFs, GES ETFs por gestora, QNT modelo por score, EVA evaluador, VIS visor, DES canal de desviación estándar, SEC sectores. Los IDs no se reutilizan ni se renumeran: documentarlos en la tabla de errores del README.
 //
 // Fecha: 2026-11-19
 package errs
@@ -158,4 +158,14 @@ var (
 			"o baja [desviacion] min_coverage.")
 	DesTodos = code("TOP-DES-004", "error", "No se pudo calcular ningún universo del canal de desviación",
 		"Revisa la conexión y el log de la corrida; reintenta más tarde.")
+)
+
+var (
+	SecSinDatos = code("TOP-SEC-001", "warning", "ETF sectoriales sin precios en Yahoo",
+		"Quedan fuera de la señal y del seguimiento; se reintentan en la próxima corrida.")
+	SecPocos = code("TOP-SEC-002", "error", "Se obtuvieron precios de muy pocos ETF sectoriales",
+		"No se guardó el resultado para no reemplazar el anterior con uno incompleto. Suele ser un límite de Yahoo: reintenta más tarde "+
+			"o baja [sector] min_coverage.")
+	SecCalculo = code("TOP-SEC-003", "error", "No se pudo calcular la señal o el seguimiento de sectores",
+		"Faltan datos: la señal necesita [sector] lookback + 2 meses cerrados y el seguimiento 55 sesiones. Sube [sector] years o reintenta más tarde.")
 )

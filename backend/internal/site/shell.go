@@ -43,6 +43,10 @@ var tabs = []tab{
 		Sub: "Rendimientos de 1 a 12 meses y de 1 a 5 años, Sharpe, beta, caída máxima y comparación contra SPY de las acciones de EE. UU. con capitalización mayor a 100 B y de los ETFs de mayor AUM.",
 	},
 	{
+		ID: "sector", Group: "Sectores", Label: "Rotación y tendencia", Title: "Sectores", File: "sector.html",
+		Sub: "Los 11 ETF sectoriales SPDR: señal de rotación mensual (los mejores por retorno a 12 meses) y seguimiento de tendencia a 5 y 20 días frente al SPY.",
+	},
+	{
 		ID: "desviacion", Group: "Desviación estándar", Label: "Canal de precios", Title: "Canal de desviación estándar", File: "desviacion.html",
 		Sub: "Regresión lineal del precio con bandas a ±1, ±2, ±3 y ±4 desviaciones estándar, en ventanas de 10 y 5 años, para el S&P 500, los ETF y el IPSA de Chile.",
 	},

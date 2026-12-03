@@ -14,6 +14,7 @@ const VISTAS = {
   visor: () => import('./views/VisorView.vue'),
   empresa: () => import('./views/EmpresaView.vue'),
   desviacion: () => import('./views/DesviacionView.vue'),
+  sector: () => import('./views/SectorView.vue'),
   grafo: () => import('./views/GrafoView.vue'),
 };
 

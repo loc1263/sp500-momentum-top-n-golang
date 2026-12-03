@@ -61,6 +61,7 @@ type Output struct {
 	EvaluatorLog  string `toml:"evaluator_log" json:"evaluator_log"`
 	VisorLog      string `toml:"visor_log" json:"visor_log"`
 	DesviacionLog string `toml:"desviacion_log" json:"desviacion_log"`
+	SectorLog     string `toml:"sector_log" json:"sector_log"`
 	ExportLog     string `toml:"export_log" json:"export_log"`
 	PruneLog      string `toml:"prune_log" json:"prune_log"`
 	ReportJSON    string `toml:"report_json" json:"report_json"`
@@ -129,6 +130,15 @@ type Desviacion struct {
 	MinCoverage float64 `toml:"min_coverage" json:"min_coverage"`
 }
 
+// Sector es la página Sectores (topwx sector): señal de rotación mensual y seguimiento de tendencia de los 11 ETF sectoriales SPDR.
+type Sector struct {
+	Output      string  `toml:"output" json:"output"`
+	Years       int     `toml:"years" json:"years"`
+	Lookback    int     `toml:"lookback" json:"lookback"`
+	Top         int     `toml:"top" json:"top"`
+	MinCoverage float64 `toml:"min_coverage" json:"min_coverage"`
+}
+
 type Universe struct {
 	MinCapBillions      float64   `toml:"min_cap_billions" json:"min_cap_billions"`
 	SweepMinCapBillions []float64 `toml:"sweep_min_cap_billions" json:"sweep_min_cap_billions"`
@@ -144,6 +154,7 @@ type Config struct {
 	Evaluator  Evaluator  `toml:"evaluator" json:"evaluator"`
 	Visor      Visor      `toml:"visor" json:"visor"`
 	Desviacion Desviacion `toml:"desviacion" json:"desviacion"`
+	Sector     Sector     `toml:"sector" json:"sector"`
 	Universe   Universe   `toml:"universe" json:"universe"`
 }
 
@@ -176,7 +187,7 @@ func Default() Config {
 		Output: Output{
 			LogDir:    "log",
 			ActualLog: "topwx_actual.log", EtfqLog: "topwx_etfq.log",
-			QuantLog: "topwx_quant.log", EvaluatorLog: "topwx_evaluator.log", VisorLog: "topwx_visor.log", DesviacionLog: "topwx_desviacion.log", ExportLog: "topwx_export.log", PruneLog: "topwx_prune.log",
+			QuantLog: "topwx_quant.log", EvaluatorLog: "topwx_evaluator.log", VisorLog: "topwx_visor.log", DesviacionLog: "topwx_desviacion.log", SectorLog: "topwx_sector.log", ExportLog: "topwx_export.log", PruneLog: "topwx_prune.log",
 			ReportJSON:  "output/report.json",
 			HistoryFile: "history/history.json",
 		},
@@ -200,6 +211,7 @@ func Default() Config {
 			EtfTop: 300, EtfAumMinMillions: 500, Rf: 3, MinCoverage: 0.5,
 		},
 		Desviacion: Desviacion{OutputDir: "output/desviacion", Years: 11, MinCoverage: 0.5},
+		Sector:     Sector{Output: "output/sector.json", Years: 5, Lookback: 12, Top: 4, MinCoverage: 0.5},
 		Universe:   Universe{MinCapBillions: 10, SweepMinCapBillions: []float64{0, 10, 200}},
 	}
 }

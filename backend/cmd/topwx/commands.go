@@ -18,6 +18,7 @@ import (
 	"topwx/internal/market"
 	"topwx/internal/quant"
 	"topwx/internal/report"
+	"topwx/internal/sector"
 	"topwx/internal/site"
 	"topwx/internal/visor"
 )
@@ -168,6 +169,27 @@ func runDesviacion(ctx context.Context, args []string) error {
 	return nil
 }
 
+func runSector(ctx context.Context, args []string) error {
+	f := newFlags("sector", "Sectores: señal de rotación mensual y seguimiento de tendencia de los 11 ETF sectoriales SPDR")
+	if stop, err := f.parse(args); stop {
+		return err
+	}
+	cfg, err := start(f.config, func(o config.Output) string { return o.SectorLog })
+	if err != nil {
+		return err
+	}
+	y, err := newYahoo(cfg)
+	if err != nil {
+		return err
+	}
+	payload, err := sector.Run(ctx, cfg, y)
+	if err != nil {
+		return err
+	}
+	console.Println("Sectores: " + payload.Summary())
+	return nil
+}
+
 func runExport(args []string) error {
 	f := newFlags("export", "Exporta los resultados de SQLite a JSON para el sitio")
 	if stop, err := f.parse(args); stop {
@@ -192,6 +214,7 @@ func runSite(ctx context.Context, args []string) error {
 	f.StringVar(&paths.Report, "report", "", "JSON del reporte: Top actual, ETFs y About (default: [output] report_json del config)")
 	f.StringVar(&paths.Evaluator, "evaluator", "", "JSON del evaluador (default: [evaluator] output del config)")
 	f.StringVar(&paths.Desviacion, "desviacion", "", "Carpeta del canal de desviación estándar (default: [desviacion] output_dir del config)")
+	f.StringVar(&paths.Sector, "sector", "", "JSON de Sectores (default: [sector] output del config)")
 	out := f.String("out", "../frontend", "App Vue (Vite) donde se escriben los datos (public/data y public)")
 	if stop, err := f.parse(args); stop {
 		return err
@@ -200,7 +223,7 @@ func runSite(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
-	for path, def := range map[*string]string{&paths.Visor: cfg.Visor.Output, &paths.Report: cfg.Output.ReportJSON, &paths.Evaluator: cfg.Evaluator.Output, &paths.Desviacion: cfg.Desviacion.OutputDir} {
+	for path, def := range map[*string]string{&paths.Visor: cfg.Visor.Output, &paths.Report: cfg.Output.ReportJSON, &paths.Evaluator: cfg.Evaluator.Output, &paths.Desviacion: cfg.Desviacion.OutputDir, &paths.Sector: cfg.Sector.Output} {
 		if *path == "" {
 			*path = def
 		}
