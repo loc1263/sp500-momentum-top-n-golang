@@ -9,7 +9,6 @@ backend/bin/
 /frontend/dist/
 /frontend/public/data/
 /frontend/public/empresas/
-/frontend/public/lab/
 /frontend/public/evaluador.xlsx
 
 # Editor / sistema

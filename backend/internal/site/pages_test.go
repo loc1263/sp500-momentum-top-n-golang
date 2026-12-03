@@ -20,7 +20,7 @@ func ptr[T any](v T) *T { return &v }
 
 const reportJSON = `{
  "generated_at":"2026-11-18T20:30:04","run_date":"2026-11-18",
- "settings":{"top_n":4,"months":4,"initial_capital":15000,"commission":0.0005},
+ "settings":{"top_n":4,"months":4},
  "actual":[
   {"min_cap_billions":null,"label":"índice completo","months":4,"as_of":"2026-11-18","previous_as_of":null,"changes":null,"anchor":"2026-10-01","next_rebalance":"2027-02-01",
    "picks":[{"rank":1,"ticker":"AAPL","return":0.25,"price":200.5,"market_cap":3e12}],
@@ -108,7 +108,7 @@ func pub(t *testing.T, out, name string) string  { return read(t, out, "public/"
 func TestBuildPaginas(t *testing.T) {
 	out := buildAll(t)
 	for _, f := range []string{"public/data/index.json", "public/data/visor.json", "public/data/etfq.json", "public/data/evaluador.json", "public/data/empresa.json", "public/data/about.json", "public/data/grafo.json", "public/data/desviacion.json",
-		"public/data/lab-backtest.json", "public/empresas/BRK-B.json", "public/evaluador.xlsx"} {
+		"public/empresas/BRK-B.json", "public/evaluador.xlsx"} {
 		if _, err := os.Stat(filepath.Join(out, filepath.FromSlash(f))); err != nil {
 			t.Errorf("falta %s: %v", f, err)
 		}
@@ -178,7 +178,7 @@ func TestBuildPaginas(t *testing.T) {
 		t.Error("empresas.js ya no se genera")
 	}
 
-	wantAll(t, "about", page(t, out, "about"), `"Capital":"15.000"`, `"Commission":"0,05%"`, `"Limits":[`, `"About":{"Label":"About","Href":"about.html","Active":true}`)
+	wantAll(t, "about", page(t, out, "about"), `"Limits":[`, `"About":{"Label":"About","Href":"about.html","Active":true}`)
 }
 
 func TestBuildSinJSON(t *testing.T) {
@@ -186,7 +186,7 @@ func TestBuildSinJSON(t *testing.T) {
 	if _, err := Build(Inputs{}, out); err != nil {
 		t.Fatal(err)
 	}
-	for _, f := range []string{"index", "visor", "etfq", "evaluador", "quant", "about", "lab-backtest", "lab-sweep", "lab-compare"} {
+	for _, f := range []string{"index", "visor", "etfq", "evaluador", "quant", "about"} {
 		wantAll(t, f, page(t, out, f), "Ejecute topwx", `"Page":"missing"`)
 	}
 }

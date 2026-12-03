@@ -1,4 +1,4 @@
-// Pruebas de la limpieza: poda de corridas y de datos vencidos.
+// Pruebas de la limpieza: poda de datos vencidos.
 //
 // Fecha: 2026-11-19
 
@@ -45,15 +45,14 @@ func TestPruneStaleDataDeletesOnlyWhatExpired(t *testing.T) {
 	}
 }
 
-func TestRunPrunesRunsAndStaleData(t *testing.T) {
-	dir := t.TempDir()
+func TestRunPrunesStaleData(t *testing.T) {
 	cfg := config.Default()
-	cfg.Data.DBPath = filepath.Join(dir, "t.db")
-	rep, err := Run(cfg, 1)
+	cfg.Data.DBPath = filepath.Join(t.TempDir(), "t.db")
+	rep, err := Run(cfg)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(rep.Rows) != 5 || rep.Rows[0].Name != "corridas del backtest" {
+	if len(rep.Rows) != 4 || rep.Rows[0].Name != "precios fuera de la ventana" {
 		t.Fatalf("informe: %+v", rep)
 	}
 }

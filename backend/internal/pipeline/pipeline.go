@@ -1,16 +1,15 @@
-// Package pipeline corre el proceso completo: tests (opcional) -> backtest de todos los períodos y universos -> Top actual de
+// Package pipeline corre el proceso completo: tests (opcional) -> Top actual de
 // cada universo -> ranking de ETFs -> modelo por score -> evaluador de empresas -> visor -> canal de desviación -> JSON del sitio -> sitio estático -> limpieza de lo viejo.
 //
 //	topwx pipeline                  # todo, con caché y descarga incremental de precios
 //	topwx pipeline --no-cache       # descarga todo de nuevo
 //	topwx pipeline --tests          # corre primero los tests
-//	topwx pipeline --skip-backtest  # solo Top actual + export
+//	topwx pipeline --skip-actual    # omite el Top actual
 //	topwx pipeline --skip-visor     # omite el visor de acciones grandes y ETFs
 //	topwx pipeline --skip-desviacion # omite el canal de desviación estándar
 //
 // Cada paso es un comando (`topwx <comando>`) que se ejecuta en su propio proceso; si uno falla, el pipeline se corta.
-// Períodos, plazos y universos salen de config.toml ([backtest] periods_years, [simulation] months,
-// [universe] sweep_min_cap_billions).
+// Plazo y universos del Top actual salen de config.toml ([actual] months, [universe] sweep_min_cap_billions).
 //
 // Fecha: 2026-11-19
 package pipeline
@@ -38,9 +37,7 @@ type Step struct {
 type Options struct {
 	Config         string
 	NoCache        bool
-	Years          float64
 	Tests          bool
-	SkipBacktest   bool
 	SkipActual     bool
 	SkipQuant      bool
 	SkipEvaluator  bool
@@ -79,13 +76,6 @@ func BuildSteps(cfg config.Config, o Options, self string) []Step {
 	var steps []Step
 	if o.Tests {
 		steps = append(steps, Step{Name: "Tests", Cmd: []string{"go", "test", "./..."}})
-	}
-	if !o.SkipBacktest {
-		var years []string
-		if o.Years != 0 {
-			years = []string{"--years", strconv.FormatFloat(o.Years, 'g', -1, 64)}
-		}
-		steps = append(steps, Step{Name: "Backtest: períodos x plazos x universos (sweep + offsets)", Cmd: cmd("backtest", []string{"--sweep"}, cache(), years)})
 	}
 	if !o.SkipActual {
 		for _, level := range cfg.Universe.SweepMinCapBillions {
@@ -133,9 +123,7 @@ func Main(args []string) int {
 	var o Options
 	fs.StringVar(&o.Config, "config", "config.toml", "Archivo de configuración")
 	fs.BoolVar(&o.NoCache, "no-cache", false, "Vuelve a descargar todo en lugar de actualizar")
-	fs.Float64Var(&o.Years, "years", 0, "Backtest de un único período de N años (default: todos los de periods_years)")
 	fs.BoolVar(&o.Tests, "tests", false, "Corre los tests antes del pipeline")
-	fs.BoolVar(&o.SkipBacktest, "skip-backtest", false, "Omite el backtest")
 	fs.BoolVar(&o.SkipActual, "skip-actual", false, "Omite el Top actual")
 	fs.BoolVar(&o.SkipQuant, "skip-quant", false, "Omite el modelo por score (scores y Markowitz)")
 	fs.BoolVar(&o.SkipEvaluator, "skip-evaluator", false, "Omite el evaluador de empresas")

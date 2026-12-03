@@ -1,4 +1,4 @@
-// Página «About»: qué muestra cada sección, los conceptos clave, las fuentes de datos y los límites del backtest.
+// Página «About»: qué muestra cada sección, los conceptos clave, las fuentes de datos y los límites.
 //
 // Fecha: 2026-11-19
 
@@ -8,8 +8,6 @@ type aboutItem struct{ Name, Text string }
 
 type aboutPage struct {
 	TopN, Months int
-	Capital      string
-	Commission   string
 	Sections     []aboutItem
 	Concepts     []aboutItem
 	Sources      []aboutItem
@@ -17,24 +15,17 @@ type aboutPage struct {
 }
 
 func newAboutPage(m Meta) aboutPage {
-	commission := 0.0
-	if m.Commission != nil {
-		commission = *m.Commission
-	}
 	return aboutPage{
-		TopN: m.TopN, Months: m.Months, Capital: esNum(m.InitialCapital, 0), Commission: share(commission, 2),
+		TopN: m.TopN, Months: m.Months,
 		Sections: []aboutItem{
 			{"Top actual", "Las acciones que hoy lideran el ranking de momentum (N-0), con suplentes, qué entra y sale, próximo rebalanceo y seguimiento de selecciones pasadas."},
-			{"ETFs por gestora", "Los ETFs de iShares, Vanguard, SPDR, Invesco y Schwab: momentum ajustado por riesgo y calidad (costo y tamaño) dentro de cada categoría. Es una foto de hoy, sin backtest."},
-			{"Modelo por score", "Scores de momentum, salud financiera y técnico para todo el S&P 500, su promedio y Markowitz sobre las mejores. Es una foto de hoy, sin backtest."},
+			{"ETFs por gestora", "Los ETFs de iShares, Vanguard, SPDR, Invesco y Schwab: momentum ajustado por riesgo y calidad (costo y tamaño) dentro de cada categoría. Es una foto de hoy."},
+			{"Modelo por score", "Scores de momentum, salud financiera y técnico para todo el S&P 500, su promedio y Markowitz sobre las mejores. Es una foto de hoy."},
 			{"Evaluador de empresas", "Análisis fundamental de cada acción del S&P 500: rentabilidad, crecimiento, caja, deuda, valoración, tendencia y comparación con competidores, con un veredicto por categoría. Es independiente de los scores y usa reglas generales que dependen del sector."},
 		},
 		Concepts: []aboutItem{
 			{"Momentum", "La idea de que las acciones que más subieron en los últimos meses tienden a seguir subiendo un tiempo. Se mide con el retorno del período."},
-			{"Backtest", "Simula qué habría pasado en el pasado aplicando las mismas reglas. Sirve para evaluar la estrategia, pero no asegura lo que pasará."},
-			{"Rebalanceo", "Cada N meses se revisa la cartera: salen las acciones que dejaron de liderar y entran las nuevas. Cada cambio paga comisión."},
-			{"Rendimiento anual (CAGR)", "Cuánto creció el dinero por año, en promedio compuesto. Un 40% anual multiplica el capital por 1,4 cada año."},
-			{"Resultado típico (mediana)", "El resultado del medio entre todas las fechas de arranque posibles: la mitad terminó mejor y la mitad peor."},
+			{"Rebalanceo", "Cada N meses se revisa la cartera: salen las acciones que dejaron de liderar y entran las nuevas. Cada cambio tiene un costo de comisión."},
 			{"Volatilidad", "Cuánto oscila el precio en un año (desviación estándar anual). Más alta = más riesgo, para bien y para mal."},
 			{"Caída máxima", "La mayor baja desde un máximo hasta el mínimo que le siguió. Muestra lo que habría dolido en el peor momento."},
 			{"Tasa libre de riesgo", "Lo que rinde una inversión sin riesgo (por ejemplo, bonos del Tesoro). Es el punto de comparación: 4% en el modelo por score."},
@@ -53,10 +44,8 @@ func newAboutPage(m Meta) aboutPage {
 			{"Composición del S&P 500", "CSV de hanshof/sp500_constituents y altas y bajas de Wikipedia: en cada fecha solo compiten las empresas que estaban en el índice (Point-in-Time)."},
 		},
 		Limits: []string{
-			"Sesgo de supervivencia: las empresas que ya no cotizan quedan fuera y los retornos probablemente están inflados.",
 			"La capitalización large-cap y mega-cap usa las acciones en circulación de hoy, lo que adelanta la entrada de empresas hoy grandes.",
-			"Pocas decisiones: en 5 años hay entre 5 y 20 rebalanceos por plazo.",
-			"Modelo por score: datos financieros de los últimos publicados, sin histórico ni backtest.",
+			"Modelo por score: datos financieros de los últimos publicados, sin histórico.",
 			"Sin impuestos ni deslizamiento (diferencia entre el precio de cierre y el obtenido).",
 		},
 	}

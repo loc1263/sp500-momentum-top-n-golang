@@ -67,25 +67,15 @@ func seed(t *testing.T, d *sql.DB, history [][2]string, current []string, change
 	}
 }
 
-func TestConstituentsOnDateAndAliases(t *testing.T) {
+func TestConstituentsAliases(t *testing.T) {
 	d := openTemp(t)
 	seed(t, d, [][2]string{{"2020-01-01", "A,BK,C"}, {"2021-01-01", "A,D"}}, []string{"Z"}, nil)
 	c, err := NewConstituents(d, map[string]string{"BK": "BNY"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, tc := range []struct {
-		day  string
-		want []string
-	}{
-		{"2020-06-01", []string{"A", "BNY", "C"}},
-		{"2021-01-01", []string{"A", "D"}},
-		{"2019-01-01", nil},
-		{"2030-01-01", []string{"Z"}},
-	} {
-		if got := c.OnDate(tc.day); !reflect.DeepEqual(got, tc.want) {
-			t.Errorf("OnDate(%s) = %v, quiero %v", tc.day, got, tc.want)
-		}
+	if want := [][]string{{"A", "BNY", "C"}, {"A", "D"}}; !reflect.DeepEqual(c.lists, want) {
+		t.Fatalf("lists = %v, quiero %v", c.lists, want)
 	}
 }
 
@@ -96,7 +86,7 @@ func TestConstituentsApplyChanges(t *testing.T) {
 	if !reflect.DeepEqual(c.dates, []string{"2020-01-01", "2020-06-01"}) {
 		t.Fatalf("dates = %v", c.dates)
 	}
-	if got := c.OnDate("2020-07-01"); !reflect.DeepEqual(got, []string{"B", "C"}) {
+	if got := c.lists[len(c.lists)-1]; !reflect.DeepEqual(got, []string{"B", "C"}) {
 		t.Fatalf("got %v", got)
 	}
 }
@@ -114,9 +104,6 @@ func TestConstituentsWithoutHistoryUseCurrent(t *testing.T) {
 	d := openTemp(t)
 	seed(t, d, nil, []string{"X", "Y"}, nil)
 	c, _ := NewConstituents(d, nil)
-	if got := c.OnDate("2024-01-01"); len(got) != 2 {
-		t.Fatalf("got %v", got)
-	}
 	if got := c.AllBetween("2020-01-01", "2024-01-01"); !reflect.DeepEqual(got, []string{"X", "Y"}) {
 		t.Fatalf("got %v", got)
 	}

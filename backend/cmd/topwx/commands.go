@@ -9,7 +9,6 @@ import (
 	"fmt"
 	"strings"
 	"topwx/internal/actual"
-	"topwx/internal/backtest"
 	"topwx/internal/cleanup"
 	"topwx/internal/config"
 	"topwx/internal/console"
@@ -23,44 +22,11 @@ import (
 	"topwx/internal/visor"
 )
 
-func runBacktest(ctx context.Context, args []string) error {
-	f := newFlags("backtest", "Backtest Top N S&P 500 (Point-in-Time) con caché SQLite")
-	noCache := f.Bool("no-cache", false, "Ignora la información guardada hoy y vuelve a descargar todo")
-	sweep := f.Bool("sweep", false, "Simula varios plazos (config [simulation] months) y compara el retorno final")
-	months := f.Int("months", 0, "Plazo del backtest normal en meses (default: [backtest] months del config)")
-	offsets := f.Bool("offsets", false, "Para cada plazo de --sweep prueba todos los calendarios de arranque posibles y reporta mediana y rango")
-	largeCap := f.Bool("large-cap", false, "Universo solo large-cap + mega-cap (config [universe] min_cap_billions)")
-	minCap := f.Float64("min-cap-billions", 0, "Como --large-cap pero con otro umbral de capitalización (miles de millones de US$); por ejemplo 200 = mega-cap")
-	years := f.Float64("years", 0, "Corre un único período de N años (default: todos los de [backtest] periods_years)")
-	if stop, err := f.parse(args); stop {
-		return err
-	}
-	cfg, err := start(f.config, func(o config.Output) string { return o.BacktestLog })
-	if err != nil {
-		return err
-	}
-	y, err := newYahoo(cfg)
-	if err != nil {
-		return err
-	}
-	job := backtest.Job{Sweep: *sweep, Offsets: *offsets, Months: *months, Years: *years, LargeCap: *largeCap, UseCache: !*noCache}
-	if f.passed("min-cap-billions") {
-		job.MinCapBillions = minCap
-	}
-	if err := backtest.RunJob(ctx, cfg, y, job); err != nil {
-		return err
-	}
-	if _, err := report.Export(cfg); err != nil {
-		return err
-	}
-	return backtest.PruneAfter(cfg)
-}
-
 func runActual(ctx context.Context, args []string) error {
-	f := newFlags("actual", "Top N actual del S&P 500 (mismo criterio que el backtest)")
+	f := newFlags("actual", "Top N actual del S&P 500")
 	noCache := f.Bool("no-cache", false, "Ignora lo descargado hoy y vuelve a descargar")
-	months := f.Int("months", 0, "Plazo en meses (default: [backtest] months del config)")
-	topN := f.Int("top-n", 0, "Cantidad de acciones (default: [backtest] top_n del config)")
+	months := f.Int("months", 0, "Plazo en meses (default: [actual] months del config)")
+	topN := f.Int("top-n", 0, "Cantidad de acciones (default: [actual] top_n del config)")
 	largeCap := f.Bool("large-cap", false, "Solo large-cap + mega-cap (config [universe] min_cap_billions)")
 	minCap := f.Float64("min-cap-billions", 0, "Como --large-cap con otro umbral de capitalización (miles de millones de US$)")
 	if stop, err := f.parse(args); stop {
@@ -75,10 +41,10 @@ func runActual(ctx context.Context, args []string) error {
 		return err
 	}
 	if *months == 0 {
-		*months = cfg.Backtest.Months
+		*months = cfg.Actual.Months
 	}
 	if *topN == 0 {
-		*topN = cfg.Backtest.TopN
+		*topN = cfg.Actual.TopN
 	}
 	var explicit *float64
 	if f.passed("min-cap-billions") {
@@ -252,8 +218,7 @@ func runSite(ctx context.Context, args []string) error {
 }
 
 func runPrune(args []string) error {
-	f := newFlags("prune", "Borra corridas del backtest y datos viejos de la base para no llenar el disco")
-	keep := f.Int("keep-days", 0, "Días a conservar de corridas del backtest (default: [data] runs_keep_days del config)")
+	f := newFlags("prune", "Borra datos viejos de la base para no llenar el disco")
 	if stop, err := f.parse(args); stop {
 		return err
 	}
@@ -261,7 +226,7 @@ func runPrune(args []string) error {
 	if err != nil {
 		return err
 	}
-	rep, err := cleanup.Run(cfg, *keep)
+	rep, err := cleanup.Run(cfg)
 	if err != nil {
 		return err
 	}

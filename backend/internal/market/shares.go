@@ -18,7 +18,6 @@ import (
 	"topwx/internal/db"
 	"topwx/internal/errs"
 	"topwx/internal/logx"
-	"topwx/internal/model"
 	"topwx/internal/repo"
 )
 
@@ -140,31 +139,5 @@ func saveNoShares(d *sql.DB, before map[string]bool, missing []string) {
 	sort.Strings(list)
 	if err := db.SetMeta(d, noSharesKey, db.Today()+"|"+strings.Join(list, ",")); err != nil {
 		logx.Debugf("No se pudo anotar los tickers sin acciones en circulación: %v", err)
-	}
-}
-
-func AddMarketCaps(histories [][]model.Rebalance, prices *model.Prices, shares map[string]float64) {
-	for _, history := range histories {
-		for i := range history {
-			h := &history[i]
-			day, err := dateutil.Parse(h.Date)
-			if err != nil {
-				continue
-			}
-			row := sort.Search(prices.Rows(), func(k int) bool { return prices.Dates[k].After(day) }) - 1
-			caps := map[string]float64{}
-			for _, p := range h.Picks {
-				j, ok := prices.Col(p.Ticker)
-				if !ok || row < 0 {
-					continue
-				}
-				if px := prices.LastValid(j, row); px == px {
-					if sh, ok := shares[p.Ticker]; ok {
-						caps[p.Ticker] = px * sh
-					}
-				}
-			}
-			h.Caps = caps
-		}
 	}
 }

@@ -174,7 +174,7 @@ func Run(ctx context.Context, cfg config.Config, y *yahoo.Client, opt Options) e
 	}
 
 	riskFree := strings.ToUpper(q.RiskFreeTicker)
-	scores, excluded := etf.ScoreEtfs(prices, horizons, cfg.Backtest.TradingDaysPerMonth, riskFree, q.MinVol)
+	scores, excluded := etf.ScoreEtfs(prices, horizons, cfg.Actual.TradingDaysPerMonth, riskFree, q.MinVol)
 	if len(scores.Rows) == 0 {
 		return errs.GesEmpty.Errorf("Ningún ETF tiene historia suficiente para el plazo más largo.")
 	}

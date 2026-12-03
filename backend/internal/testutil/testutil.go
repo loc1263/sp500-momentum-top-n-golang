@@ -46,9 +46,3 @@ func MakePrices(start, end string, n int) *model.Prices {
 	}
 	return p
 }
-
-func DefaultPrices() *model.Prices { return MakePrices("2023-01-02", "2024-12-31", 12) }
-
-type Members struct{ Tickers []string }
-
-func (m Members) OnDate(string) []string { return m.Tickers }

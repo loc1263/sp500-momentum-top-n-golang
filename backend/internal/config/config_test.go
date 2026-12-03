@@ -28,21 +28,18 @@ func TestLoadMissingFileGivesDefaults(t *testing.T) {
 	if err != nil || existed {
 		t.Fatalf("existed=%v err=%v", existed, err)
 	}
-	if cfg.Backtest.TopN != 4 || cfg.Tickers.Aliases["BK"] != "BNY" {
-		t.Fatalf("defaults mal: %+v", cfg.Backtest)
+	if cfg.Actual.TopN != 4 || cfg.Tickers.Aliases["BK"] != "BNY" {
+		t.Fatalf("defaults mal: %+v", cfg.Actual)
 	}
 }
 
 func TestLoadOverridesSectionByKey(t *testing.T) {
-	cfg, _, err := Load(write(t, "[backtest]\ntop_n = 7\nperiods_years = [2, 4]\n[tickers.aliases]\nAAA = \"BBB\"\n"))
+	cfg, _, err := Load(write(t, "[actual]\ntop_n = 7\n[tickers.aliases]\nAAA = \"BBB\"\n"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if cfg.Backtest.TopN != 7 || cfg.Backtest.Months != 4 {
-		t.Fatalf("top_n/months: %+v", cfg.Backtest)
-	}
-	if len(cfg.Backtest.PeriodsYears) != 2 || cfg.Backtest.PeriodsYears[1] != 4 {
-		t.Fatalf("periods: %v", cfg.Backtest.PeriodsYears)
+	if cfg.Actual.TopN != 7 || cfg.Actual.Months != 3 {
+		t.Fatalf("top_n/months: %+v", cfg.Actual)
 	}
 	if len(cfg.Tickers.Aliases) != 1 || cfg.Tickers.Aliases["AAA"] != "BBB" {
 		t.Fatalf("los alias del TOML deben reemplazar a los de fábrica: %v", cfg.Tickers.Aliases)
@@ -50,8 +47,8 @@ func TestLoadOverridesSectionByKey(t *testing.T) {
 }
 
 func TestLoadRejectsUnknownKeysAndSections(t *testing.T) {
-	_, _, err := Load(write(t, "[backtest]\ntopn = 3\n"))
-	if err == nil || !strings.Contains(err.Error(), "TOP-CFG-004") || !strings.Contains(err.Error(), "[backtest]") {
+	_, _, err := Load(write(t, "[actual]\ntopn = 3\n"))
+	if err == nil || !strings.Contains(err.Error(), "TOP-CFG-004") || !strings.Contains(err.Error(), "[actual]") {
 		t.Fatalf("err = %v", err)
 	}
 	_, _, err = Load(write(t, "[nueva]\nx = 1\n"))

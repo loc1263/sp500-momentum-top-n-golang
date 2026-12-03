@@ -1,5 +1,4 @@
-// Pruebas de la salida por consola: alineación de tablas, ajuste de ancho, banner, color de celdas y
-// resumen del backtest.
+// Pruebas de la salida por consola: alineación de tablas, ajuste de ancho, banner y color de celdas.
 //
 // Fecha: 2026-11-19
 
@@ -11,8 +10,6 @@ import (
 	"strings"
 	"testing"
 	"unicode/utf8"
-
-	"topwx/internal/model"
 )
 
 func capture(t *testing.T) *bytes.Buffer {
@@ -80,21 +77,6 @@ func TestPaintCellColorsGainsAndLossesOnly(t *testing.T) {
 	for _, plain := range []string{"+0.0%", "n/d", "AAPL", "12.5%"} {
 		if got := paintCell(plain, plain); got != plain {
 			t.Errorf("%q no debía pintarse: %q", plain, got)
-		}
-	}
-}
-
-func TestBacktestPrintsTheBaseCalendar(t *testing.T) {
-	buf := capture(t)
-	term := model.Term{Months: 4, Calendars: []model.Calendar{{Offset: 0, Result: model.Result{
-		History:      []model.Rebalance{{Date: "2024-01-01", Picks: []model.Pick{{Ticker: "AAA", Return: 0.5}}}},
-		FinalCapital: 1210, TotalReturnPct: 21, CAGRPct: 30}}}}
-	Backtest(Run{Years: 5, InitialCapital: 1000, TopN: 1}, term, 0)
-	out := buf.String()
-	for _, want := range []string{"RESULTADOS BACKTEST - Top 1 (Point-in-Time)", "Plazo:               4 meses", "Capital final:       US$ 1,210.00",
-		"CAGR mediana:        +30.0%   (rango +30.0% a +30.0%, 1 calendarios)", "Historial de selecciones"} {
-		if !strings.Contains(out, want) {
-			t.Errorf("falta %q en:\n%s", want, out)
 		}
 	}
 }

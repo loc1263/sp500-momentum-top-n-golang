@@ -1,5 +1,4 @@
-// Pruebas de la matriz de precios: retornos, retorno de mantener igual ponderado, huecos, últimos
-// precios y días de salto.
+// Pruebas de la matriz de precios: retornos, huecos y últimos precios.
 //
 // Fecha: 2026-11-19
 
@@ -99,7 +98,7 @@ func TestReturnsMatchTheDirectDefinition(t *testing.T) {
 		when := p.Dates[rng.Intn(p.Rows())]
 		for _, lookback := range []int{21, 63, 126} {
 			want, ok := referenceRank(p, tickers, when, lookback)
-			got, gotOK := m.Returns(tickers, when, lookback, 0)
+			got, gotOK := m.Returns(tickers, when, lookback)
 			if ok != gotOK {
 				t.Fatalf("ok: %v vs %v", gotOK, ok)
 			}
@@ -119,46 +118,6 @@ func TestReturnsMatchTheDirectDefinition(t *testing.T) {
 	}
 	if checked < 100 {
 		t.Fatalf("se compararon solo %d casos", checked)
-	}
-}
-
-func TestHoldReturnIsEqualWeightMean(t *testing.T) {
-	dates := testutil.BDaysN("2024-01-01", 3)
-	p := model.NewPrices(dates, []string{"A", "B"})
-	copy(p.Px, []float64{100, 100, 110, 100, 120, 100})
-	m := NewMatrix(p)
-	ret, kept, last, ok := m.HoldReturn([]string{"A", "B"}, dates[0], dates[2])
-	if !ok || math.Abs(ret-0.10) > 1e-12 || len(kept) != 2 || !last.Equal(dates[2]) {
-		t.Fatalf("ret=%v kept=%v last=%v ok=%v", ret, kept, last, ok)
-	}
-	if _, _, _, ok := m.HoldReturn([]string{"A"}, dates[0], dates[0]); ok {
-		t.Fatal("una sola rueda no tiene retorno")
-	}
-	sat := dateutil.MustParse("2024-01-06")
-	if _, _, _, ok := m.HoldReturn([]string{"A"}, sat, sat.AddDate(0, 0, 2)); ok {
-		t.Fatal("sin ruedas en el rango")
-	}
-}
-
-func TestHoldReturnLeavesOutTickersWithGaps(t *testing.T) {
-	p := messy(300, 20, 3)
-	m := NewMatrix(p)
-	start, end := p.Dates[50], p.Dates[250]
-	all := p.Tickers
-	_, kept, _, ok := m.HoldReturn(all, start, end)
-	if !ok {
-		t.Fatal("no hay retorno")
-	}
-	for _, tk := range kept {
-		j, _ := p.Col(tk)
-		for i := 50; i <= 250; i++ {
-			if math.IsNaN(p.At(i, j)) {
-				t.Fatalf("%s tiene un hueco en la fila %d y no debió entrar", tk, i)
-			}
-		}
-	}
-	if len(kept) == len(all) {
-		t.Fatal("el ejemplo debería tener tickers con huecos")
 	}
 }
 
@@ -183,38 +142,12 @@ func TestLastPricesUseTheLastKnownValue(t *testing.T) {
 	}
 }
 
-func TestSkipDaysMovesTheWindowBack(t *testing.T) {
-	p := testutil.MakePrices("2024-01-01", "2024-10-01", 3)
-	m := NewMatrix(p)
-	when := p.Dates[p.Rows()-1]
-	got, ok := m.Returns(p.Tickers, when, 63, 21)
-	if !ok {
-		t.Fatal("hay ruedas de sobra")
-	}
-	end := p.Rows() - 21
-	for _, r := range got {
-		j, _ := p.Col(r.Ticker)
-		want := p.At(end-1, j)/p.At(end-64, j) - 1
-		if r.Return != want {
-			t.Fatalf("%s: %v vs %v", r.Ticker, r.Return, want)
-		}
-	}
-	short := testutil.MakePrices("2024-01-01", "2024-03-29", 2)
-	ms := NewMatrix(short)
-	if _, ok := ms.Returns(short.Tickers, short.Dates[short.Rows()-1], 63, 0); !ok {
-		t.Fatal("64 ruedas alcanzan sin skip")
-	}
-	if _, ok := ms.Returns(short.Tickers, short.Dates[short.Rows()-1], 63, 21); ok {
-		t.Fatal("con skip hacen falta 85 ruedas")
-	}
-}
-
 func TestEmptyMatrixDoesNotBreak(t *testing.T) {
 	m := NewMatrix(model.NewPrices(nil, nil))
 	if m.RowsUntil(dateutil.MustParse("2024-01-01")) != 0 {
 		t.Fatal("RowsUntil")
 	}
-	if _, ok := m.Returns(nil, dateutil.MustParse("2024-01-01"), 10, 0); ok {
+	if _, ok := m.Returns(nil, dateutil.MustParse("2024-01-01"), 10); ok {
 		t.Fatal("Returns sin datos")
 	}
 }

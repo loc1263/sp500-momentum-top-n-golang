@@ -1,8 +1,7 @@
 # Configuración de topwx (topwx <comando>)
 
 [data]
-# Años de histórico a descargar (constituyentes + precios). Debe superar el mayor período de
-# periods_years más el mayor plazo en meses (10 años de backtest + 12 meses de ranking = 11 años).
+# Años de histórico a descargar (constituyentes + precios)
 history_years = 12
 # Base SQLite donde se guarda todo (datos descargados y resultados)
 db_path = "data/topwx.db"
@@ -26,26 +25,11 @@ stale_days = 30
 # Diferencia relativa en el solape a partir de la cual un ticker se vuelve a bajar completo
 price_drift_tolerance = 0.0001
 
-[backtest]
-# Período a evaluar. Si start_date/end_date están vacíos se usa:
-#   end_date   = hoy
-#   start_date = end_date - backtest_years
-# Formato de fechas: "YYYY-MM-DD"
-start_date = ""
-end_date = ""
-backtest_years = 12
-# Períodos que se simulan (en años hacia atrás desde end_date); el sitio deja elegir entre ellos.
-# Con start_date explícito se simula un único período. Se puede limitar por corrida con --years N.
-periods_years = [2, 4, 6, 8, 10]
-# Plazo del backtest normal, en meses: el ranking mira N meses hacia atrás y se rebalancea cada N meses.
-# Se puede cambiar por corrida con --months N. Se prueban los N calendarios de arranque posibles
-# y se informa el calendario base (primer mes), la mediana y el rango.
-months = 4
-initial_capital = 15000
-# Cantidad de tickers a comprar en cada rebalanceo (ponderación igual)
+[actual]
+# Top actual: el ranking mira N meses hacia atrás y se rebalancea cada N meses. Se puede cambiar por corrida con --months N
+months = 3
+# Cantidad de tickers del Top (ponderación igual)
 top_n = 4
-# Comisión por lado (0.0005 = 0,05%): se cobra al comprar y al vender lo que cambia en cada rebalanceo
-commission = 0.0005
 # Suplentes del Top actual: cuántos puestos posteriores al top_n se muestran como reemplazo posible (0 = ninguno)
 alternates = 4
 # Ruedas bursátiles por mes (para convertir meses en ventana de ranking)
@@ -65,25 +49,19 @@ SATS = "ECHO"
 # Con --large-cap solo se consideran empresas con capitalización >= este valor (miles de millones de US$).
 # Large-cap + mega-cap: >= 10. Capitalización aproximada = precio de la fecha × acciones en circulación actuales.
 min_cap_billions = 10
-# Universos que corre --sweep por defecto (sin --large-cap / --min-cap-billions):
+# Universos del Top actual que corre el pipeline:
 # 0 = índice completo, 10 = large-cap + mega-cap, 200 = mega-cap.
 sweep_min_cap_billions = [0, 10, 200]
 
 [output]
 # Logs (nivel DEBUG, se sobrescriben en cada corrida)
 log_dir = "log"
-backtest_log = "topwx_backtest.log"
 actual_log = "topwx_actual.log"
 export_log = "topwx_export.log"
-# JSON con los resultados del día (Top actual, ETFs, modelo por score y backtest); lo lee topwx site
+# JSON con los resultados del día (Top actual, ETFs y modelo por score); lo lee topwx site
 report_json = "output/report.json"
 # Historial del Top actual y de ETFs (se versiona en git). La base SQLite es solo caché: si no tiene historial, se restaura de aquí
 history_file = "history/history.json"
-
-[simulation]
-# Plazos (en meses) a comparar con --sweep. Cada plazo N usa un ranking de N meses
-# hacia atrás y rebalancea cada N meses (ignora "months" de [backtest]).
-months = [2, 4, 6, 8, 10, 12]
 
 [etfq]
 # ETFs por gestora (topwx etfq): momentum y calidad (TER y AUM). Todo viene de Yahoo Finance.
@@ -123,7 +101,7 @@ label = "Schwab"
 
 [quant]
 # Modelo por score (topwx quant): score de momentum, de salud financiera y técnico de las acciones del S&P 500, su promedio
-# como score final y Markowitz sobre las mejores. No hace backtest.
+# como score final y Markowitz sobre las mejores.
 # Peso de cada score en el final: momentum, salud financiera y técnico (1, 1, 1 = promedio simple)
 weights = [1, 1, 1]
 # Peso de cada grupo en el score de salud: rentabilidad, solvencia, liquidez y generación de caja (la caja pesa el doble:

@@ -1,8 +1,8 @@
-// Package cleanup borra lo viejo para que el disco no se llene: corridas del backtest y datos de caché vencidos.
+// Package cleanup borra lo viejo para que el disco no se llene: datos de caché vencidos.
 //
 // Qué NO se borra, a propósito: actual_picks/actual_alternates y etf_scores (de ahí salen el calendario de rebalanceo, los
 // cambios contra la corrida anterior y el seguimiento de cada selección; pesan muy poco) y los precios dentro de la ventana
-// de [data] history_years (el backtest los necesita).
+// de [data] history_years.
 //
 // Fecha: 2026-11-19
 package cleanup
@@ -51,18 +51,13 @@ func PruneStaleData(d *sql.DB, cfg config.Config, today time.Time) ([]Rows, erro
 	return out, nil
 }
 
-func Run(cfg config.Config, keepDays int) (Report, error) {
+func Run(cfg config.Config) (Report, error) {
 	var rep Report
 	d, err := db.Open(cfg.Data.DBPath)
 	if err != nil {
 		return rep, err
 	}
 	defer d.Close()
-	runs, err := repo.PruneRuns(d, firstNonZero(keepDays, cfg.Data.RunsKeepDays))
-	if err != nil {
-		return rep, err
-	}
-	rep.Rows = append(rep.Rows, Rows{"corridas del backtest", int64(runs)})
 	stale, err := PruneStaleData(d, cfg, time.Now())
 	rep.Rows = append(rep.Rows, stale...)
 	if err != nil {
@@ -82,11 +77,4 @@ func Run(cfg config.Config, keepDays int) (Report, error) {
 	}
 	logx.Infof("Limpieza: %s", strings.Join(parts, ", "))
 	return rep, nil
-}
-
-func firstNonZero(a, b int) int {
-	if a != 0 {
-		return a
-	}
-	return b
 }

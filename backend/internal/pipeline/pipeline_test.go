@@ -24,20 +24,16 @@ func names(steps []Step) []string {
 
 func TestPipelineSteps(t *testing.T) {
 	cfg := config.Default()
-	steps := BuildSteps(cfg, Options{Config: "config.toml", NoCache: true, Years: 7, Tests: true}, "topwx")
+	steps := BuildSteps(cfg, Options{Config: "config.toml", NoCache: true, Tests: true}, "topwx")
 	n := names(steps)
 	if n[0] != "Tests" || !reflect.DeepEqual(n[len(n)-3:], []string{"Exportar JSON para el sitio", "Generar los datos del sitio (JSON para la app Vue)", "Limpieza de datos y reportes viejos"}) {
 		t.Fatalf("pasos: %v", n)
 	}
-	if len(steps) != 1+1+3+1+1+1+1+1+1+1+1 {
+	if len(steps) != 1+3+1+1+1+1+1+1+1+1 {
 		t.Fatalf("%d pasos: %v", len(steps), n)
 	}
 	if !slices.ContainsFunc(n, func(s string) bool { return strings.HasPrefix(s, "ETFs por gestora") }) || !slices.ContainsFunc(n, func(s string) bool { return strings.HasPrefix(s, "Modelo por score") }) || !slices.ContainsFunc(n, func(s string) bool { return strings.HasPrefix(s, "Evaluador") }) {
 		t.Fatalf("pasos: %v", n)
-	}
-	bt := steps[1].Cmd
-	if !slices.Contains(bt, "--sweep") || !slices.Contains(bt, "--no-cache") || bt[slices.Index(bt, "--years")+1] != "7" {
-		t.Fatalf("backtest: %v", bt)
 	}
 	var withCap []bool
 	for _, s := range steps {
@@ -49,7 +45,7 @@ func TestPipelineSteps(t *testing.T) {
 		t.Fatalf("universos del Top actual: %v", withCap)
 	}
 
-	only := BuildSteps(cfg, Options{Config: "config.toml", SkipBacktest: true, SkipActual: true, SkipEtfq: true, SkipQuant: true, SkipEvaluator: true, SkipVisor: true, SkipDesviacion: true, SkipSite: true, SkipPrune: true}, "topwx")
+	only := BuildSteps(cfg, Options{Config: "config.toml", SkipActual: true, SkipEtfq: true, SkipQuant: true, SkipEvaluator: true, SkipVisor: true, SkipDesviacion: true, SkipSite: true, SkipPrune: true}, "topwx")
 	if !reflect.DeepEqual(names(only), []string{"Exportar JSON para el sitio"}) {
 		t.Fatalf("solo export: %v", names(only))
 	}
@@ -67,12 +63,8 @@ func TestPipelinePassesNoCacheOnlyToTheFirstDownloadingStep(t *testing.T) {
 		return out
 	}
 	o := Options{Config: "config.toml", NoCache: true, SkipQuant: true, SkipEvaluator: true, SkipPrune: true}
-	if got := flagged(o); len(got) != 1 || !strings.HasPrefix(got[0], "Backtest") {
-		t.Fatalf("con backtest: %v", got)
-	}
-	o.SkipBacktest = true
 	if got := flagged(o); !reflect.DeepEqual(got, []string{"Top actual - índice completo"}) {
-		t.Fatalf("sin backtest: %v", got)
+		t.Fatalf("con --no-cache: %v", got)
 	}
 	o.NoCache = false
 	if got := flagged(o); len(got) != 0 {

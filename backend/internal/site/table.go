@@ -104,8 +104,6 @@ func numClass(p *float64) string {
 	return "r"
 }
 
-func numClassF(v float64) string { return numClass(&v) }
-
 // tickerURL es el enlace de un ticker en stockanalysis.com (acciones o ETFs).
 func tickerURL(sectionID, ticker string) string {
 	kind := "stocks"

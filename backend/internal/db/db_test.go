@@ -36,7 +36,7 @@ func TestOpenCreatesParentAndSchema(t *testing.T) {
 		rows.Scan(&n)
 		names[n] = true
 	}
-	for _, want := range []string{"meta", "prices", "constituents_history", "runs", "equity", "actual_picks", "quant_runs", "ohlcv"} {
+	for _, want := range []string{"meta", "prices", "constituents_history", "actual_picks", "quant_runs", "ohlcv"} {
 		if !names[want] {
 			t.Errorf("falta la tabla %s", want)
 		}

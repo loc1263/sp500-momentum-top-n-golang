@@ -2,21 +2,14 @@
 <!-- Autor: Luis Oyanader C + Claude -->
 <!-- Fecha: 2026-12-01 -->
 <script setup>
-import { computed } from 'vue';
-import { RouterLink, useRoute } from 'vue-router';
+import { RouterLink } from 'vue-router';
 import { shell } from '../composables/usePage.js';
 import { useTheme } from '../composables/useTheme.js';
 import { destino } from '../lib/destino.js';
 
-const route = useRoute();
 const { etiqueta, alternar } = useTheme();
 
-// Las vistas del Lab se eligen con el hash (universo y período): las pestañas de las otras vistas lo conservan.
-const esLab = computed(() => shell.value?.Page?.startsWith('lab_'));
-const aRuta = (href, conservarHash = false) => {
-  const d = destino(href) ?? { path: '/', hash: '' };
-  return conservarHash && esLab.value && d.path.startsWith('/lab-') ? { path: d.path, hash: route.hash } : d;
-};
+const aRuta = (href) => destino(href) ?? { path: '/', hash: '' };
 </script>
 
 <template>
@@ -41,7 +34,7 @@ const aRuta = (href, conservarHash = false) => {
       <div v-for="(g, i) in shell.Groups" :key="i" class="group">
         <span v-if="g.Label" :class="['cap', { on: g.On }]">{{ g.Label }}</span>
         <div class="row">
-          <RouterLink v-for="l in g.Links" :key="l.Href" v-slot="{ href, navigate }" custom :to="aRuta(l.Href, true)">
+          <RouterLink v-for="l in g.Links" :key="l.Href" v-slot="{ href, navigate }" custom :to="aRuta(l.Href)">
             <a :class="['tab', { active: l.Active }]" :href="href" :aria-current="l.Active ? 'page' : undefined" @click="navigate">{{ l.Label }}</a>
           </RouterLink>
         </div>

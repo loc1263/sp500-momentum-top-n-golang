@@ -1,5 +1,5 @@
 // Cáscara común del sitio: pestañas agrupadas, botones Home / About / tema, título, subtítulo y pie de página.
-// Los datos de cada página se arman en Go y Vue los pinta; el Lab tiene su propia cáscara (newLabShell).
+// Los datos de cada página se arman en Go y Vue los pinta.
 //
 // Fecha: 2026-11-19
 
@@ -57,11 +57,9 @@ var aboutTab = tab{ID: "about", Label: "About", Title: "About", File: "about.htm
 
 // Meta son los datos de la corrida que muestran el subtítulo y el pie (salen de report.json; todos son opcionales).
 type Meta struct {
-	Generated      string
-	RunDate        string
-	TopN, Months   int
-	InitialCapital float64
-	Commission     *float64
+	Generated    string
+	RunDate      string
+	TopN, Months int
 }
 
 func metaOf(r *report.Report) Meta {
@@ -70,7 +68,6 @@ func metaOf(r *report.Report) Meta {
 	}
 	m := Meta{
 		Generated: strings.Replace(r.GeneratedAt, "T", " ", 1), TopN: r.Settings.TopN, Months: r.Settings.Months,
-		InitialCapital: r.Settings.InitialCapital, Commission: &r.Settings.Commission,
 	}
 	if r.RunDate != nil {
 		m.RunDate = *r.RunDate
@@ -141,29 +138,4 @@ func newShell(current string, m Meta, generatedFallback string, body any) shell 
 
 func footer(generated string) string {
 	return "Generado el " + generated + ". Herramienta de análisis, no una recomendación de inversión."
-}
-
-// newLabShell arma la cáscara de una página del Lab: pestañas propias (por vista), un solo botón «Volver a la app» y sin About.
-// Las pestañas apuntan a las otras vistas (lab-<vista>.html); lab.js les agrega el hash para conservar el universo y el período.
-func newLabShell(view string, m Meta, generatedFallback string, body any) shell {
-	group := navGroup{On: true}
-	title := ""
-	for _, v := range labViews {
-		if v.ID == view {
-			title = "Lab: " + v.Title
-		}
-		group.Links = append(group.Links, navLink{Label: v.Label, Href: labPage(v.ID), Active: v.ID == view})
-	}
-	sub := "Laboratorio de backtest. Momentum: cada N meses se compran, con ponderación igual, las acciones que más subieron en los últimos N meses."
-	if m.RunDate != "" {
-		sub += " Corrida del " + m.RunDate + "."
-	}
-	generated := m.Generated
-	if generated == "" {
-		generated = generatedFallback
-	}
-	return shell{
-		SiteName: siteName, DocTitle: siteName + " · " + title, Title: title, Sub: sub, Footer: footer(generated),
-		Groups: []navGroup{group}, Home: navLink{Label: "Volver a la app", Href: tabs[0].href()}, Body: body,
-	}
 }

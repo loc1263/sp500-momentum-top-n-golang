@@ -83,6 +83,11 @@ CREATE TABLE IF NOT EXISTS ipsa_runs (run_at TEXT PRIMARY KEY, as_of TEXT, paylo
 	{5, `
 DROP TABLE IF EXISTS ipsa_runs;
 `},
+	{6, `
+DROP TABLE IF EXISTS selections;
+DROP TABLE IF EXISTS equity;
+DROP TABLE IF EXISTS runs;
+`},
 }
 
 func LatestVersion() int { return Migrations[len(Migrations)-1].Version }

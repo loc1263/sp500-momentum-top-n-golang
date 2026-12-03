@@ -21,10 +21,6 @@ type Data struct {
 	HistoryStart string
 }
 
-func (dl *Downloader) Refresh(ctx context.Context, d *sql.DB, cfg config.Config, useCache bool, today time.Time) (*Data, error) {
-	return dl.refresh(ctx, d, cfg, useCache, today, 0)
-}
-
 func (dl *Downloader) RefreshRecent(ctx context.Context, d *sql.DB, cfg config.Config, useCache bool, today time.Time,
 	days, minRows int) (*Data, error) {
 	data, err := dl.refresh(ctx, d, cfg, useCache, today, days)

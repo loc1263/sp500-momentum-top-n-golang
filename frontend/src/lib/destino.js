@@ -10,6 +10,6 @@ export function destino(href) {
   const [ruta, ...resto] = href.replace(/^\.\//, '').split('#');
   if (ruta.includes('/') || ruta.includes('?')) return null;
   const nombre = ruta.replace(/\.html$/, '');
-  if (![...PAGES, 'lab'].includes(nombre)) return null;
+  if (!PAGES.includes(nombre)) return null;
   return { path: `/${nombre}.html`, hash: resto.length ? `#${resto.join('#')}` : '' };
 }

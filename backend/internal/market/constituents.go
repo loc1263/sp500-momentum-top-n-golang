@@ -1,4 +1,4 @@
-// Package market baja y guarda los datos de mercado que necesitan el backtest, el Top actual y el modelo por score:
+// Package market baja y guarda los datos de mercado que necesitan el Top actual y el modelo por score:
 // composición Point-in-Time del S&P 500, precios ajustados, acciones en circulación y universos por capitalización.
 //
 // Fecha: 2026-11-19
@@ -323,11 +323,6 @@ func NewConstituents(d *sql.DB, aliases map[string]string) (*Constituents, error
 	return c, nil
 }
 
-// NewConstituentsFrom arma una composición en memoria, sin CSV ni base (para pruebas de otros paquetes).
-func NewConstituentsFrom(dates []string, lists [][]string, current []string) *Constituents {
-	return &Constituents{dates: dates, lists: lists, Current: current}
-}
-
 func (c *Constituents) applyChanges(d *sql.DB) error {
 	if len(c.dates) == 0 {
 		return nil
@@ -404,25 +399,6 @@ func sortedMembers(m map[string]bool) []string {
 	}
 	sort.Strings(out)
 	return out
-}
-
-func (c *Constituents) OnDate(target string) []string {
-	if len(c.dates) == 0 {
-		logx.Debugf("%s: sin histórico, uso lista actual", target)
-		return c.Current
-	}
-	last := c.dates[len(c.dates)-1]
-	if target > last && len(c.Current) > 0 {
-		logx.Debugf("%s: posterior al último histórico (%s), uso lista actual", target, last)
-		return c.Current
-	}
-	i := sort.SearchStrings(c.dates, target+"\x00") - 1
-	if i < 0 {
-		logx.Warnf(errs.DatNoHistory.Msg("Sin datos históricos <= %s"), target)
-		return nil
-	}
-	logx.Debugf("%s -> fila histórica %s (%d tickers)", target, c.dates[i], len(c.lists[i]))
-	return c.lists[i]
 }
 
 func (c *Constituents) AllBetween(start, end string) []string {

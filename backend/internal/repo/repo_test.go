@@ -5,13 +5,25 @@
 package repo
 
 import (
+	"database/sql"
 	"math"
+	"path/filepath"
 	"reflect"
 	"testing"
 
 	"topwx/internal/db"
 	"topwx/internal/model"
 )
+
+func openTemp(t *testing.T) *sql.DB {
+	t.Helper()
+	d, err := db.Open(filepath.Join(t.TempDir(), "t.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { d.Close() })
+	return d
+}
 
 func must(t *testing.T, err error) {
 	t.Helper()

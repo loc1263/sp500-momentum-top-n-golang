@@ -83,7 +83,7 @@ func LoadInputs(p Paths) (Inputs, error) {
 
 type builder struct {
 	data     string // public/data de la app Vue: un JSON por página, que cada vista baja al abrirse
-	public   string // public/ de la app Vue: archivos que carga el navegador (empresas/, lab/, evaluador.xlsx)
+	public   string // public/ de la app Vue: archivos que carga el navegador (empresas/, evaluador.xlsx)
 	meta     Meta
 	fallback string
 }
@@ -114,7 +114,6 @@ func Build(in Inputs, siteDir string) (string, error) {
 		func() error { return b.quant(in.Quant) },
 		func() error { return b.desviacion(in.DesviacionDir) },
 		func() error { return b.write("grafo.html", "grafo", "grafo", nil) },
-		func() error { return b.lab(in.Report) },
 		func() error { return b.about(in.Report) },
 	}
 	for _, step := range steps {
@@ -207,7 +206,7 @@ type pageFile struct {
 	shell
 }
 
-// writeShell escribe los datos de file con una cáscara ya armada (la del Lab tiene pestañas propias).
+// writeShell escribe los datos de file con una cáscara ya armada.
 func (b *builder) writeShell(file, name string, sh shell) error {
 	return writeJSON(filepath.Join(b.data, strings.TrimSuffix(file, ".html")+".json"), pageFile{Page: name, shell: sh})
 }
@@ -224,7 +223,7 @@ func writeJSON(path string, v any) error {
 }
 
 // writePublic escribe public/<rel> como JSON (sin escapar <, > ni &). Son los archivos que el navegador pide por fetch cuando hacen
-// falta, uno por empresa y uno por vista, universo y período del Lab, en lugar de bajar todo junto.
+// falta, uno por empresa, en lugar de bajar todo junto.
 func (b *builder) writePublic(rel string, v any) error {
 	path := filepath.Join(b.public, filepath.FromSlash(rel))
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
@@ -253,89 +252,6 @@ func (b *builder) quant(q *quantData) error {
 		return err
 	}
 	return b.write("quant.html", "quant", "quant", pg)
-}
-
-// labData es lo que lee lab.js: la página ya armada de cada vista por universo y período (clave labKey) y la clave por defecto.
-type labData struct {
-	Default string                    `json:"default"`
-	Pages   map[string]map[string]any `json:"pages"`
-}
-
-// lab genera las tres páginas del Lab (backtest, plazos y N-0 vs N-1) y public/lab/<vista>/<universo>-<años>.json con los datos de cada universo y período.
-// El Lab no figura en las pestañas: se llega por la dirección. Sin backtest, las tres páginas dicen qué comando correr.
-func (b *builder) lab(r *report.Report) error {
-	if err := b.resetPublic("lab", "lab-datos.js"); err != nil {
-		return err
-	}
-	missing := func() error {
-		for _, v := range labViews {
-			sh := newLabShell(v.ID, b.meta, b.fallback, "Sin datos del Lab. Ejecute topwx backtest (en backend/) y vuelva a generar el sitio.")
-			if err := b.writeShell(labPage(v.ID), "missing", sh); err != nil {
-				return err
-			}
-		}
-		return nil
-	}
-	if r == nil || len(r.Backtest) == 0 {
-		return missing()
-	}
-	pages := map[string]func(*report.Report, labCtx) any{
-		"backtest": func(r *report.Report, c labCtx) any { return newBacktestPage(r, c) },
-		"sweep":    func(r *report.Report, c labCtx) any { return newSweepPage(r, c) },
-		"compare":  func(r *report.Report, c labCtx) any { return newComparePage(r, c) },
-	}
-	data := labData{Pages: map[string]map[string]any{}}
-	for _, v := range labViews {
-		data.Pages[v.ID] = map[string]any{}
-	}
-	for _, u := range r.Backtest {
-		if len(u.Periods) == 0 {
-			continue
-		}
-		key := capKeyOf(u.MinCapBillions)
-		for _, p := range u.Periods {
-			if len(p.Terms) == 0 {
-				continue
-			}
-			ctx := labCtx{Key: key, Universe: u, Period: p, Settings: r.Settings}
-			for _, bu := range r.BacktestSkip {
-				if capKeyOf(bu.MinCapBillions) != key {
-					continue
-				}
-				for i := range bu.Periods {
-					if bu.Periods[i].Years == p.Years {
-						ctx.Skip = &bu.Periods[i]
-					}
-				}
-			}
-			for _, v := range labViews {
-				data.Pages[v.ID][labKey(key, p.Years)] = pages[v.ID](r, ctx)
-			}
-		}
-	}
-	best := r.Backtest[0]
-	for _, u := range r.Backtest {
-		if capOf(u.MinCapBillions) > capOf(best.MinCapBillions) {
-			best = u
-		}
-	}
-	if len(best.Periods) == 0 {
-		return missing()
-	}
-	data.Default = labKey(capKeyOf(best.MinCapBillions), defaultYears(best, r.Settings.BacktestYears, r.Settings))
-	for _, v := range labViews {
-		if err := b.writeShell(labPage(v.ID), "lab_"+v.ID, newLabShell(v.ID, b.meta, b.fallback, nil)); err != nil {
-			return err
-		}
-	}
-	for view, byKey := range data.Pages {
-		for key, page := range byKey {
-			if err := b.writePublic("lab/"+view+"/"+key+".json", page); err != nil {
-				return err
-			}
-		}
-	}
-	return b.writePublic("lab/default.json", map[string]string{"default": data.Default})
 }
 
 // companies escribe empresa, la única página de detalle, y public/empresas/<TICKER>.json con la ficha ya formateada de cada empresa.

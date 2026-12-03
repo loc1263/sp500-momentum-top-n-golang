@@ -10,7 +10,6 @@ import (
 	"fmt"
 	"math"
 	"strings"
-	"time"
 
 	"topwx/internal/errs"
 )
@@ -46,15 +45,6 @@ func (p *problems) filled(section, key, v string) {
 	}
 }
 
-func (p *problems) date(section, key, v string) {
-	if v == "" {
-		return
-	}
-	if _, err := time.Parse("2006-01-02", v); err != nil {
-		p.add(section, key, "debe tener el formato AAAA-MM-DD", v)
-	}
-}
-
 // Validate revisa los valores de toda la configuración y devuelve un único error con todo lo que está mal.
 func (c Config) Validate() error {
 	var p problems
@@ -68,33 +58,14 @@ func (c Config) Validate() error {
 	p.atLeast0("data", "price_overlap_days", float64(d.PriceOverlapDays))
 	p.atLeast0("data", "stale_days", float64(d.StaleDays))
 	p.atLeast0("data", "price_drift_tolerance", d.PriceDriftTolerance)
-	p.atLeast0("data", "runs_keep_days", float64(d.RunsKeepDays))
 	p.atLeast0("data", "shares_ttl_days", float64(d.SharesTTLDays))
 	p.atLeast0("data", "no_data_ttl_days", float64(d.NoDataTTLDays))
 
-	b := c.Backtest
-	p.date("backtest", "start_date", b.StartDate)
-	p.date("backtest", "end_date", b.EndDate)
-	if b.StartDate == "" {
-		p.positive("backtest", "backtest_years", b.BacktestYears)
-	}
-	for _, y := range b.PeriodsYears {
-		p.positive("backtest", "periods_years", y)
-	}
-	p.positive("backtest", "months", float64(b.Months))
-	p.positive("backtest", "initial_capital", b.InitialCapital)
-	p.positive("backtest", "top_n", float64(b.TopN))
-	if !(b.Commission >= 0 && b.Commission < 1) {
-		p.add("backtest", "commission", "debe ser una fracción menor que 1 (0,0005 = 0,05%)", b.Commission)
-	}
-	p.atLeast0("backtest", "alternates", float64(b.Alternates))
-	p.positive("backtest", "trading_days_per_month", float64(b.TradingDaysPerMonth))
-	if len(c.Simulation.Months) == 0 {
-		p.add("simulation", "months", "debe tener al menos un plazo", c.Simulation.Months)
-	}
-	for _, m := range c.Simulation.Months {
-		p.positive("simulation", "months", float64(m))
-	}
+	a := c.Actual
+	p.positive("actual", "months", float64(a.Months))
+	p.positive("actual", "top_n", float64(a.TopN))
+	p.atLeast0("actual", "alternates", float64(a.Alternates))
+	p.positive("actual", "trading_days_per_month", float64(a.TradingDaysPerMonth))
 
 	e := c.Etfq
 	if len(e.HorizonsMonths) == 0 {

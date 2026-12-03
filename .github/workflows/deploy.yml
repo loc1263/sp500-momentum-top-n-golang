@@ -74,7 +74,7 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
-      # El pipeline dejó los datos en frontend/public (data/, empresas/, lab/...); Vite los copia al sitio y la SPA los baja.
+      # El pipeline dejó los datos en frontend/public (data/, empresas/...); Vite los copia al sitio y la SPA los baja.
       # En Pages el sitio vive en /<repositorio>/, de ahí SITE_BASE.
       - name: Sitio estático (Vue + Vite)
         working-directory: frontend

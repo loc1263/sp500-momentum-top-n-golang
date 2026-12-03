@@ -1,4 +1,4 @@
-// Package model tiene los tipos de datos compartidos (precios en matriz, resultados del backtest) sin depender de
+// Package model tiene los tipos de datos compartidos (precios en matriz) sin depender de
 // ningún otro paquete del proyecto, para que los usen tanto los repositorios SQLite como el motor.
 //
 // Fecha: 2026-11-19

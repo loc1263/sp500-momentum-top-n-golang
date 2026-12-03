@@ -327,53 +327,6 @@ details.more summary { cursor: pointer; color: var(--accent); width: fit-content
 details.more p { margin: var(--space-1) 0 0; color: var(--muted); max-width: 90ch; }
 .tfilters input[type='search'] { padding: 5px 10px; min-height: 32px; }
 
-/* Lab (backtest) */
-.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 8px 0; }
-.toolbar label { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: .9rem; }
-.glossary { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 6px 14px; margin: 12px 0; font-size: .9rem; }
-.glossary summary { cursor: pointer; font-weight: 600; padding: 2px 0; }
-.glossary dl { margin: 8px 0 4px; display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; }
-.glossary dt { font-weight: 600; }
-.glossary dd { margin: 0; color: var(--muted); }
-.best .line { margin: 0 0 6px; }
-.best .line:last-child { margin-bottom: 0; }
-.typical { background: color-mix(in srgb, var(--accent) 7%, transparent); }
-.groups th { text-align: center; border-bottom: 0; padding-bottom: 0; }
-.badge { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 10px; font-size: .7rem; border: 1px solid var(--line); color: var(--muted); vertical-align: 1px; }
-.badge.good { border-color: var(--pos); color: var(--pos); }
-.ranges { border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; }
-.rrow { display: grid; grid-template-columns: 70px 1fr 120px; align-items: center; gap: 12px; padding: 3px 0; }
-.rrow .lbl { font-weight: 600; }
-.rrow .val { color: var(--muted); font-size: .85rem; font-variant-numeric: tabular-nums; text-align: right; }
-.track2 { position: relative; height: 14px; background: var(--card); border-radius: 7px; }
-.track2 .bar { position: absolute; top: 3px; height: 8px; border-radius: 4px; background: var(--accent); opacity: .35; }
-.track2 .median { position: absolute; top: 0; width: 3px; height: 14px; margin-left: -1px; background: var(--accent); border-radius: 2px; }
-.track2 .basedot { position: absolute; top: 2px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: var(--bg); border: 2px solid var(--fg); }
-.axis { display: grid; grid-template-columns: 1fr auto 1fr; margin-top: 4px; padding: 0 132px 0 82px; font-size: .75rem; color: var(--muted); }
-.axis span:last-child { text-align: right; }
-@media (max-width: 640px) {
-  .glossary dl { grid-template-columns: 1fr; }
-  .glossary dd { margin-bottom: 6px; }
-  .ranges { padding: 8px 10px; }
-  .rrow { grid-template-columns: 58px 1fr 88px; gap: 8px; }
-  .rrow .val { font-size: .75rem; }
-  .axis { padding: 0 96px 0 66px; grid-template-columns: 1fr 1fr; }
-  .axis span:nth-child(2) { display: none; }
-}
-
-/* Gráfico de capital (chart.go / chart.js) */
-.chart { position: relative; width: 100%; border: 1px solid var(--line); border-radius: 8px; padding: 8px 0 4px; }
-.chart svg { display: block; width: 100%; height: auto; touch-action: pan-y; }
-.chart .gline { stroke: var(--line); stroke-width: 1; }
-.chart .cursor { stroke: var(--muted); stroke-dasharray: 3 3; }
-.chart .tick { fill: var(--muted); font-size: 11px; }
-.chart .tip {
-  position: absolute; top: 12px; pointer-events: none; background: var(--card); border: 1px solid var(--line); border-radius: 6px;
-  padding: 6px 10px; font-size: .8rem; font-variant-numeric: tabular-nums; width: 180px;
-}
-.chart .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 4px 16px 0; font-size: .8rem; color: var(--muted); }
-.chart .dot { position: static; display: inline-block; width: 8px; height: 8px; margin: 0 6px 0 0; border-radius: 50%; border: 0; }
-
 /* Conejito del pie (lib/bunny.js) */
 .bunny { position: fixed; bottom: 0; left: 0; z-index: 50; pointer-events: none; font-size: 2rem; line-height: 1; }
 .bunny .body { pointer-events: auto; cursor: pointer; background: none; border: 0; padding: 0; font: inherit; line-height: inherit; display: block; }

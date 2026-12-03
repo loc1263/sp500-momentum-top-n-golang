@@ -1,5 +1,4 @@
-// Pruebas del reporte: agrupación de corridas, base vacía, modelo con salto, selecciones actuales,
-// rotación y mitades del período.
+// Pruebas del reporte: base vacía, selecciones actuales, rotación y seguimiento.
 //
 // Fecha: 2026-11-19
 
@@ -18,7 +17,6 @@ import (
 	"topwx/internal/config"
 	"topwx/internal/dateutil"
 	"topwx/internal/db"
-	"topwx/internal/model"
 	"topwx/internal/repo"
 )
 
@@ -32,31 +30,6 @@ func openTemp(t *testing.T) *sql.DB {
 	return d
 }
 
-func seedRun(t *testing.T, d *sql.DB, months, offset int, cap any, years float64, skip ...int) {
-	t.Helper()
-	params := map[string]any{"sweep_months": months, "offset_months": offset, "min_cap_billions": cap,
-		"backtest": map[string]any{"backtest_years": years}}
-	final, total, cagr := 1210.0, 21.0, 30.0
-	history := []model.Rebalance{
-		{Date: "2024-01-01", Picks: []model.Pick{{Ticker: "AAA", Return: 0.5}, {Ticker: "BBB", Return: 0.4}}},
-		{Date: "2024-05-01", Picks: []model.Pick{{Ticker: "CCC", Return: 0.3}, {Ticker: "AAA", Return: 0.2}}},
-	}
-	equity := []model.EquityPoint{{Date: dateutil.MustParse("2024-01-01"), Capital: 1000}, {Date: dateutil.MustParse("2024-05-01"), Capital: 1100},
-		{Date: dateutil.MustParse("2024-09-01"), Capital: 1210}}
-	if len(skip) > 0 {
-		params["skip_months"] = skip[0]
-		final, total, cagr = 1500, 50, 60
-		history = history[:1]
-		history[0].Picks = []model.Pick{{Ticker: "ZZZ", Return: 0.1}}
-		equity = equity[:1]
-		equity = append(equity, model.EquityPoint{Date: dateutil.MustParse("2024-09-01"), Capital: 1500})
-	}
-	_, err := repo.SaveRun(d, params, "2024-01-01", "2024-09-01", model.Result{Equity: equity, History: history, FinalCapital: final, TotalReturnPct: total, CAGRPct: cagr})
-	if err != nil {
-		t.Fatal(err)
-	}
-}
-
 func build(t *testing.T, d *sql.DB, cfg config.Config) *Report {
 	t.Helper()
 	r, err := Build(d, cfg, dateutil.MustParse("2024-09-05"))
@@ -66,45 +39,9 @@ func build(t *testing.T, d *sql.DB, cfg config.Config) *Report {
 	return r
 }
 
-func TestBuildReportGroupsLatestRuns(t *testing.T) {
-	d, cfg := openTemp(t), config.Default()
-	seedRun(t, d, 4, 0, nil, 5)
-	seedRun(t, d, 4, 1, nil, 5)
-	seedRun(t, d, 4, 0, nil, 5)
-	seedRun(t, d, 6, 0, 10.0, 5)
-	seedRun(t, d, 4, 0, nil, 10)
-	seedRun(t, d, 4, 0, nil, 7)
-	r := build(t, d, cfg)
-
-	if len(r.Backtest) != 2 || r.Backtest[0].MinCapBillions != nil || *r.Backtest[1].MinCapBillions != 10 {
-		t.Fatalf("universos: %+v", r.Backtest)
-	}
-	full := r.Backtest[0]
-	if full.Label != "índice completo" || len(full.Periods) != 2 || full.Periods[0].Years != 5 || full.Periods[1].Years != 10 {
-		t.Fatalf("períodos: %+v", full.Periods)
-	}
-	if full.Periods[0].StartDate != "2024-01-01" || full.Periods[0].EndDate != "2024-09-01" || !reflect.DeepEqual(r.Settings.PeriodsYears, []float64{5, 10}) {
-		t.Fatalf("fechas o años: %+v %v", full.Periods[0], r.Settings.PeriodsYears)
-	}
-	term := full.Periods[0].Terms[0]
-	if term.Months != 4 || len(term.Calendars) != 2 || term.Calendars[0].Offset != 0 || term.Calendars[1].Offset != 1 || term.Summary.Calendars != 2 {
-		t.Fatalf("plazo: %+v", term)
-	}
-	cal := term.Calendars[0]
-	if cal.TotalReturn != 0.21 || cal.CAGR != 0.30 || cal.History[0].Picks[0].Ticker != "AAA" || cal.History[0].Picks[1].Ticker != "BBB" {
-		t.Fatalf("calendario: %+v", cal)
-	}
-	if *cal.History[1].Capital != 1100 || math.Abs(*cal.History[1].Gain-0.1) > 1e-9 || *cal.FirstRebalance != "2024-01-01" {
-		t.Fatalf("historial: %+v", cal.History[1])
-	}
-	if len(r.Actual) != 0 {
-		t.Fatalf("Top actual: %+v", r.Actual)
-	}
-}
-
 func TestBuildReportWithEmptyDatabase(t *testing.T) {
 	r := build(t, openTemp(t), config.Default())
-	if r.RunDate != nil || len(r.Backtest) != 0 || len(r.Actual) != 0 {
+	if r.RunDate != nil || len(r.Actual) != 0 {
 		t.Fatalf("reporte: %+v", r)
 	}
 	js, err := json.Marshal(r)
@@ -113,20 +50,8 @@ func TestBuildReportWithEmptyDatabase(t *testing.T) {
 	}
 	var back map[string]any
 	json.Unmarshal(js, &back)
-	if back["backtest"].([]any) == nil || back["actual"].([]any) == nil || back["quant"] != nil || back["etfq"] != nil || back["etf"] != nil {
+	if back["actual"].([]any) == nil || back["quant"] != nil || back["etfq"] != nil || back["etf"] != nil {
 		t.Fatalf("JSON: %s", js)
-	}
-}
-
-func TestBuildReportSeparatesTheSkipMonthModel(t *testing.T) {
-	d := openTemp(t)
-	seedRun(t, d, 4, 0, nil, 5)
-	seedRun(t, d, 4, 0, nil, 5, 1)
-	r := build(t, d, config.Default())
-	base := r.Backtest[0].Periods[0].Terms[0].Calendars[0]
-	skip := r.BacktestSkip[0].Periods[0].Terms[0].Calendars[0]
-	if base.FinalCapital != 1210 || skip.FinalCapital != 1500 || skip.History[0].Picks[0].Ticker != "ZZZ" {
-		t.Fatalf("base=%+v skip=%+v", base, skip)
 	}
 }
 
@@ -183,29 +108,6 @@ func TestActualWithoutPreviousRunHasNoChanges(t *testing.T) {
 	got, _ := buildActual(d, dateutil.MustParse("2024-09-05"))
 	if got[0].PreviousAsOf != nil || got[0].Changes != nil {
 		t.Fatalf("got %+v", got[0])
-	}
-}
-
-func TestHalvesSplitThePeriodAtItsMidpoint(t *testing.T) {
-	cal := Calendar{Offset: 0, StartDate: "2020-01-01", EndDate: "2024-01-01", Equity: []EquityPoint{
-		{"2020-01-01", 1000}, {"2022-01-01", 2000}, {"2024-01-01", 3000}}}
-	h, err := halves([]Calendar{cal})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if h.Split != "2021-12-31" {
-		t.Fatalf("split %s", h.Split)
-	}
-	if math.Abs(*h.First-(math.Sqrt(2)-1)) > 0.01 || math.Abs(*h.Second-(math.Sqrt(1.5)-1)) > 0.01 {
-		t.Fatalf("mitades: %v %v", *h.First, *h.Second)
-	}
-}
-
-func TestHalvesLeaveATooShortHalfEmpty(t *testing.T) {
-	cal := Calendar{Offset: 0, StartDate: "2024-01-01", EndDate: "2024-03-01", Equity: []EquityPoint{{"2024-01-01", 1000}, {"2024-03-01", 1100}}}
-	h, _ := halves([]Calendar{cal})
-	if h.First != nil {
-		t.Fatalf("first = %v", *h.First)
 	}
 }
 
@@ -276,7 +178,7 @@ func TestExportWritesJSON(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	seedRun(t, d, 4, 0, nil, 5)
+	insertPicks(t, d, []any{"2024-09-01T10:00:00", "2024-08-30", 3, nil, 1, "AAA", 0.9, 10.0, 5e9})
 	d.Close()
 	path, err := Export(cfg)
 	if err != nil {
@@ -284,19 +186,15 @@ func TestExportWritesJSON(t *testing.T) {
 	}
 	raw, _ := os.ReadFile(path)
 	var back struct {
-		Backtest []struct {
-			Periods []struct {
-				Terms []struct {
-					Months int `json:"months"`
-				} `json:"terms"`
-			} `json:"periods"`
-		} `json:"backtest"`
+		Actual []struct {
+			Months int `json:"months"`
+		} `json:"actual"`
 		GeneratedAt string `json:"generated_at"`
 	}
 	if err := json.Unmarshal(raw, &back); err != nil {
 		t.Fatal(err)
 	}
-	if back.Backtest[0].Periods[0].Terms[0].Months != 4 {
+	if len(back.Actual) != 1 || back.Actual[0].Months != 3 {
 		t.Fatalf("JSON: %s", raw)
 	}
 	if _, err := time.Parse("2006-01-02T15:04:05", back.GeneratedAt); err != nil {
@@ -315,5 +213,19 @@ func TestEtfqPayloadPassesThroughToTheReport(t *testing.T) {
 	}
 	if r, err = Build(d, cfg, time.Now()); err != nil || string(r.Etfq) != `{"as_of":"2024-08-30","rows":[]}` {
 		t.Fatalf("con corrida guardada: %s %v", r.Etfq, err)
+	}
+}
+
+func TestActualIgnoresAnEarlierRunWithAnotherTermTheSameDay(t *testing.T) {
+	d := openTemp(t)
+	insertPicks(t, d,
+		[]any{"2024-09-01T10:00:00", "2024-08-30", 4, nil, 1, "OLD", 0.1, 1.0, 1e9},
+		[]any{"2024-09-01T11:00:00", "2024-08-30", 3, nil, 1, "NEW", 0.9, 10.0, 5e9})
+	got, err := buildActual(d, dateutil.MustParse("2024-09-05"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 1 || got[0].Months != 3 || got[0].Picks[0].Ticker != "NEW" {
+		t.Fatalf("got %+v", got)
 	}
 }

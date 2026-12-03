@@ -1,18 +1,17 @@
 # sp500-momentum-top-n-golang
 
 **Momentum y Scores.** Estrategia de momentum sobre el S&P 500: cada N meses se compran, con ponderación igual, las N
-acciones que más subieron en los últimos N meses. El proyecto la evalúa con datos históricos (backtest), mide cuánto del
-resultado depende del mes de arranque y muestra todo en un sitio web estático. Además rankea ETFs y acciones con un modelo
-por score, para EE. UU.
+acciones que más subieron en los últimos N meses. El proyecto muestra qué elegiría hoy esa estrategia en un sitio web
+estático. Además rankea ETFs y acciones con un modelo por score, para EE. UU.
 
 **Ver el sitio: https://loc1263.github.io/sp500-momentum-top-n-golang/** (se actualiza solo cada día hábil).
 
-> **Aviso:** es una herramienta de análisis, no una recomendación de inversión. El backtest cobra solo una comisión
-> de 0,05% por lado, sin impuestos, y tiene sesgos de datos (ver [Limitaciones](TECHNICAL.md#limitaciones)).
+> **Aviso:** es una herramienta de análisis, no una recomendación de inversión. No incluye comisiones ni impuestos y tiene
+> sesgos de datos (ver [Limitaciones](TECHNICAL.md#limitaciones)).
 
 ## Qué incluye
 
-La barra de pestañas tiene siete grupos: **Momentum** (Top actual), **ETFs**, **Acciones por score**, **Análisis fundamental** (Evaluador de empresas), **Visor**, **Desviación estándar** y **Grafo**. El laboratorio de backtest está en una página aparte (`lab.html`), sin enlace desde el menú.
+La barra de pestañas tiene siete grupos: **Momentum** (Top actual), **ETFs**, **Acciones por score**, **Análisis fundamental** (Evaluador de empresas), **Visor**, **Desviación estándar** y **Grafo**.
 
 - **Top actual**: las N acciones líderes hoy, con suplentes, cambios y próximo rebalanceo.
 - **ETFs por gestora**: los ETFs de iShares, Vanguard, SPDR, Invesco y Schwab, con momentum y calidad (costo y tamaño).
@@ -22,10 +21,6 @@ La barra de pestañas tiene siete grupos: **Momentum** (Top actual), **ETFs**, *
   Incluye la tabla **Más de 50 años**: acciones de EE. UU. de empresas fundadas hace más de 50 años, con ticker, sector, año de fundación, el rendimiento de cada uno de los últimos 5 años calendario y el anualizado y acumulado a 5 años.
 - **Desviación estándar**: canal de regresión lineal del precio con bandas a ±1, ±2, ±3 y ±4 desviaciones estándar (como el indicador de TradingView), en ventanas de 10 y 5 años, para el S&P 500, los ETF de «ETFs por gestora» y el IPSA de Chile. Muestra el resumen, las señales (precio en -3σ o -4σ), el gráfico de cada canal y el ranking completo con filtros y orden por columna. Lo calcula `topwx desviacion` (paso opcional del pipeline).
 - **Grafo**: relaciones entre unas 90 empresas tecnológicas de EE. UU. (quién suministra a quién, quién invierte en quién y quién compite con quién), con vistas de grafo y burbujas, filtros por tipo, fuente, confianza y sector, marca de cuellos de botella y la frase del documento de la SEC que respalda cada enlace. Los datos los actualiza solo cada lunes el workflow `grafo.yml` (descarga de la SEC, validación de calidad y nueva publicación); a mano: `python tools/grafo/actualizar.py`, que requiere la variable `SEC_USER_AGENT`.
-- **Lab** (página aparte, `lab.html`): el laboratorio de backtest de la estrategia de momentum.
-  - **Backtest** Point-in-Time, con curva de capital y selecciones en cada rebalanceo.
-  - **Plazos y sensibilidad**: compara plazos de rebalanceo y mide cuánto depende el resultado del mes de arranque.
-  - **N-0 vs. N-1**: el modelo de siempre frente a una variante que ignora el último mes al rankear.
 - **About**: tarjetas que explican los conceptos (momentum, Sharpe, Markowitz, mínima varianza, scores...), las fuentes y los límites.
 
 ## Requisitos

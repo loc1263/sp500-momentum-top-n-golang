@@ -1,4 +1,4 @@
-// Package engine es el motor del backtest: cada N meses se compran, con ponderación igual, las N acciones que más subieron.
+// Package engine calcula el ranking de acciones por retorno sobre una matriz de precios (Top actual).
 //
 // Fecha: 2026-11-19
 package engine
@@ -50,8 +50,8 @@ type Ranked struct {
 	Return float64
 }
 
-func (m *Matrix) Returns(tickers []string, when time.Time, lookback, skip int) (out []Ranked, ok bool) {
-	end := m.RowsUntil(when) - skip
+func (m *Matrix) Returns(tickers []string, when time.Time, lookback int) (out []Ranked, ok bool) {
+	end := m.RowsUntil(when)
 	start := end - (lookback + 1)
 	if start < 0 {
 		return nil, false
@@ -68,27 +68,6 @@ func (m *Matrix) Returns(tickers []string, when time.Time, lookback, skip int) (
 	}
 	slices.SortStableFunc(out, func(a, b Ranked) int { return cmp.Compare(b.Return, a.Return) })
 	return out, true
-}
-
-func (m *Matrix) HoldReturn(tickers []string, start, end time.Time) (ret float64, kept []string, lastDay time.Time, ok bool) {
-	lo := sort.Search(m.Rows(), func(i int) bool { return !m.Dates[i].Before(start) })
-	hi := m.RowsUntil(end)
-	if hi-lo <= 1 {
-		return 0, nil, time.Time{}, false
-	}
-	sum := 0.0
-	for _, t := range tickers {
-		j, found := m.Col(t)
-		if !found || !m.complete(lo, hi, j) {
-			continue
-		}
-		sum += m.At(hi-1, j)/m.At(lo, j) - 1
-		kept = append(kept, t)
-	}
-	if len(kept) == 0 {
-		return 0, nil, time.Time{}, false
-	}
-	return sum / float64(len(kept)), kept, m.Dates[hi-1], true
 }
 
 func (m *Matrix) LastPrices(tickers []string, when time.Time) []float64 {

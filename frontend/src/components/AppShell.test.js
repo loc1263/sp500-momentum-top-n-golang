@@ -1,4 +1,4 @@
-// Pruebas de AppShell: cabecera, pestañas con RouterLink, botón de tema y pestañas del Lab que conservan el hash.
+// Pruebas de AppShell: cabecera, pestañas con RouterLink, botón de tema.
 //
 // Autor: Luis Oyanader C + Claude
 // Fecha: 2026-12-01
@@ -15,12 +15,12 @@ vi.stubGlobal('localStorage', { getItem: (k) => store.get(k) ?? null, setItem: (
 const datos = (page, activa) => ({
   Page: page, SiteName: 'Momentum y Scores', Title: 'Titulo', Sub: 'sub', Footer: 'pie',
   Home: { Label: 'Home', Href: 'index.html', Active: false }, About: { Label: 'About', Href: 'about.html', Active: false },
-  Groups: [{ Label: 'Grupo', On: true, Links: [{ Label: 'Backtest', Href: 'lab-backtest.html', Active: activa === 0 }, { Label: 'Sweep', Href: 'lab-sweep.html', Active: activa === 1 }] }],
+  Groups: [{ Label: 'Grupo', On: true, Links: [{ Label: 'Top', Href: 'index.html', Active: activa === 0 }, { Label: 'ETFs', Href: 'etfq.html', Active: activa === 1 }] }],
 });
 
-async function montar(hash = '') {
+async function montar() {
   const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/:x(.*)*', component: { template: '<i/>' } }] });
-  await router.push(`/lab-backtest.html${hash}`);
+  await router.push('/index.html');
   const w = mount(AppShell, { global: { plugins: [router] }, slots: { default: '<p id="contenido">hola</p>' } });
   await flushPromises();
   return w;
@@ -42,14 +42,7 @@ describe('AppShell', () => {
     const tab = w.findAll('a.tab');
     expect(tab[0].classes()).toContain('active');
     expect(tab[0].attributes('aria-current')).toBe('page');
-    expect(tab[1].attributes('href')).toBe('/lab-sweep.html');
-  });
-
-  it('en el Lab las pestañas conservan el hash', async () => {
-    shell.value = datos('lab_backtest', 0);
-    const w = await montar('#200-10');
-    expect(w.findAll('a.tab')[1].attributes('href')).toBe('/lab-sweep.html#200-10');
-    expect(w.findAll('a.btn')[0].attributes('href')).toBe('/index.html');
+    expect(tab[1].attributes('href')).toBe('/etfq.html');
   });
 
   it('el botón de tema alterna claro / oscuro y lo recuerda', async () => {

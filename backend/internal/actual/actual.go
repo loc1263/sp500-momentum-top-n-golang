@@ -127,7 +127,7 @@ func ComputeTop(prices *model.Prices, months, topN, tradingDaysPerMonth int, uni
 		logx.Warnf(errs.ActGaps.Msg("%d tickers con huecos en la ventana quedan fuera del ranking: %s%s"), n, strings.Join(incomplete, ", "), more)
 	}
 	m := engine.NewMatrix(prices)
-	ranked, ok := engine.RankReturns(m, prices.Tickers, prices.Dates[prices.Rows()-1], lookback, nil, 0)
+	ranked, ok := engine.RankReturns(m, prices.Tickers, prices.Dates[prices.Rows()-1], lookback)
 	if !ok {
 		return nil, nil, errs.ActShortWindow.Errorf("Solo hay %d ruedas de precios; se necesitan %d.", prices.Rows(), lookback+1)
 	}
@@ -169,7 +169,7 @@ func Compute(ctx context.Context, dl *market.Downloader, d *sql.DB, cfg config.C
 		}
 		universe = &market.Universe{Shares: known, MinCapBillions: minCapB}
 	}
-	ranked, window, err := ComputeTop(prices, months, topN, cfg.Backtest.TradingDaysPerMonth, universe, cfg.Backtest.Alternates)
+	ranked, window, err := ComputeTop(prices, months, topN, cfg.Actual.TradingDaysPerMonth, universe, cfg.Actual.Alternates)
 	if err != nil {
 		return nil, err
 	}

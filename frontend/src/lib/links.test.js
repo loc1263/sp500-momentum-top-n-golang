@@ -11,8 +11,6 @@ describe('destino', () => {
   it('convierte hrefs relativos de páginas en destinos del router', () => {
     expect(destino('visor.html')).toEqual({ path: '/visor.html', hash: '' });
     expect(destino('empresa.html#AAPL')).toEqual({ path: '/empresa.html', hash: '#AAPL' });
-    expect(destino('./lab-backtest.html#200-10')).toEqual({ path: '/lab-backtest.html', hash: '#200-10' });
-    expect(destino('lab.html')).toEqual({ path: '/lab.html', hash: '' });
   });
 
   it('ignora externos, descargas, anclas sueltas y páginas desconocidas', () => {

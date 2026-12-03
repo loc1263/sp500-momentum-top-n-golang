@@ -1,5 +1,4 @@
-// Package actual calcula el Top N actual del S&P 500: las acciones que más subieron en los últimos N meses (el criterio
-// del backtest, aplicado a hoy), con sus suplentes y la rotación contra la corrida anterior.
+// Package actual calcula el Top N actual del S&P 500: las acciones que más subieron en los últimos N meses, con sus suplentes y la rotación contra la corrida anterior.
 //
 // Fecha: 2026-11-19
 package actual

@@ -1,6 +1,6 @@
 // Command topwx es el punto de entrada único del backend: `topwx <comando> [opciones]`.
 //
-// Comandos: backtest, actual, etfq, quant, evaluator, visor, desviacion, export, site, prune y pipeline (corre todos en orden, cada uno en su propio proceso).
+// Comandos: actual, etfq, quant, evaluator, visor, desviacion, export, site, prune y pipeline (corre todos en orden, cada uno en su propio proceso).
 //
 // Fecha: 2026-11-19
 package main
@@ -34,7 +34,6 @@ func withoutContext(run func(args []string) error) func(context.Context, []strin
 
 // commands es la única lista de comandos: agregar uno nuevo es sumar una fila (y su runX en commands.go).
 var commands = []command{
-	{"backtest", runBacktest},
 	{"actual", runActual},
 	{"etfq", runEtfq},
 	{"quant", runQuant},

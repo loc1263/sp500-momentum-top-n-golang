@@ -5,13 +5,10 @@
 package market
 
 import (
-	"context"
-	"database/sql"
 	"fmt"
 	"math"
 
 	"topwx/internal/config"
-	"topwx/internal/logx"
 )
 
 const (
@@ -40,34 +37,6 @@ func (u *Universe) Select(tickers []string, prices []float64) []string {
 		}
 	}
 	return out
-}
-
-type UniverseBuilder struct {
-	D           *sql.DB
-	DL          *Downloader
-	Tickers     []string
-	UseCache    bool
-	Settings    config.Data
-	KnownShares map[string]float64
-	shares      map[string]float64
-}
-
-func (b *UniverseBuilder) Build(ctx context.Context, minCapBillions float64) (*Universe, error) {
-	if minCapBillions == 0 {
-		return nil, nil
-	}
-	if b.shares == nil {
-		sh, err := b.DL.EnsureShares(ctx, b.D, b.Tickers, b.UseCache, b.Settings, b.KnownShares)
-		if err != nil {
-			return nil, err
-		}
-		b.shares = sh
-		for t, v := range sh {
-			b.KnownShares[t] = v
-		}
-	}
-	logx.Infof("Universo: %s (cap. aprox. >= US$ %g B)", Label(minCapBillions), minCapBillions)
-	return &Universe{b.shares, minCapBillions}, nil
 }
 
 func ExplicitMinCap(cfg config.Config, largeCap bool, minCapBillions *float64) (float64, bool) {

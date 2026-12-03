@@ -15,19 +15,15 @@ const VISTAS = {
   empresa: () => import('./views/EmpresaView.vue'),
   desviacion: () => import('./views/DesviacionView.vue'),
   grafo: () => import('./views/GrafoView.vue'),
-  'lab-backtest': () => import('./views/LabBacktestView.vue'),
-  'lab-sweep': () => import('./views/LabSweepView.vue'),
-  'lab-compare': () => import('./views/LabCompareView.vue'),
 };
 
 export const routes = [
   { path: '/', component: VISTAS.index },
   ...PAGES.map((p) => ({ path: `/${p}.html`, component: VISTAS[p] })),
-  { path: '/lab.html', redirect: (to) => ({ path: '/lab-backtest.html', hash: to.hash }) },
   { path: '/:resto(.*)*', component: () => import('./views/NotFoundView.vue') },
 ];
 
-// Cambiar solo el hash (ticker, clave del Lab) no desplaza la página; una vista nueva vuelve arriba o va al ancla si existe.
+// Cambiar solo el hash (ticker) no desplaza la página; una vista nueva vuelve arriba o va al ancla si existe.
 export function scrollBehavior(to, from, guardada) {
   if (guardada) return guardada;
   if (to.hash) {

@@ -1,6 +1,6 @@
 // Package config es la configuración tipada: una struct por sección de config.toml, con los valores por defecto en
 // Default(). Los tags json coinciden con los nombres de las secciones y claves porque la configuración de cada corrida
-// del backtest se guarda en SQLite como JSON (tabla runs.params) y el informe la lee de ahí.
+// de cada corrida se guarda en SQLite como JSON.
 //
 // Fecha: 2026-11-19
 package config
@@ -33,7 +33,6 @@ type Data struct {
 	PriceOverlapDays    int     `toml:"price_overlap_days" json:"price_overlap_days"`
 	StaleDays           int     `toml:"stale_days" json:"stale_days"`
 	PriceDriftTolerance float64 `toml:"price_drift_tolerance" json:"price_drift_tolerance"`
-	RunsKeepDays        int     `toml:"runs_keep_days" json:"runs_keep_days"`
 	SharesTTLDays       int     `toml:"shares_ttl_days" json:"shares_ttl_days"`
 	NoDataTTLDays       int     `toml:"no_data_ttl_days" json:"no_data_ttl_days"`
 }
@@ -43,30 +42,19 @@ func (d Data) HistoryStart(today time.Time) string {
 	return today.AddDate(0, 0, -days).Format("2006-01-02")
 }
 
-type Backtest struct {
-	StartDate           string    `toml:"start_date" json:"start_date"`
-	EndDate             string    `toml:"end_date" json:"end_date"`
-	BacktestYears       float64   `toml:"backtest_years" json:"backtest_years"`
-	PeriodsYears        []float64 `toml:"periods_years" json:"periods_years"`
-	Months              int       `toml:"months" json:"months"`
-	InitialCapital      float64   `toml:"initial_capital" json:"initial_capital"`
-	TopN                int       `toml:"top_n" json:"top_n"`
-	Commission          float64   `toml:"commission" json:"commission"`
-	Alternates          int       `toml:"alternates" json:"alternates"`
-	TradingDaysPerMonth int       `toml:"trading_days_per_month" json:"trading_days_per_month"`
+type Actual struct {
+	Months              int `toml:"months" json:"months"`
+	TopN                int `toml:"top_n" json:"top_n"`
+	Alternates          int `toml:"alternates" json:"alternates"`
+	TradingDaysPerMonth int `toml:"trading_days_per_month" json:"trading_days_per_month"`
 }
 
 type Tickers struct {
 	Aliases map[string]string `toml:"aliases" json:"aliases"`
 }
 
-type Simulation struct {
-	Months []int `toml:"months" json:"months"`
-}
-
 type Output struct {
 	LogDir        string `toml:"log_dir" json:"log_dir"`
-	BacktestLog   string `toml:"backtest_log" json:"backtest_log"`
 	ActualLog     string `toml:"actual_log" json:"actual_log"`
 	EtfqLog       string `toml:"etfq_log" json:"etfq_log"`
 	QuantLog      string `toml:"quant_log" json:"quant_log"`
@@ -148,9 +136,8 @@ type Universe struct {
 
 type Config struct {
 	Data       Data       `toml:"data" json:"data"`
-	Backtest   Backtest   `toml:"backtest" json:"backtest"`
+	Actual     Actual     `toml:"actual" json:"actual"`
 	Tickers    Tickers    `toml:"tickers" json:"tickers"`
-	Simulation Simulation `toml:"simulation" json:"simulation"`
 	Output     Output     `toml:"output" json:"output"`
 	Etfq       Etfq       `toml:"etfq" json:"etfq"`
 	Quant      Quant      `toml:"quant" json:"quant"`
@@ -176,25 +163,19 @@ func Default() Config {
 			PriceOverlapDays:    7,
 			StaleDays:           30,
 			PriceDriftTolerance: 0.0001,
-			RunsKeepDays:        7,
 			SharesTTLDays:       30,
 			NoDataTTLDays:       30,
 		},
-		Backtest: Backtest{
-			BacktestYears:       5,
-			PeriodsYears:        []float64{3, 5, 10},
-			Months:              4,
-			InitialCapital:      1000,
+		Actual: Actual{
+			Months:              3,
 			TopN:                4,
-			Commission:          0.0005,
 			Alternates:          4,
 			TradingDaysPerMonth: 21,
 		},
-		Tickers:    Tickers{Aliases: defaultAliases()},
-		Simulation: Simulation{Months: []int{3, 4, 6, 8, 12}},
+		Tickers: Tickers{Aliases: defaultAliases()},
 		Output: Output{
-			LogDir:      "log",
-			BacktestLog: "topwx_backtest.log", ActualLog: "topwx_actual.log", EtfqLog: "topwx_etfq.log",
+			LogDir:    "log",
+			ActualLog: "topwx_actual.log", EtfqLog: "topwx_etfq.log",
 			QuantLog: "topwx_quant.log", EvaluatorLog: "topwx_evaluator.log", VisorLog: "topwx_visor.log", DesviacionLog: "topwx_desviacion.log", ExportLog: "topwx_export.log", PruneLog: "topwx_prune.log",
 			ReportJSON:  "output/report.json",
 			HistoryFile: "history/history.json",

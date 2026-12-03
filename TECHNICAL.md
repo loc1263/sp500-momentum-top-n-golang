@@ -19,23 +19,9 @@ backend y el rendimiento, [`backend/README.md`](backend/README.md).
    (`TOP-NET-005`). Los tickers dados de baja (esperables) solo quedan en el log a nivel DEBUG y se anotan en
    `no_data_tickers`: no se vuelven a pedir hasta pasados `[data] no_data_ttl_days` días (30), ni siquiera con
    `--no-cache`.
-4. **Backtest.** En cada fecha de rebalanceo se rankean las acciones del índice vigentes ese día por retorno
-   de los últimos N meses (N x 21 ruedas), se eligen las `top_n` y se mantienen N meses. El retorno del
-   período es el promedio simple de las acciones elegidas. Se cobra una comisión por lado
-   (`[backtest] commission`, 0,05%) al armar la cartera y por las posiciones que cambian en cada rebalanceo.
-5. **Calendarios de arranque.** Un plazo de N meses se puede empezar en N meses distintos. Se prueban todos
-   y se informa el calendario base (primer mes), la mediana y el rango, para medir cuánto del resultado
-   depende de la fecha de arranque.
-6. **Comparación con skip-month (N-1).** En cada sweep se corre además una variante que arma el ranking con los
-   N meses que terminan un mes (21 ruedas) antes de la fecha de rebalanceo, para no premiar rebotes de corto
-   plazo. Las compras y el rendimiento siguen contándose desde la fecha de rebalanceo. Usa los mismos precios,
-   universos, períodos y fechas de arranque que el modelo de siempre (N-0), que es el que se usa en el Top
-   actual. En las corridas de prueba N-0 rindió más que N-1 con el plazo de 4 meses; N-1 solo ganó en plazos
-   cortos. El Top actual no calcula la variante N-1. Para ver si una ventaja depende de un solo tramo del
-   mercado, la pestaña *N-0 vs N-1* parte cada período en dos mitades (por fecha) y muestra el CAGR mediano de
-   cada modelo en cada una, a partir de las curvas de capital ya guardadas (sin simulaciones nuevas): si un modelo
-   gana en las dos mitades, su ventaja se sostiene. Con períodos cortos cada mitad tiene muy pocos rebalanceos.
-7. **Caché.** Todo se guarda en SQLite. Si se vuelve a correr el mismo día se reutiliza lo descargado;
+4. **Top actual.** Se rankean las acciones del índice por retorno de los últimos N meses (N x 21 ruedas), se eligen las
+   `top_n` y se mantienen N meses. El plazo sale de `[actual] months`.
+5. **Caché.** Todo se guarda en SQLite. Si se vuelve a correr el mismo día se reutiliza lo descargado;
    `--no-cache` fuerza una descarga nueva, pero no repite dentro de la misma corrida lo que ya bajó (p. ej. las
    acciones en circulación), y `topwx pipeline` lo aplica solo al primer paso que descarga: los siguientes leen de
    SQLite lo que ese paso acaba de guardar. Las acciones en circulación cambian por trimestre, así que se
@@ -55,18 +41,11 @@ cuando no se filtra.
 
 ### Limitaciones
 
-- **Sesgo de supervivencia.** Los tickers que ya no cotizan (adquiridos o eliminados) no tienen precios en
-  Yahoo y quedan fuera del backtest. Los retornos probablemente están inflados.
-- **Look-ahead en el filtro de capitalización.** Usar las acciones de hoy hace que empresas que hoy son
-  grandes entren al universo antes de tiempo. Pesa mucho más en mega-cap que en large-cap.
-- **Pocas decisiones.** Con 5 años hay entre 5 y 20 rebalanceos por plazo, y el resultado depende de unas
-  pocas rachas. Por eso se informa la mediana y el rango de los calendarios y no un solo número.
-- **Costos parciales.** Cobra una comisión por lado (`[backtest] commission`, 0,05%) al armar la cartera y por las
-  posiciones que cambian en cada rebalanceo; no incluye impuestos ni deslizamiento (slippage), no cobra el
-  reequilibrio de pesos de las que se mantienen y asume ponderación igual.
+- **Capitalización aproximada.** Usa las acciones en circulación de hoy, así que la capitalización de una fecha pasada es
+  solo una aproximación.
+- **Sin costos.** No incluye comisiones, impuestos ni deslizamiento (slippage) y asume ponderación igual.
 - **Dependencias externas.** Los datos vienen de Yahoo Finance, un repositorio de GitHub y Wikipedia. Si
   cambia el formato de alguna fuente, el script avisa en el log y sigue con lo que tenga guardado en SQLite.
-- Un rebalanceo se decide con precios hasta esa misma fecha de rebalanceo.
 
 ## Uso
 
@@ -88,28 +67,26 @@ npm run build                           # SPA estática en frontend/dist (npm ru
 npm test                                # tests de la lógica y los componentes (vitest + jsdom)
 ```
 
-`topwx site` (paquete `internal/site`) lee `output/report.json` (Top actual, ETFs, modelo por score, backtest y About), `output/evaluator.json`
+`topwx site` (paquete `internal/site`) lee `output/report.json` (Top actual, ETFs, modelo por score y About), `output/evaluator.json`
 (Evaluador) y `output/visor.json` (Visor), que dejan `topwx pipeline`, `topwx export`, `topwx evaluator` y `topwx visor`, y escribe en la app
-Vue un JSON por página en `frontend/public/data/` (tablas ya formateadas, gráficos SVG y números es-AR) y, en `frontend/public/`, `empresas/<TICKER>.json`,
-`lab/<vista>/<clave>.json` y `evaluador.xlsx`. Si falta un JSON, esa página dice qué comando correr y el resto se genera igual. Primero hay que haber corrido
+Vue un JSON por página en `frontend/public/data/` (tablas ya formateadas, gráficos SVG y números es-AR) y, en `frontend/public/`, `empresas/<TICKER>.json`
+y `evaluador.xlsx`. Si falta un JSON, esa página dice qué comando correr y el resto se genera igual. Primero hay que haber corrido
 el pipeline al menos una vez. Esos datos no se versionan. La SPA (`frontend/src/views`, `components`) baja el JSON de su página y la pinta; `npm run build` copia `index.html` a un `.html` por
 ruta y a `404.html` para que abrir o recargar una dirección responda 200, sin servidor, y `frontend/dist` se puede publicar en cualquier hosting estático. En una subruta (GitHub Pages) se arma con
 `SITE_BASE=/<repositorio> npm run build`. Requiere Node.js 22.12 o superior.
 
-Para no generar cientos de archivos, el evaluador y el Lab no tienen una página por empresa ni por universo y período: son una página por vista
-y Go deja los datos ya formateados en archivos JSON chicos (`empresas/<TICKER>.json`, `lab/<vista>/<clave>.json`) que el navegador pide solo cuando los necesita y que las vistas de Vue (`EmpresaView`, `Lab*View`) pintan en el navegador. La
-empresa, el universo y el período se eligen con el hash de la dirección (`empresa.html#AAPL`, `lab-backtest.html#200-10`). Los scripts
+Para no generar cientos de archivos, el evaluador no tiene una página por empresa: es una página y
+Go deja los datos ya formateados en archivos JSON chicos (`empresas/<TICKER>.json`) que el navegador pide solo cuando los necesita y que la vista de Vue (`EmpresaView`) pinta en el navegador. La
+empresa se elige con el hash de la dirección (`empresa.html#AAPL`). Los scripts
 son módulos, así que el sitio no abre con `file://`: use `npm run preview` o un servidor estático. Sin JavaScript, ninguna página muestra contenido.
 
 ### Pipeline completo
 
 ```
 cd backend
-topwx pipeline                           # todo: actualiza datos, backtest, Top actual, JSON y datos del sitio (luego npm run build en frontend/)
+topwx pipeline                           # todo: actualiza datos, Top actual, JSON y datos del sitio (luego npm run build en frontend/)
 topwx pipeline --tests          # corre antes los tests
 topwx pipeline --no-cache       # descarga todo de nuevo (solo el primer paso que descarga; los demás leen lo que acaba de guardar)
-topwx pipeline --years 7        # backtest de un único período
-topwx pipeline --skip-backtest  # solo Top actual + JSON (rápido)
 topwx pipeline --skip-actual    # omite el Top actual
 topwx pipeline --skip-etfq      # omite los ETFs por gestora
 topwx pipeline --skip-quant     # omite el modelo por score
@@ -125,80 +102,45 @@ Las excepciones son el evaluador de empresas, el visor y el canal de desviación
 ### Scripts sueltos
 
 ```
-topwx backtest                       # backtest normal (plazo de config.toml)
-topwx backtest --months 3            # backtest normal con otro plazo
-topwx backtest --sweep               # todo: 3 universos x (sweep + offsets) 
-topwx backtest --sweep --large-cap   # solo ese universo (sweep + offsets)
-topwx backtest --offsets             # solo el detalle de calendarios de arranque (universo completo)
-topwx backtest --no-cache            # vuelve a descargar todo
-topwx backtest --large-cap           # solo large-cap + mega-cap (>= 10 B)
-topwx backtest --min-cap-billions 200  # solo mega-cap (>= 200 B)
-topwx backtest --years 5             # un único período de 5 años
-topwx backtest --config otro.toml    # otro archivo de configuración
 topwx actual                         # Top N de hoy (plazo y top_n del config)
 topwx actual --months 6 --top-n 3    # otro plazo / otra cantidad
 topwx actual --min-cap-billions 200  # solo mega-cap
 topwx etfq                           # ETFs de iShares, Vanguard, SPDR, Invesco y Schwab: momentum y calidad
-topwx prune                            # borra reportes, corridas y caché viejos (7 días)
+topwx prune                            # borra la caché vencida y los precios fuera de la ventana
 go test ./...                                 # tests del backend
 ```
 
-Las opciones de universo (`--large-cap`, `--min-cap-billions`) se combinan con `--sweep`, `--offsets`
-o el backtest normal.
-
-**`--sweep` solo** corre todas las opciones paramétricas: los universos de `[universe] sweep_min_cap_billions`
-(por defecto índice completo, large-cap + mega-cap y mega-cap) y, para cada uno, el sweep y la sensibilidad
-al arranque. Si se pasa un filtro explícito
-(`--large-cap` o `--min-cap-billions N`), corre solo ese universo.
-
-### Qué muestra cada modo
-
-- **Normal:** el calendario base (arranque en el primer mes), la tabla de selecciones con capital y
-  ganancia/pérdida acumulada, la mediana y el rango de CAGR de todos los calendarios posibles del plazo,
-  y una tabla con cada calendario.
-- **`--sweep`:** una tabla que compara los plazos (los de `[simulation] months`), con el resultado
-  del calendario base y la mediana y el rango de CAGR. Ordenado por CAGR mediano. Incluye las selecciones
-  de cada plazo. Se repite para cada universo y se acompaña del reporte de sensibilidad al arranque.
-- **`--offsets`:** el resumen por plazo (mediana, mínimo y máximo de CAGR y de capital final) y el detalle de
-  cada calendario. Dentro de `--sweep` reutiliza los calendarios ya calculados.
-- **Comparación N-0 vs. N-1 (dentro de `--sweep`):** después de la sensibilidad al arranque, una tabla por universo
-  con el CAGR y el capital final típicos (mediana de los calendarios) del modelo de siempre (N-0) y del skip-month
-  (N-1), la diferencia en puntos porcentuales y cuál gana en cada plazo. Las corridas del N-1 se guardan en SQLite
-  con `skip_months = 1` y se ven en la pestaña *N-0 vs N-1*.
-
 ### Top actual (`topwx actual`)
 
-Aplica a hoy la misma lógica del backtest: toma la lista actual del S&P 500 (con los alias de tickers),
+Toma la lista actual del S&P 500 (con los alias de tickers),
 calcula el retorno de las últimas N x 21 ruedas y muestra las `top_n` mejores con ponderación igual.
-Usa `[backtest] months` y `top_n` del `config.toml`, y acepta `--months`, `--top-n`, `--large-cap`,
-`--min-cap-billions`, `--no-cache` y `--config`. Por defecto: 4 meses y 4 acciones.
+Usa `[actual] months` y `top_n` del `config.toml`, y acepta `--months`, `--top-n`, `--large-cap`,
+`--min-cap-billions`, `--no-cache` y `--config`. Por defecto: 3 meses y 4 acciones.
 
-Reutiliza la base `data/topwx.db`: si el backtest ya descargó los precios hoy, los lee de ahí y solo baja lo que
+Reutiliza la base `data/topwx.db`: si ya se descargaron los precios hoy, los lee de ahí y solo baja lo que
 falte; si no, descarga la ventana reciente sin tocar el histórico guardado. Cada resultado se guarda en la tabla
 `actual_picks`. El último dato de la ventana es el precio más reciente disponible, que durante la
 rueda puede ser intradía.
 
 Además del Top, muestra:
 
-- **Suplentes:** los `[backtest] alternates` puestos siguientes al `top_n` (4 por defecto), con el mismo criterio
-  de ranking, para evaluar el reemplazo de alguna acción del top. No tienen peso asignado y no afectan el backtest
-  ni la comparación con la corrida anterior. Se guardan en la tabla `actual_alternates`.
+- **Suplentes:** los `[actual] alternates` puestos siguientes al `top_n` (4 por defecto), con el mismo criterio
+  de ranking, para evaluar el reemplazo de alguna acción del top. No tienen peso asignado y no afectan
+  la comparación con la corrida anterior. Se guardan en la tabla `actual_alternates`.
 - **Cambios vs. la corrida anterior:** qué tickers entran, salen y se mantienen respecto de la última selección
   guardada en `actual_picks` (mismo plazo y universo).
 - **Próximo rebalanceo:** el primer inicio de mes de la grilla "cada N meses" contada desde la primera corrida
-  guardada. Es una referencia: el backtest no tiene un ancla fija para el Top de hoy.
-- **Tickers excluidos:** los que tienen huecos de precios en la ventana no se pueden rankear (igual que en el
-  backtest) y quedan listados como advertencia en la consola y en el log.
+  guardada. Es una referencia.
+- **Tickers excluidos:** los que tienen huecos de precios en la ventana no se pueden rankear y quedan listados como advertencia en la consola y en el log.
 - **Seguimiento de selecciones anteriores (solo en la web):** para cada selección guardada en `actual_picks`, el
   retorno de ponderación igual entre el precio de cuando se eligió y el último precio disponible en la base,
-  sin pasar de los N meses que dura la tenencia. Pasado ese plazo figura como *cerrada*. Es una verificación fuera
-  del backtest, pero hace falta acumular selecciones (una por corrida con datos de un día nuevo) antes de que diga algo.
+  sin pasar de los N meses que dura la tenencia. Pasado ese plazo figura como *cerrada*. Hace falta acumular selecciones (una por corrida con datos de un día nuevo) antes de que diga algo.
 
 Correr el script dos veces con los mismos datos reemplaza el resultado en lugar de duplicarlo.
 
 ### Evaluador de empresas (`topwx evaluator`)
 
-Análisis fundamental de cada acción del **S&P 500 actual** (~500 empresas), sin backtest: una foto de hoy. Es una
+Análisis fundamental de cada acción del **S&P 500 actual** (~500 empresas), una foto de hoy. Es una
 sección aparte: **no usa ni modifica** los scores, el ranking, las tablas de precios ni `fundamentals` de los otros modelos. De ellos
 toma solo las listas de tickers (el S&P 500 actual de la base). Los datos salen de Yahoo Finance
 vía `gohoo` (`quoteSummary`, `fundamentals-timeseries` y el historial diario de 1 año: 3 requests por empresa, más uno del S&P 500; ~70 segundos en total) y no se guardan en SQLite:
@@ -261,7 +203,7 @@ sus métricas, nivel (`good`, `warn`, `bad`, `info`, `na`) y veredicto. Los umbr
 ### Visor (`topwx visor`)
 
 Tabla de **rendimientos, riesgo y comparación contra SPY** de las acciones de EE. UU. con capitalización mayor a 100 B (mega cap desde
-200 B) y de los 300 ETFs de mayor AUM (más los de `[visor] tickers`), sin backtest: una foto de hoy. Es una sección aparte: arma su
+200 B) y de los 300 ETFs de mayor AUM (más los de `[visor] tickers`), una foto de hoy. Es una sección aparte: arma su
 propio universo con el screener de Yahoo (`gohoo`) y no usa la base SQLite ni los otros modelos. Cada corrida baja de nuevo el
 historial de 6 años (con dividendos) de cada instrumento y reemplaza el JSON (~450 instrumentos, ~50 segundos).
 
@@ -323,7 +265,7 @@ topwx desviacion
 
 ### Modelo por score (`topwx quant`)
 
-Un score para cada acción del S&P 500 actual, **sin backtest**: es una foto de hoy. Corre dentro del pipeline, deja todo en
+Un score para cada acción del S&P 500 actual, es una foto de hoy. Corre dentro del pipeline, deja todo en
 SQLite (`quant_runs`, `fundamentals` y `ohlcv`) y en el JSON que lee la web.
 
 ```
@@ -420,11 +362,11 @@ con huecos o de tipo efectivo no entra (se cuenta en la web). Un aviso `TOP-GES-
 ## Configuración (`backend/config.toml`)
 
 Los valores de la columna «Por defecto» son los que se usan si la clave no está en el archivo; el `config.toml`
-incluido puede traer otros (por ejemplo más períodos y plazos en `[simulation]`).
+incluido puede traer otros.
 
 | Sección | Clave | Por defecto | Descripción |
 |---|---|---|---|
-| `[data]` | `history_years` | `12` | Años de histórico a descargar (composición y precios); debe superar el mayor período + 1 año de ranking |
+| `[data]` | `history_years` | `12` | Años de histórico a descargar (composición y precios) |
 | | `db_path` | `"data/topwx.db"` | Base SQLite |
 | | `historical_url` | CSV de `hanshof` | Composición histórica del S&P 500 |
 | | `wikipedia_url`, `wikipedia_changes_url` | páginas de Wikipedia | Lista actual y altas/bajas del índice |
@@ -435,23 +377,17 @@ incluido puede traer otros (por ejemplo más períodos y plazos en `[simulation]
 | | `price_overlap_days`, `stale_days`, `price_drift_tolerance` | `7`, `30`, `0.0001` | Actualización incremental: días de solape, días sin cotizar para dar un ticker de baja y diferencia que fuerza a rebajarlo completo |
 | | `shares_ttl_days` | `30` | Días que se reutilizan las acciones en circulación guardadas (cambian por trimestre); `--no-cache` las vuelve a pedir |
 | | `no_data_ttl_days` | `30` | Días que no se vuelve a pedir un ticker que Yahoo dijo que no existe o está dado de baja (`0` = pedirlos siempre) |
-| | `runs_keep_days` | `7` | Días con corridas del backtest que se conservan en SQLite (mínimo 1); ver [Limpieza de la base](#limpieza-de-la-base) |
-| `[backtest]` | `start_date`, `end_date` | `""` | Período a evaluar (`"YYYY-MM-DD"`); vacío = automático |
-| | `backtest_years` | `5` | Años hacia atrás desde `end_date` si `start_date` está vacío |
-| | `periods_years` | `[3, 5, 10]` | Períodos (años) que se simulan; el sitio deja elegir entre ellos. `--years N` corre uno solo |
-| | `months` | `4` | Plazo del backtest normal: ranking de N meses y rebalanceo cada N meses |
-| | `initial_capital` | `1000` | Capital inicial (US$) |
-| | `top_n` | `4` | Cantidad de acciones por rebalanceo |
-| | `commission` | `0.0005` | Comisión por lado (0,05%): se cobra al armar la cartera y por las posiciones que cambian en cada rebalanceo |
+| `[actual]` | `months` | `3` | Plazo del Top actual: ranking de N meses y rebalanceo cada N meses |
+| | `top_n` | `4` | Cantidad de acciones del Top |
 | | `alternates` | `4` | Suplentes del Top actual: puestos posteriores al `top_n` que se muestran como reemplazo posible (`0` = ninguno) |
 | | `trading_days_per_month` | `21` | Ruedas por mes para convertir meses en ventana de ranking |
 | `[tickers.aliases]` | `VIEJO = "NUEVO"` | 6 renombres | Unifica símbolos renombrados |
 | `[universe]` | `min_cap_billions` | `10` | Umbral de `--large-cap` (miles de millones de US$) |
-| | `sweep_min_cap_billions` | `[0, 10, 200]` | Universos que corre `--sweep` por defecto (0 = índice completo) |
-| `[output]` | `report_json` | `"output/report.json"` | JSON de datos (Top actual, ETFs, modelo por score y backtest) que lee `topwx site` |
+| | `sweep_min_cap_billions` | `[0, 10, 200]` | Universos del Top actual que corre el pipeline (0 = índice completo) |
+| `[output]` | `report_json` | `"output/report.json"` | JSON de datos (Top actual, ETFs, modelo por score) que lee `topwx site` |
 | | `history_file` | `"history/history.json"` | Historial del Top actual, suplentes y ETFs, versionado en git (ver [Historial en JSON](#historial-en-json)); `""` = desactivado |
 | | `log_dir` | `"log"` | Carpeta de los logs |
-| | `backtest_log`, `actual_log`, `etfq_log`, `quant_log` | `topwx_*.log` | Nombres de los archivos de log |
+| | `actual_log`, `etfq_log`, `quant_log` | `topwx_*.log` | Nombres de los archivos de log |
 | `[etfq]` | `horizons_months` | `[3, 6, 12]` | Plazos del retorno ajustado por riesgo; el score es el promedio de sus cocientes |
 | | `min_vol` | `0.01` | Volatilidad anual mínima para entrar al ranking (1%): los ETFs por debajo son de tipo efectivo (letras del Tesoro, bonos ultracortos) y quedan fuera; `0` = rankear todos |
 | | `risk_free_ticker` | `"VUSB"` | ETF cuyo retorno se resta al de cada ETF (referencia libre de riesgo); `""` = no restar |
@@ -470,7 +406,6 @@ incluido puede traer otros (por ejemplo más períodos y plazos en `[simulation]
 | | `w_step` | `0.01` | Los pesos finales se redondean a múltiplos de `w_step` (`0.01` = porcentajes enteros; `0` = sin redondear) |
 | | `mu_shrink`, `risk_free`, `equity_premium` | `0.25`, `0.04`, `0.05` | Retorno esperado = `mu_shrink` x retorno de los últimos 12 meses + el resto x (`risk_free` + `equity_premium`); `risk_free` también para el Sharpe |
 | | `fundamentals_ttl_days` | `7` | Días que se reutilizan los datos financieros descargados |
-| `[simulation]` | `months` | `[3, 4, 6, 8, 12]` | Plazos que comparan `--sweep` y `--offsets` |
 
 ## Salidas y depuración
 
@@ -499,7 +434,7 @@ La base SQLite es **solo caché**: todo lo que contiene se puede volver a bajar 
 `actual_picks`, `actual_alternates` y `etf_scores` (de ahí salen la comparación con la corrida anterior, el calendario de
 rebalanceo y el seguimiento). Ese historial se guarda además en `backend/history/history.json`, que **sí se versiona en git**:
 
-- Al terminar cualquier comando que exporta (`backtest`, `actual`, `etf`, `quant`, `export`, `pipeline`) se reescribe el
+- Al terminar cualquier comando que exporta (`actual`, `etfq`, `quant`, `export`, `pipeline`) se reescribe el
   archivo con el contenido actual de esas tres tablas (una fila por línea, para que `git diff` se lea bien). Si no hubo
   cambios, no se toca.
 - Al arrancar cualquier comando, si la base no tiene historial (base nueva, caché de CI perdido) se restaura desde el archivo.
@@ -519,7 +454,6 @@ historial en otro entorno basta con clonar el repositorio.
 | `no_data_tickers` | Tickers que Yahoo dijo que no existen o están dados de baja y la fecha de consulta (no se vuelven a pedir durante `no_data_ttl_days`) |
 | `shares` | Acciones en circulación actuales (para la capitalización aproximada) |
 | `meta` | Fechas de descarga y rango de precios (control del caché) |
-| `runs`, `selections`, `equity` | Cada corrida: parámetros, selecciones y curva de capital |
 | `etf_scores` | Histórico del ranking de ETFs de Vanguard por corrida (fecha de datos, posición, score, volatilidad, caída máxima, distancia a la SMA200, retornos por plazo). Ya no se escribe: se conserva por el historial en git |
 | `etfq_category` | Categoría de cada ETF de las gestoras y el día en que se bajó (caché de `[etfq] category_ttl_days`) |
 | `etfq_runs` | Último resultado de los ETFs por gestora (JSON: ranking con momentum, TER, AUM y calidad) |
@@ -530,26 +464,20 @@ historial en otro entorno basta con clonar el repositorio.
 
 ### Limpieza de la base
 
-Cada backtest guarda cientos de corridas (parámetros, selecciones y curva de capital) y el informe solo usa la última de
-cada combinación del día más reciente. Para que la base no crezca sin límite:
+`topwx prune` (que `topwx pipeline` corre como último paso; se omite con `--skip-prune`) borra:
 
-- Al terminar `topwx backtest` (y por lo tanto `topwx pipeline`) se borran las corridas de más de
-  `[data] runs_keep_days` días (contados desde el último día con corridas) y las que otra corrida del mismo día
-  reemplaza: las que tienen el mismo universo, período, plazo, desfase y modelo (N-0 o N-1), que es lo que
-  identifica una corrida en el informe. Es rápido, así que se hace en cada ejecución. Compactar el archivo
-  (`VACUUM`) es lo lento: se hace como mucho una vez por día.
-- Para forzarlo a mano: `topwx prune` (o `--keep-days N`). Además de las corridas, esa limpieza completa
-  (que `topwx pipeline` corre como último paso; se omite con `--skip-prune`) borra:
-  - los precios anteriores a la ventana de `[data] history_years`;
-  - los datos de caché ya vencidos (acciones en circulación, datos financieros y tickers sin datos), y luego compacta
-    la base.
-- No se toca `actual_picks` ni `etf_scores` (historial del Top actual y de los ETFs: de ahí salen el calendario de
-  rebalanceo, la comparación con la corrida anterior y el seguimiento; pesan muy poco) ni los precios dentro de la
-  ventana (el backtest los necesita). Los logs de `log/` se sobrescriben en cada corrida, no se acumulan.
+- los precios anteriores a la ventana de `[data] history_years`;
+- los datos de caché ya vencidos (acciones en circulación, datos financieros y tickers sin datos), y luego compacta
+  la base.
+
+No se toca `actual_picks` ni `etf_scores` (historial del Top actual y de los ETFs: de ahí salen el calendario de
+rebalanceo, la comparación con la corrida anterior y el seguimiento; pesan muy poco) ni los precios dentro de la
+ventana. Los logs de `log/` se sobrescriben en cada corrida, no se acumulan. Las tablas `runs`, `selections` y `equity`
+del antiguo backtest se eliminan al abrir la base (migración v6).
 
 ### Depuración
 
-Cada ejecución escribe `log/topwx_backtest.log` (o `log/topwx_actual.log`) con nivel DEBUG: respuestas HTTP, forma de las
+Cada ejecución escribe `log/topwx_actual.log` (o el de su comando) con nivel DEBUG: respuestas HTTP, forma de las
 tablas, tickers sin datos, filtros de capitalización y retornos por período. El log se sobrescribe en cada
 corrida; la consola muestra solo el nivel INFO. Los avisos y errores llevan un ID estable (`TOP-BKT-003: ...`).
 
@@ -569,7 +497,7 @@ Formato: `TOP-<ÁREA>-<NNN>`.
 | `CFG` | Configuración y fechas |
 | `NET` | Descargas (Yahoo, GitHub, Wikipedia) |
 | `DAT` | Calidad y faltantes de datos |
-| `BKT` | Backtest |
+| `BKT` | Ranking de precios |
 | `ACT` | Top actual |
 | `ETF` | Referencia libre de riesgo de los ETFs |
 | `GES` | ETFs por gestora |
@@ -578,13 +506,11 @@ Formato: `TOP-<ÁREA>-<NNN>`.
 
 **Aviso** = se continúa con lo que haya. **Error** = la operación se corta o falla.
 
-Para buscar en el log: `grep TOP-BKT backend/log/topwx_backtest.log`.
+Para buscar en el log: `grep TOP-BKT backend/log/topwx_actual.log`.
 
 | ID | Nivel | Qué significa | Qué hacer |
 |---|---|---|---|
 | `TOP-CFG-001` | Aviso | No existe el archivo de configuración | Se usan los valores por defecto. Crea config.toml o pasa --config con la ruta correcta. |
-| `TOP-CFG-002` | Error | start_date no es anterior a end_date | Corrige [backtest] start_date / end_date o backtest_years en config.toml. |
-| `TOP-CFG-003` | Aviso | El período del backtest empieza antes del histórico descargado | Sube [data] history_years (debe superar el mayor período + 1 año). |
 | `TOP-CFG-004` | Error | Sección o clave desconocida en la configuración | Casi siempre es un typo en config.toml: compáralo con backend/config.toml. |
 | `TOP-CFG-005` | Error | Valor inválido en la configuración | Corrige en config.toml las claves que indica el mensaje (por ejemplo `batch_size` o `months` en 0, o una fracción fuera de 0 a 1). |
 | `TOP-NET-001` | Error | Falló la descarga de la composición del índice | Revisa la conexión; se usa lo guardado en SQLite. Reintenta o usa --no-cache. |
@@ -629,10 +555,10 @@ Para buscar en el log: `grep TOP-BKT backend/log/topwx_backtest.log`.
 ## Estructura y desarrollo
 
 ```
-backend/           # Go: backtest, Top actual, ranking de ETFs, modelo por score, evaluador de empresas, visor, datos del sitio y base SQLite
+backend/           # Go: Top actual, ranking de ETFs, modelo por score, evaluador de empresas, visor, datos del sitio y base SQLite
   config.toml         # configuración
   history/            # datos que se versionan en git: el historial
-  cmd/topwx/           # línea de comandos: backtest, actual, etfq, quant, evaluator, visor, desviacion, export, site, prune y pipeline
+  cmd/topwx/           # línea de comandos: actual, etfq, quant, evaluator, visor, desviacion, export, site, prune y pipeline
   internal/           # la lógica, un paquete por responsabilidad (internal/site genera los datos del sitio)
   output/             # JSON de datos que lee topwx site (report.json, evaluator.json, visor.json); se crea solo
 frontend/             # app Vue (Vite) del sitio; public/data y el resto de public/ los genera topwx site (no se versionan)
@@ -640,20 +566,19 @@ frontend/             # app Vue (Vite) del sitio; public/data y el resto de publ
 
 | Comando | Para qué sirve |
 |---|---|
-| `topwx backtest` | Backtest Point-in-Time, comparación de plazos y sensibilidad al calendario de arranque |
 | `topwx actual` | Top N de hoy: las acciones del S&P 500 con mejor retorno en el plazo configurado |
-| `topwx etfq` | ETFs de iShares, Vanguard, SPDR, Invesco y Schwab: momentum y calidad (TER y AUM) dentro de su categoría (sin backtest) |
-| `topwx quant` | Modelo por score: scores de momentum, de salud financiera y técnico del S&P 500 y Markowitz sobre las mejores (sin backtest) |
+| `topwx etfq` | ETFs de iShares, Vanguard, SPDR, Invesco y Schwab: momentum y calidad (TER y AUM) dentro de su categoría |
+| `topwx quant` | Modelo por score: scores de momentum, de salud financiera y técnico del S&P 500 y Markowitz sobre las mejores |
 | `topwx evaluator` | Evaluador de empresas: análisis fundamental del S&P 500; escribe `output/evaluator.json` |
 | `topwx visor` | Visor: rendimientos, riesgo y comparación contra SPY de las acciones grandes y los ETFs de mayor AUM; escribe `output/visor.json` |
 | `topwx desviacion` | Canal de desviación estándar del S&P 500, ETF e IPSA; escribe `output/desviacion/` |
-| `topwx pipeline` | Pipeline completo: backtest (todos los períodos y universos) + Top actual de cada universo + ETFs + modelo por score + evaluador + visor + desviación estándar + JSON + datos del sitio + limpieza |
-| `topwx prune` | Limpieza de lo viejo: corridas del backtest y caché vencida (el pipeline la corre al final) |
+| `topwx pipeline` | Pipeline completo: Top actual de cada universo + ETFs + modelo por score + evaluador + visor + desviación estándar + JSON + datos del sitio + limpieza |
+| `topwx prune` | Limpieza de lo viejo: caché vencida y precios fuera de la ventana (el pipeline la corre al final) |
 | `topwx site` | Genera los datos del sitio en `frontend/` (app Vue; `npm run build` arma la SPA) |
 | `topwx export` | Escribe el JSON en `output/report.json` (lo hacen solos los comandos al terminar) |
 | `backend/data/`, `backend/log/` | Base SQLite y logs; se crean solos |
 
-El detalle de los paquetes de `backend/internal/` (config, db, repo, yahoo, market, engine, backtest, actual, etf, etfq, quant,
+El detalle de los paquetes de `backend/internal/` (config, db, repo, yahoo, market, engine, actual, etf, etfq, quant,
 report, cleanup, pipeline...) está en [`backend/README.md`](backend/README.md).
 
 **Sitio: datos (`backend/internal/site/`)**
@@ -668,7 +593,6 @@ report, cleanup, pipeline...) está en [`backend/README.md`](backend/README.md).
 | `desviacion_page.go` | Desviación estándar: copia `output/desviacion/` a `public/desviacion/` y arma el selector de universos |
 | `table_data.go` | Filas de las tablas grandes: las saca del JSON de la página y las escribe en `public/tablas/<nombre>.json` (claves cortas que lee `table.js`) |
 | `visor_page.go`, `visor_format.go` | Visor: la página lleva solo pestañas y encabezados; cada sección va a `public/visor/<sección>.json` con las celdas ya formateadas y los valores crudos para filtrar, ordenar y descargar CSV |
-| `lab_page.go`, `chart.go` | Lab: un JSON por vista, universo y período (`lab/<vista>/<universo>-<años>.json`); gráficos SVG |
 | `about_page.go` | About: qué se muestra, conceptos, fuentes y límites |
 | `format.go`, `table.go` | Formato es-AR (porcentajes, dinero, miles) y piezas comunes de las tablas (encabezados, filas, celdas, clases de color) |
 
@@ -677,18 +601,17 @@ report, cleanup, pipeline...) está en [`backend/README.md`](backend/README.md).
 | Ruta | Responsabilidad |
 |---|---|
 | `index.html`, `vite.config.js` | Entrada de Vite (metas, tema) y configuración: `SITE_BASE`, copias de `index.html` por página y `404.html`, y vitest |
-| `src/main.js`, `App.vue`, `router.js`, `pages.js` | Arranque, raíz, rutas `.html` (`lab.html` redirige a `lab-backtest.html`) y lista de páginas |
+| `src/main.js`, `App.vue`, `router.js`, `pages.js` | Arranque, raíz, rutas `.html` y lista de páginas |
 | `src/components/AppShell.vue` | Cáscara común de todas las páginas |
 | `src/views/*.vue` | Una vista por página |
-| `src/components/` | Tablas (`DataTable`, `TableCell`, `SortHeader`, `Pager`, `Hint`) y piezas del Lab (`LabBar`, `LabRange`, `LabRows`, `LabChart`) |
-| `src/composables/` | `usePage` (JSON de página), `useTheme`, `useEmpresa`, `useLab`, `useColumnasEstables` (el ancho de cada columna solo crece, así no se corren al paginar o filtrar) |
+| `src/components/` | Tablas (`DataTable`, `TableCell`, `SortHeader`, `Pager`, `Hint`) |
+| `src/composables/` | `usePage` (JSON de página), `useTheme`, `useEmpresa`, `useColumnasEstables` (el ancho de cada columna solo crece, así no se corren al paginar o filtrar) |
 | `src/lib/desviacion.js` | Desviación estándar: baja el universo elegido, arma resumen, señales y ranking, y dibuja en SVG el canal de 10 y 5 años de cada instrumento |
 | `src/lib/table.js` | Lógica pura de las tablas: filtros, búsqueda, orden y paginación. Las tablas grandes (Modelo por score, ETFs por gestora y Evaluador) bajan sus filas de `tablas/<nombre>.json` y pintan solo la página actual; las chicas (Top actual) llevan las filas en `data/<página>.json` |
 | `src/lib/visor.js` | Visor (con `VisorView.vue`): baja `visor/<sección>.json` al abrir cada pestaña, filtra, ordena y pinta solo las 12 filas de la página actual |
 | `src/lib/empresa.js`, `fetch-json.js` | Clave de la ficha según el hash y descarga de JSON con caché (la ficha incluye los diagramas de flujos) |
 | `tools/grafo/` | Datos del grafo (Python, solo biblioteca estándar): `catalogo.py` (empresas y enlaces curados), `sec.py` (cliente de la SEC con reintentos), `extraer_10k/13f/8k.py`, `calidad.py` (validación), `grafo_tech.py` (escribe `frontend/public/grafo/grafo.json`), `actualizar.py` (pipeline) y `test_grafo.py` (`python -m unittest test_grafo`). Lo corre cada lunes `.github/workflows/grafo.yml`, que necesita el secret `SEC_USER_AGENT` |
 | `src/lib/grafo.js` | Grafo de empresas tecnológicas (con `GrafoView.vue`): dibuja `public/grafo/grafo.json` en un canvas (grafo, burbujas y burbujas 3D) con filtros y evidencia |
-| `src/lib/chart.js` | Cursor y cuadro de valores de los gráficos de capital |
 | `src/lib/hint-pop.js`, `bunny.js`, `links.js` | Globo de ayuda táctil, conejito del pie y navegación SPA con los enlaces que arma Go |
 | `src/styles/site.css` | Estilos, temas y reglas para móvil (≤ 640 px) |
 | `src/**/*.test.js` | Tests de la lógica y los componentes (vitest + jsdom + @vue/test-utils) |
@@ -697,7 +620,7 @@ report, cleanup, pipeline...) está en [`backend/README.md`](backend/README.md).
 
 El sitio está pensado para PC y smartphones: en móvil las pestañas se acomodan en varias filas, las tablas se desplazan de lado con la primera columna fija, los campos y botones tienen tamaño táctil y las ayudas (`?`) se abren con un toque.
 
-Los tests de Go están junto al código (`visor_test.go`, `pages_test.go`, `lab_test.go`) y generan los datos con JSON de ejemplo; `lab_test.go` también fija el contrato entre `chart.go` y `chart.js`.
+Los tests de Go están junto al código (`visor_test.go`, `pages_test.go`) y generan los datos con JSON de ejemplo.
 
 **Agregar algo nuevo.** Un comando: una fila en `commands` (`backend/cmd/topwx/main.go`) y su `runX` en `commands.go`. Una página del sitio: un `<nombre>_page.go` que arma los datos, una plantilla en `templates/`, su paso en `build.go` y, si lleva pestaña, una entrada en `tabs` (`shell.go`); las tablas reutilizan `table.go`, `partials.html` y `static/table.js`.
 

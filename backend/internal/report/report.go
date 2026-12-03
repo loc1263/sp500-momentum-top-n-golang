@@ -1,4 +1,4 @@
-// Package report arma el JSON que lee el sitio (topwx site) (Top actual + backtest + ETFs + modelo por score) con los últimos
+// Package report arma el JSON que lee el sitio (topwx site) (Top actual + ETFs + modelo por score) con los últimos
 // resultados guardados en SQLite.
 //
 // Fecha: 2026-11-19
@@ -8,7 +8,6 @@ import (
 	"bytes"
 	"database/sql"
 	"encoding/json"
-	"math"
 	"os"
 	"path/filepath"
 	"sort"
@@ -21,76 +20,8 @@ import (
 	"topwx/internal/history"
 	"topwx/internal/logx"
 	"topwx/internal/market"
-	"topwx/internal/model"
 	"topwx/internal/repo"
 )
-
-type EquityPoint struct {
-	Date    string  `json:"date"`
-	Capital float64 `json:"capital"`
-}
-
-type HistoryPick struct {
-	Rank   int     `json:"rank"`
-	Ticker string  `json:"ticker"`
-	Return float64 `json:"return"`
-}
-
-type HistoryEntry struct {
-	Date    string        `json:"date"`
-	Picks   []HistoryPick `json:"picks"`
-	Capital *float64      `json:"capital"`
-	Gain    *float64      `json:"gain"`
-}
-
-type Calendar struct {
-	Offset         int            `json:"offset"`
-	StartDate      string         `json:"start_date"`
-	EndDate        string         `json:"end_date"`
-	FinalCapital   float64        `json:"final_capital"`
-	TotalReturn    float64        `json:"total_return"`
-	CAGR           float64        `json:"cagr"`
-	Rebalances     int            `json:"rebalances"`
-	FirstRebalance *string        `json:"first_rebalance"`
-	Equity         []EquityPoint  `json:"equity"`
-	History        []HistoryEntry `json:"history"`
-}
-
-type Halves struct {
-	Split  string   `json:"split"`
-	First  *float64 `json:"first"`
-	Second *float64 `json:"second"`
-}
-
-type TermSummary struct {
-	Calendars     int     `json:"calendars"`
-	CagrMedian    float64 `json:"cagr_median"`
-	CagrMin       float64 `json:"cagr_min"`
-	CagrMax       float64 `json:"cagr_max"`
-	CapitalMedian float64 `json:"capital_median"`
-	CapitalMin    float64 `json:"capital_min"`
-	CapitalMax    float64 `json:"capital_max"`
-	Halves        Halves  `json:"halves"`
-}
-
-type Term struct {
-	Months    int         `json:"months"`
-	Calendars []Calendar  `json:"calendars"`
-	Summary   TermSummary `json:"summary"`
-}
-
-type Period struct {
-	Years     float64 `json:"years"`
-	StartDate string  `json:"start_date"`
-	EndDate   string  `json:"end_date"`
-	Terms     []Term  `json:"terms"`
-}
-
-type Universe struct {
-	MinCapBillions *float64 `json:"min_cap_billions"`
-	Label          string   `json:"label"`
-	Periods        []Period `json:"periods"`
-}
 
 type TrackPick struct {
 	Ticker string  `json:"ticker"`
@@ -138,25 +69,17 @@ type Actual struct {
 }
 
 type Settings struct {
-	TopN           int       `json:"top_n"`
-	Months         int       `json:"months"`
-	InitialCapital float64   `json:"initial_capital"`
-	Commission     float64   `json:"commission"`
-	Terms          []int     `json:"terms"`
-	BacktestYears  float64   `json:"backtest_years"`
-	MinCapBillions float64   `json:"min_cap_billions"`
-	PeriodsYears   []float64 `json:"periods_years"`
+	TopN   int `json:"top_n"`
+	Months int `json:"months"`
 }
 
 type Report struct {
-	GeneratedAt  string          `json:"generated_at"`
-	RunDate      *string         `json:"run_date"`
-	Settings     Settings        `json:"settings"`
-	Actual       []Actual        `json:"actual"`
-	Quant        json.RawMessage `json:"quant"`
-	Etfq         json.RawMessage `json:"etfq"`
-	Backtest     []Universe      `json:"backtest"`
-	BacktestSkip []Universe      `json:"backtest_skip"`
+	GeneratedAt string          `json:"generated_at"`
+	RunDate     *string         `json:"run_date"`
+	Settings    Settings        `json:"settings"`
+	Actual      []Actual        `json:"actual"`
+	Quant       json.RawMessage `json:"quant"`
+	Etfq        json.RawMessage `json:"etfq"`
 }
 
 func strPtr(s string) *string {
@@ -171,250 +94,6 @@ func capPtr(cap float64) *float64 {
 		return nil
 	}
 	return &cap
-}
-
-func latestRuns(d *sql.DB) (string, map[repo.RunKey]repo.RunRow, error) {
-	lastDay, err := repo.LatestRunDay(d)
-	if err != nil || lastDay == "" {
-		return "", nil, err
-	}
-	rows, err := repo.RunsOfDay(d, lastDay)
-	if err != nil {
-		return "", nil, err
-	}
-	latest := map[repo.RunKey]repo.RunRow{}
-	for _, r := range rows {
-		var params map[string]any
-		if json.Unmarshal([]byte(r.Params), &params) != nil {
-			continue
-		}
-		if key, ok := repo.ParseRunKey(params); ok {
-			latest[key] = r
-		}
-	}
-	return lastDay, latest, nil
-}
-
-func runDetail(d *sql.DB, runID int64, initialCapital float64) ([]EquityPoint, []HistoryEntry, error) {
-	curve, err := repo.EquityCurve(d, runID)
-	if err != nil {
-		return nil, nil, err
-	}
-	equity := make([]EquityPoint, len(curve))
-	capByDate := make(map[string]float64, len(curve))
-	for i, e := range curve {
-		equity[i] = EquityPoint{e.Date, e.Capital}
-		capByDate[e.Date] = e.Capital
-	}
-	sels, err := repo.Selections(d, runID)
-	if err != nil {
-		return nil, nil, err
-	}
-	var dates []string
-	byDate := map[string][]HistoryPick{}
-	for _, s := range sels {
-		if _, ok := byDate[s.Date]; !ok {
-			dates = append(dates, s.Date)
-		}
-		byDate[s.Date] = append(byDate[s.Date], HistoryPick{s.Rank, s.Ticker, s.Return})
-	}
-	sort.Strings(dates)
-	history := make([]HistoryEntry, 0, len(dates))
-	for _, day := range dates {
-		h := HistoryEntry{Date: day, Picks: byDate[day]}
-		if c, ok := capByDate[day]; ok {
-			cc, g := c, c/initialCapital-1
-			h.Capital, h.Gain = &cc, &g
-		}
-		history = append(history, h)
-	}
-	return equity, history, nil
-}
-
-const minHalfDays = 90
-
-func halves(calendars []Calendar) (Halves, error) {
-	base := calendars[0]
-	for _, c := range calendars {
-		if c.Offset == 0 {
-			base = c
-			break
-		}
-	}
-	start, err := dateutil.Parse(base.StartDate)
-	if err != nil {
-		return Halves{}, err
-	}
-	end, err := dateutil.Parse(base.EndDate)
-	if err != nil {
-		return Halves{}, err
-	}
-	mid := start.AddDate(0, 0, dateutil.DaysBetween(start, end)/2)
-	var firsts, seconds []float64
-	cagr := func(v0 float64, d0 time.Time, v1 float64, d1 time.Time) *float64 {
-		days := dateutil.DaysBetween(d0, d1)
-		if days < minHalfDays || !(v0 > 0) {
-			return nil
-		}
-		v := math.Pow(v1/v0, 365.25/float64(days)) - 1
-		return &v
-	}
-	for _, c := range calendars {
-		if len(c.Equity) == 0 {
-			continue
-		}
-		type point struct {
-			d time.Time
-			v float64
-		}
-		pts := make([]point, len(c.Equity))
-		for i, e := range c.Equity {
-			day, err := dateutil.Parse(e.Date)
-			if err != nil {
-				return Halves{}, err
-			}
-			pts[i] = point{day, e.Capital}
-		}
-		best := pts[0]
-		bestDist := absInt(dateutil.DaysBetween(mid, best.d))
-		for _, p := range pts[1:] {
-			if dist := absInt(dateutil.DaysBetween(mid, p.d)); dist < bestDist {
-				best, bestDist = p, dist
-			}
-		}
-		if v := cagr(pts[0].v, pts[0].d, best.v, best.d); v != nil {
-			firsts = append(firsts, *v)
-		}
-		if v := cagr(best.v, best.d, pts[len(pts)-1].v, pts[len(pts)-1].d); v != nil {
-			seconds = append(seconds, *v)
-		}
-	}
-	h := Halves{Split: dateutil.Day(mid)}
-	if len(firsts) > 0 {
-		m := model.Median(firsts)
-		h.First = &m
-	}
-	if len(seconds) > 0 {
-		m := model.Median(seconds)
-		h.Second = &m
-	}
-	return h, nil
-}
-
-func absInt(x int) int {
-	if x < 0 {
-		return -x
-	}
-	return x
-}
-
-func termSummary(calendars []Calendar) (TermSummary, error) {
-	cagrs, finals := make([]float64, len(calendars)), make([]float64, len(calendars))
-	for i, c := range calendars {
-		cagrs[i], finals[i] = c.CAGR, c.FinalCapital
-	}
-	h, err := halves(calendars)
-	if err != nil {
-		return TermSummary{}, err
-	}
-	return TermSummary{
-		Calendars: len(calendars), CagrMedian: model.Median(cagrs), CagrMin: minOf(cagrs), CagrMax: maxOf(cagrs),
-		CapitalMedian: model.Median(finals), CapitalMin: minOf(finals), CapitalMax: maxOf(finals), Halves: h,
-	}, nil
-}
-
-func minOf(x []float64) float64 {
-	m := x[0]
-	for _, v := range x {
-		m = math.Min(m, v)
-	}
-	return m
-}
-
-func maxOf(x []float64) float64 {
-	m := x[0]
-	for _, v := range x {
-		m = math.Max(m, v)
-	}
-	return m
-}
-
-func backtest(d *sql.DB, latest map[repo.RunKey]repo.RunRow, initialCapital float64, skipMonths int) ([]Universe, error) {
-	keys := make([]repo.RunKey, 0, len(latest))
-	for k := range latest {
-		if k.Skip == skipMonths {
-			keys = append(keys, k)
-		}
-	}
-	sort.Slice(keys, func(a, b int) bool { return keys[a].Less(keys[b]) })
-
-	type termKey struct {
-		cap, years float64
-		months     int
-	}
-	grouped := map[termKey][]Calendar{}
-	var caps []float64
-	yearsOf := map[float64][]float64{}
-	monthsOf := map[[2]float64][]int{}
-	for _, k := range keys {
-		row := latest[k]
-		equity, history, err := runDetail(d, row.ID, initialCapital)
-		if err != nil {
-			return nil, err
-		}
-		cal := Calendar{Offset: k.Offset, StartDate: row.StartDate, EndDate: row.EndDate, FinalCapital: row.FinalCapital,
-			TotalReturn: row.TotalReturnPct / 100, CAGR: row.CAGRPct / 100, Rebalances: len(history), Equity: equity, History: history}
-		if len(history) > 0 {
-			cal.FirstRebalance = &history[0].Date
-		}
-		tk := termKey{k.Cap, k.Years, k.Months}
-		if _, seen := grouped[tk]; !seen {
-			if len(yearsOf[k.Cap]) == 0 {
-				caps = append(caps, k.Cap)
-			}
-			if !containsF(yearsOf[k.Cap], k.Years) {
-				yearsOf[k.Cap] = append(yearsOf[k.Cap], k.Years)
-			}
-			pk := [2]float64{k.Cap, k.Years}
-			monthsOf[pk] = append(monthsOf[pk], k.Months)
-		}
-		grouped[tk] = append(grouped[tk], cal)
-	}
-	sort.Float64s(caps)
-	out := make([]Universe, 0, len(caps))
-	for _, cap := range caps {
-		years := yearsOf[cap]
-		sort.Float64s(years)
-		u := Universe{MinCapBillions: capPtr(cap), Label: market.Label(cap)}
-		for _, y := range years {
-			months := monthsOf[[2]float64{cap, y}]
-			sort.Ints(months)
-			p := Period{Years: y}
-			for _, m := range months {
-				cals := grouped[termKey{cap, y, m}]
-				sort.SliceStable(cals, func(a, b int) bool { return cals[a].Offset < cals[b].Offset })
-				sum, err := termSummary(cals)
-				if err != nil {
-					return nil, err
-				}
-				p.Terms = append(p.Terms, Term{Months: m, Calendars: cals, Summary: sum})
-			}
-			base := p.Terms[0].Calendars[0]
-			p.StartDate, p.EndDate = base.StartDate, base.EndDate
-			u.Periods = append(u.Periods, p)
-		}
-		out = append(out, u)
-	}
-	return out, nil
-}
-
-func containsF(list []float64, v float64) bool {
-	for _, x := range list {
-		if x == v {
-			return true
-		}
-	}
-	return false
 }
 
 func termEnd(bought time.Time, months int) time.Time {
@@ -501,9 +180,18 @@ func buildActual(d *sql.DB, today time.Time) ([]Actual, error) {
 		cap    float64
 		months int
 	}
+	// Por universo se muestra solo la corrida más reciente: si el plazo cambió el mismo día, la anterior no debe seguir apareciendo.
 	latest := map[key]string{}
+	newest := map[float64]string{}
 	for _, r := range rows {
-		latest[key{r.Cap, r.Months}] = r.RunAt
+		if r.RunAt > newest[r.Cap] {
+			newest[r.Cap] = r.RunAt
+		}
+	}
+	for _, r := range rows {
+		if r.RunAt == newest[r.Cap] {
+			latest[key{r.Cap, r.Months}] = r.RunAt
+		}
 	}
 	keys := make([]key, 0, len(latest))
 	for k := range latest {
@@ -566,39 +254,14 @@ func buildActual(d *sql.DB, today time.Time) ([]Actual, error) {
 }
 
 func Build(d *sql.DB, cfg config.Config, today time.Time) (*Report, error) {
-	bt := cfg.Backtest
-	runDay, latest, err := latestRuns(d)
+	lastRunAt, err := repo.LatestPickRunAt(d)
 	if err != nil {
 		return nil, err
 	}
-	if bt.StartDate == "" {
-		wanted := map[float64]bool{}
-		for _, y := range bt.PeriodsYears {
-			wanted[y] = true
-		}
-		for k := range latest {
-			if !wanted[k.Years] {
-				delete(latest, k)
-			}
-		}
+	runDay := ""
+	if len(lastRunAt) >= 10 {
+		runDay = lastRunAt[:10]
 	}
-	bk, err := backtest(d, latest, bt.InitialCapital, 0)
-	if err != nil {
-		return nil, err
-	}
-	skip, err := backtest(d, latest, bt.InitialCapital, 1)
-	if err != nil {
-		return nil, err
-	}
-	var years []float64
-	for _, u := range bk {
-		for _, p := range u.Periods {
-			if !containsF(years, p.Years) {
-				years = append(years, p.Years)
-			}
-		}
-	}
-	sort.Float64s(years)
 	act, err := buildActual(d, today)
 	if err != nil {
 		return nil, err
@@ -619,17 +282,9 @@ func Build(d *sql.DB, cfg config.Config, today time.Time) (*Report, error) {
 	}
 	return &Report{
 		GeneratedAt: time.Now().Format("2006-01-02T15:04:05"), RunDate: strPtr(runDay),
-		Settings: Settings{TopN: bt.TopN, Months: bt.Months, InitialCapital: bt.InitialCapital, Commission: bt.Commission,
-			Terms: cfg.Simulation.Months, BacktestYears: bt.BacktestYears, MinCapBillions: cfg.Universe.MinCapBillions, PeriodsYears: years},
-		Actual: act, Quant: quant, Etfq: etfq, Backtest: nonNil(bk), BacktestSkip: nonNil(skip),
+		Settings: Settings{TopN: cfg.Actual.TopN, Months: cfg.Actual.Months},
+		Actual:   act, Quant: quant, Etfq: etfq,
 	}, nil
-}
-
-func nonNil(u []Universe) []Universe {
-	if u == nil {
-		return []Universe{}
-	}
-	return u
 }
 
 func Export(cfg config.Config) (string, error) {
@@ -659,6 +314,6 @@ func Export(cfg config.Config) (string, error) {
 		return "", err
 	}
 	abs, _ := filepath.Abs(path)
-	logx.Infof("JSON para el sitio guardado: %s (%d universos de backtest, %d Top actual)", abs, len(rep.Backtest), len(rep.Actual))
+	logx.Infof("JSON para el sitio guardado: %s (%d Top actual)", abs, len(rep.Actual))
 	return path, nil
 }
