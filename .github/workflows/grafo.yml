@@ -21,19 +21,20 @@ jobs:
     permissions:
       contents: write # commit de los datos
       actions: write # lanzar la publicación del sitio
-    env:
-      SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
     steps:
+      # El secret solo se expone a los pasos que lo usan, no a las acciones de terceros ni al resto de los pasos.
       - name: Verificar el secret
+        env:
+          SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
         run: |
           if [ -z "$SEC_USER_AGENT" ]; then
             echo "::error::Falta el secret SEC_USER_AGENT (formato: Nombre correo@dominio)."
             exit 1
           fi
 
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: "3.13"
 
@@ -44,7 +45,7 @@ jobs:
       # Los textos de la SEC ya analizados: sin esta caché cada semana se bajarían de nuevo (~150 MB y varios minutos).
       - name: Restaurar la caché de la SEC
         id: cache
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: |
             tools/grafo/cache_10k
@@ -56,6 +57,8 @@ jobs:
       - name: Actualizar desde la SEC
         id: actualizar
         working-directory: tools/grafo
+        env:
+          SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
         run: |
           set +e
           python actualizar.py
@@ -63,7 +66,7 @@ jobs:
 
       - name: Guardar la caché de la SEC
         if: always()
-        uses: actions/cache/save@v6
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: |
             tools/grafo/cache_10k

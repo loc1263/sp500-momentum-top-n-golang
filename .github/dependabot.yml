@@ -1,0 +1,10 @@
+# Dependabot: propone cada semana la actualización de las acciones de GitHub (fijadas por SHA en los workflows).
+# Autor: Luis Oyanader C + Claude
+# Fecha: 2026-12-04
+
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
