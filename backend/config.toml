@@ -178,6 +178,16 @@ max_failed = 5
 # Mínimo entre solicitudes de todas las goroutines; la SEC permite 10 por segundo.
 interval_ms = 125
 
+[price_cache]
+# Precios diarios por instrumento (cierre, cierre ajustado, dividendos y splits) que comparten Visor, Panel, Desviación, Sectores y
+# ETFs por gestora: cada instrumento se baja de Yahoo una vez y los pasos del pipeline leen de disco. Carpeta vacía = sin caché
+dir = "data/prices"
+# Años que se guardan; deben cubrir la mayor ventana que pida una sección (Desviación: 11)
+years = 11
+# Minutos que un historial guardado se considera al día y no se vuelve a pedir; pasado ese tiempo se piden solo los días nuevos
+# (y se rehace completo si un split o dividendo cambió el pasado). 0 = siempre pedir los días nuevos
+max_age_minutes = 360
+
 [visor]
 # Visor (topwx visor): rendimientos de 1 a 12 meses y de 1 a 5 años, Sharpe, beta, caída máxima y comparación contra SPY de las
 # acciones grandes de EE. UU. y de los ETFs de mayor AUM. Arma su propio universo con el screener de Yahoo Finance.
@@ -194,9 +204,6 @@ veteran_years = 50
 veteran_cap_min_billions = 5
 # Caché del año de fundación por ticker (no cambia): evita pedir miles de Info a Yahoo en cada corrida
 veteran_cache = "data/founded.json"
-# Carpeta del historial por instrumento: cada corrida pide a Yahoo solo los días nuevos y rehace el historial completo si un split o
-# dividendo cambió el pasado. Vacío = bajar siempre los 6 años
-history_cache = "data/visor_history"
 # ETFs del universo: cantidad (los de mayor AUM), AUM mínimo en millones de US$ y si se incluyen los apalancados e inversos
 etf_top = 300
 etf_aum_min_millions = 500

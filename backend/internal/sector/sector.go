@@ -11,18 +11,17 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"math"
 	"os"
 	"path/filepath"
 	"sort"
 	"strings"
-	"time"
 
 	"github.com/loc1263/gohoo"
 
 	"topwx/internal/config"
 	"topwx/internal/errs"
 	"topwx/internal/logx"
+	"topwx/internal/pricecache"
 	"topwx/internal/yahoo"
 )
 
@@ -79,20 +78,19 @@ func (p *Payload) Summary() string {
 func descargar(ctx context.Context, cfg config.Config, y *yahoo.Client) (map[string]Serie, error) {
 	todos := append([]string{Bench}, Tickers...)
 	logx.Infof("Sectores: bajando %d años de precios diarios de %d ETF...", cfg.Sector.Years, len(todos))
-	desde := time.Now().AddDate(-cfg.Sector.Years, 0, 0)
+	pc := pricecache.New(cfg, y)
 	res := gohoo.ParallelMap(ctx, todos, cfg.Data.SharesWorkers, func(ctx context.Context, tk string) (Serie, error) {
-		r, err := y.ChartRange(ctx, tk, gohoo.ChartParams{Start: desde, Interval: "1d"})
+		ch, err := pc.Get(ctx, tk, cfg.Sector.Years)
 		if err != nil {
 			return nil, err
 		}
-		s := Serie{}
-		for _, b := range r.AutoAdjusted() {
-			if !math.IsNaN(b.Close) && b.Close > 0 {
-				s[b.Time.Format(time.DateOnly)] = b.Close
-			}
+		s := make(Serie, len(ch.Dates))
+		for i, d := range ch.Dates {
+			s[d] = ch.Adj[i]
 		}
 		return s, nil
 	})
+	pc.LogSummary("Sectores")
 	diarias := map[string]Serie{}
 	var sinDatos []string
 	for i, r := range res {

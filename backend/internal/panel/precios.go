@@ -10,7 +10,6 @@ import (
 	"context"
 	"encoding/csv"
 	"fmt"
-	"math"
 	"sort"
 	"strconv"
 	"time"
@@ -20,6 +19,7 @@ import (
 	"topwx/internal/config"
 	"topwx/internal/errs"
 	"topwx/internal/logx"
+	"topwx/internal/pricecache"
 	"topwx/internal/yahoo"
 )
 
@@ -33,35 +33,39 @@ type serie struct {
 	splits [][2]string // fecha, razón
 }
 
-// seriePrecios convierte la respuesta de Yahoo. Se omiten las sesiones sin cierre o sin cierre ajustado (datos incompletos); el
-// recuento queda en el log del llamador.
-func seriePrecios(r *gohoo.ChartResult) serie {
-	var s serie
-	for _, b := range r.Bars {
-		if math.IsNaN(b.Close) || math.IsNaN(b.AdjClose) {
-			continue
-		}
-		s.fechas = append(s.fechas, b.Time.UTC().Format(fecha))
-		s.close = append(s.close, b.Close)
-		s.adj = append(s.adj, b.AdjClose)
-	}
-	for d, ratio := range r.Splits {
+// seriePrecios convierte el historial de la caché de precios; ya viene sin las sesiones con cierre o cierre ajustado incompletos.
+func seriePrecios(ch pricecache.Chart) serie {
+	s := serie{fechas: ch.Dates, close: ch.Close, adj: ch.Adj}
+	for d, ratio := range ch.Splits {
 		s.splits = append(s.splits, [2]string{d, strconv.FormatFloat(ratio, 'f', -1, 64)})
 	}
 	sort.Slice(s.splits, func(i, j int) bool { return s.splits[i][0] < s.splits[j][0] })
 	return s
 }
 
-func descargarSerie(ctx context.Context, y *yahoo.Client, cfg config.Config, simbolo string) (serie, error) {
-	r, err := y.ChartRange(ctx, simboloYahoo(simbolo), gohoo.ChartParams{Range: fmt.Sprintf("%dy", cfg.Panel.Prices.Years), Interval: "1d"})
+func descargarSerie(ctx context.Context, pc *pricecache.Cache, cfg config.Config, simbolo string) (serie, error) {
+	ch, err := pc.Get(ctx, simboloYahoo(simbolo), cfg.Panel.Prices.Years)
 	if err != nil {
 		return serie{}, err
 	}
-	s := seriePrecios(r)
-	if len(s.fechas) == 0 {
-		return serie{}, fmt.Errorf("respuesta sin precios")
+	return seriePrecios(ch), nil
+}
+
+// maxAvisosAtrasados es cuántos símbolos desactualizados se detallan uno a uno; si hay más se resumen en un solo aviso.
+const maxAvisosAtrasados = 10
+
+// fechaModa es la fecha de último precio más frecuente (en un empate, la más reciente). Un símbolo adelantado o atrasado no mueve la
+// referencia, a diferencia del máximo, que marcaría como atrasado a todo el resto.
+func fechaModa(fechas []string) string {
+	n := map[string]int{}
+	moda := ""
+	for _, f := range fechas {
+		n[f]++
+		if n[f] > n[moda] || (n[f] == n[moda] && f > moda) {
+			moda = f
+		}
 	}
-	return s, nil
+	return moda
 }
 
 func fmtPrecio(x float64) string { return strconv.FormatFloat(x, 'f', decimalesPrecio, 64) }
@@ -80,7 +84,8 @@ func Precios(ctx context.Context, cfg config.Config, y *yahoo.Client, o Opciones
 	}
 	syms := simbolos(es)
 	logx.Infof("Panel: precios: %d símbolos, %d años, %d goroutines", len(syms), pc.Years, pc.Workers)
-	res := gohoo.ParallelMap(ctx, syms, pc.Workers, func(ctx context.Context, s string) (serie, error) { return descargarSerie(ctx, y, cfg, s) })
+	cache := pricecache.New(cfg, y)
+	res := gohoo.ParallelMap(ctx, syms, pc.Workers, func(ctx context.Context, s string) (serie, error) { return descargarSerie(ctx, cache, cfg, s) })
 
 	type par struct {
 		simbolo string
@@ -110,7 +115,7 @@ func Precios(ctx context.Context, cfg config.Config, y *yahoo.Client, o Opciones
 	var refs []par
 	var avisos []string
 	for _, r := range pc.References {
-		s, err := descargarSerie(ctx, y, cfg, r)
+		s, err := descargarSerie(ctx, cache, cfg, r)
 		if err != nil {
 			m := fmt.Sprintf("referencia %s: %v", r, err)
 			logx.Warnf(errs.PanSinDatos.Msg("%s"), m)
@@ -170,20 +175,26 @@ func Precios(ctx context.Context, cfg config.Config, y *yahoo.Client, o Opciones
 		return Informe{}, err
 	}
 
-	// Un símbolo cuyo último precio es anterior al del resto (p. ej. sin cierres tras un split) queda desactualizado.
-	masReciente := ""
-	for _, p := range ok {
-		if u := p.s.fechas[len(p.s.fechas)-1]; u > masReciente {
-			masReciente = u
+	// Un símbolo cuyo último precio es anterior al de la mayoría (p. ej. sin cierres tras un split) queda desactualizado.
+	ultimas := make([]string, len(ok))
+	for i, p := range ok {
+		ultimas[i] = p.s.fechas[len(p.s.fechas)-1]
+	}
+	referencia := fechaModa(ultimas)
+	var atrasados []string
+	for i, p := range ok {
+		if ultimas[i] < referencia {
+			atrasados = append(atrasados, fmt.Sprintf("%s: último precio %s, el resto llega al %s", p.simbolo, ultimas[i], referencia))
 		}
 	}
-	for _, p := range ok {
-		if u := p.s.fechas[len(p.s.fechas)-1]; u < masReciente {
-			m := fmt.Sprintf("%s: último precio %s, el resto llega al %s", p.simbolo, u, masReciente)
-			logx.Warnf(errs.PanDato.Msg("%s"), m)
-			avisos = append(avisos, m)
-		}
+	if len(atrasados) > maxAvisosAtrasados {
+		atrasados = []string{fmt.Sprintf("%d símbolos con el último precio anterior al %s, p. ej. %s", len(atrasados), referencia, atrasados[0])}
 	}
+	for _, m := range atrasados {
+		logx.Warnf(errs.PanDato.Msg("%s"), m)
+		avisos = append(avisos, m)
+	}
+	cache.LogSummary("Panel")
 	logx.Infof("Panel: precios: %s filas en %s, %s splits en %s, %d fallidos", miles(nFilas), rutaPrecios, miles(nSplits), rutaSplits, len(fallidos))
 	return Informe{
 		Etapa: "precios", Procesados: len(ok), Fallidos: fallidos, Avisos: avisos, Duracion: time.Since(inicio),

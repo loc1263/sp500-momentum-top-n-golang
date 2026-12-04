@@ -15,7 +15,6 @@ import (
 	"sort"
 	"strings"
 	"sync"
-	"sync/atomic"
 	"time"
 
 	"github.com/loc1263/gohoo"
@@ -26,16 +25,14 @@ import (
 	"topwx/internal/db"
 	"topwx/internal/errs"
 	"topwx/internal/logx"
+	"topwx/internal/pricecache"
 	"topwx/internal/repo"
 	"topwx/internal/yahoo"
 )
 
 const RefTicker = "SPY"
 
-const (
-	historyYears = 6
-	historyRange = "6y"
-)
+const historyYears = 6
 
 const NoCategory = "Sin categoría"
 
@@ -74,12 +71,11 @@ type session struct {
 	stocksCapMin float64
 	stocksLoaded bool
 
-	// histIncr y histFull cuentan los historiales que se completaron con días nuevos y los que se bajaron enteros.
-	histIncr, histFull atomic.Int64
+	pc *pricecache.Cache
 }
 
 func newSession(cfg config.Config, y *yahoo.Client) *session {
-	s := &session{y: y, cfg: cfg, infos: map[string]map[string]any{}, charts: map[string]fetched{}}
+	s := &session{y: y, cfg: cfg, pc: pricecache.New(cfg, y), infos: map[string]map[string]any{}, charts: map[string]fetched{}}
 	s.loadCaches()
 	return s
 }
@@ -172,46 +168,13 @@ func (s *session) fetch(ctx context.Context, ticker string) (fetched, error) {
 	return f, nil
 }
 
-// history entrega el historial de un instrumento. Con [visor] history_cache pide a Yahoo solo los días nuevos y los suma a lo
-// guardado; si la comparación del solape dice que el pasado cambió, o no hay nada guardado, baja el historial completo.
+// history entrega el historial de un instrumento desde la caché de precios compartida: solo se pide a Yahoo lo que falta.
 func (s *session) history(ctx context.Context, ticker string) (Series, map[string]float64, error) {
-	dir := s.cfg.Visor.HistoryCache
-	if dir == "" {
-		res, err := s.y.ChartRange(ctx, ticker, gohoo.ChartParams{Range: historyRange})
-		if err != nil {
-			return Series{}, nil, err
-		}
-		return SeriesOf(res.Bars), res.Dividends, nil
-	}
-	path := chartPath(dir, ticker)
-	if old, ok := loadChart(path); ok {
-		if start, ok := old.overlapStart(); ok {
-			res, err := s.y.ChartRange(ctx, ticker, gohoo.ChartParams{Start: start})
-			if err != nil {
-				return Series{}, nil, err
-			}
-			if merged, ok := extend(old, res, time.Now().AddDate(-historyYears, 0, 0)); ok {
-				s.histIncr.Add(1)
-				s.saveHistory(path, ticker, merged)
-				return merged.series(), merged.Divs, nil
-			}
-			logx.Debugf("Visor: %s cambió su historial (split o dividendo); se baja completo", ticker)
-		}
-	}
-	res, err := s.y.ChartRange(ctx, ticker, gohoo.ChartParams{Range: historyRange})
+	ch, err := s.pc.Get(ctx, ticker, historyYears)
 	if err != nil {
 		return Series{}, nil, err
 	}
-	s.histFull.Add(1)
-	c := chartOf(res)
-	s.saveHistory(path, ticker, c)
-	return c.series(), c.Divs, nil
-}
-
-func (s *session) saveHistory(path, ticker string, c cachedChart) {
-	if err := saveChart(path, c); err != nil {
-		logx.Debugf("Visor: no se pudo guardar el historial de %s: %v", ticker, err)
-	}
+	return Series{Dates: ch.Dates, Close: ch.Adj}, ch.Divs, nil
 }
 
 // pending cuenta los tickers cuyo historial todavía no se bajó en esta corrida.
@@ -326,9 +289,7 @@ func (s *session) section(ctx context.Context, p Profile, ref Ref, spy Returns) 
 	res := gohoo.ParallelMap(ctx, tickers, cfg.Data.SharesWorkers, func(ctx context.Context, t string) (fetched, error) {
 		return s.fetch(ctx, t)
 	})
-	if s.cfg.Visor.HistoryCache != "" {
-		logx.Infof("Visor: %s: historial al día con la caché en %d instrumentos, completo en %d", p.Label, s.histIncr.Swap(0), s.histFull.Swap(0))
-	}
+	s.pc.LogSummary("Visor: " + p.Label)
 	explicit := map[string]bool{}
 	if p.IsETF() {
 		for _, t := range explicitTickers(cfg.Visor) {
@@ -374,11 +335,12 @@ func (s *session) section(ctx context.Context, p Profile, ref Ref, spy Returns) 
 }
 
 func Run(ctx context.Context, cfg config.Config, y *yahoo.Client) (*Payload, error) {
-	res, err := y.ChartRange(ctx, RefTicker, gohoo.ChartParams{Range: historyRange})
+	sess := newSession(cfg, y)
+	spyChart, err := sess.pc.Get(ctx, RefTicker, historyYears)
 	if err != nil {
 		return nil, errs.VisNoRef.Errorf("%v", err)
 	}
-	spy := SeriesOf(res.Bars)
+	spy := Series{Dates: spyChart.Dates, Close: spyChart.Adj}
 	spyYTD := YTD(spy)
 	if spyYTD == nil {
 		return nil, errs.VisNoRef.Errorf("el historial de %s no llega al año anterior", RefTicker)
@@ -391,7 +353,6 @@ func Run(ctx context.Context, cfg config.Config, y *yahoo.Client) (*Payload, err
 
 	now := time.Now()
 	p := &Payload{GeneratedAt: now.Format("2006-01-02T15:04:05"), Date: now.Format(time.DateOnly), Ref: RefTicker, RefYTD: ref.YTD, Rf: cfg.Visor.Rf}
-	sess := newSession(cfg, y)
 	for _, prof := range Profiles {
 		sec, err := sess.section(ctx, prof, ref, spyRet)
 		if err != nil {

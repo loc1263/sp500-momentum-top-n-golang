@@ -118,12 +118,19 @@ type Visor struct {
 	VeteranYears      int      `toml:"veteran_years" json:"veteran_years"`
 	VeteranCapMinB    float64  `toml:"veteran_cap_min_billions" json:"veteran_cap_min_billions"`
 	VeteranCache      string   `toml:"veteran_cache" json:"veteran_cache"`
-	HistoryCache      string   `toml:"history_cache" json:"history_cache"`
 	EtfTop            int      `toml:"etf_top" json:"etf_top"`
 	EtfAumMinMillions float64  `toml:"etf_aum_min_millions" json:"etf_aum_min_millions"`
 	IncludeLeveraged  bool     `toml:"include_leveraged" json:"include_leveraged"`
 	Rf                float64  `toml:"rf" json:"rf"`
 	MinCoverage       float64  `toml:"min_coverage" json:"min_coverage"`
+}
+
+// PriceCache es la caché de precios diarios que comparten el Visor, el Panel, la Desviación, Sectores y ETFs por gestora: cada
+// instrumento se baja de Yahoo una vez y las secciones leen de disco.
+type PriceCache struct {
+	Dir           string `toml:"dir" json:"dir"`
+	Years         int    `toml:"years" json:"years"`
+	MaxAgeMinutes int    `toml:"max_age_minutes" json:"max_age_minutes"`
 }
 
 // Desviacion es el canal de desviación estándar (topwx desviacion): regresión lineal con bandas de ±1 a ±4σ para el S&P 500, ETF e IPSA.
@@ -155,6 +162,7 @@ type Config struct {
 	Etfq       Etfq       `toml:"etfq" json:"etfq"`
 	Quant      Quant      `toml:"quant" json:"quant"`
 	Evaluator  Evaluator  `toml:"evaluator" json:"evaluator"`
+	PriceCache PriceCache `toml:"price_cache" json:"price_cache"`
 	Visor      Visor      `toml:"visor" json:"visor"`
 	Desviacion Desviacion `toml:"desviacion" json:"desviacion"`
 	Sector     Sector     `toml:"sector" json:"sector"`
@@ -212,9 +220,9 @@ func Default() Config {
 		Visor: Visor{
 			Output: "output/visor.json", Tickers: []string{"SPY", "QQQ"}, CapMinBillions: 100, CapMegaBillions: 200,
 			VeteranYears: 50, VeteranCapMinB: 5, VeteranCache: "data/founded.json",
-			HistoryCache: "data/visor_history",
-			EtfTop:       300, EtfAumMinMillions: 500, Rf: 3, MinCoverage: 0.5,
+			EtfTop: 300, EtfAumMinMillions: 500, Rf: 3, MinCoverage: 0.5,
 		},
+		PriceCache: PriceCache{Dir: "data/prices", Years: 11, MaxAgeMinutes: 360},
 		Desviacion: Desviacion{OutputDir: "output/desviacion", Years: 11, MinCoverage: 0.5},
 		Sector:     Sector{Output: "output/sector.json", Years: 5, Lookback: 12, Top: 4, MinCoverage: 0.5},
 		Panel:      defaultPanel(),

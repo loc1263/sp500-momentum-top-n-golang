@@ -25,6 +25,14 @@ type lastClose struct {
 	adj float64
 }
 
+// FillGaps completa en rows los huecos finales de los tickers rezagados respecto del día más reciente (ver fillTrailingGaps) y devuelve
+// las filas con los cierres agregados. to es el fin exclusivo del rango pedido.
+func (dl *Downloader) FillGaps(ctx context.Context, rows []model.PriceRow, to time.Time) []model.PriceRow {
+	res := FetchResult{Rows: rows}
+	dl.fillTrailingGaps(ctx, &res, to)
+	return res.Rows
+}
+
 // fillTrailingGaps completa los tickers cuyo último cierre diario es anterior al más reciente del lote. Cada día faltante toma el
 // último cierre horario, escalado para continuar la serie ajustada (el ajuste por dividendos del chart diario no existe en el horario).
 func (dl *Downloader) fillTrailingGaps(ctx context.Context, res *FetchResult, to time.Time) {

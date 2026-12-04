@@ -12,7 +12,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"math"
 	"os"
 	"path/filepath"
 	"sort"
@@ -24,6 +23,7 @@ import (
 	"topwx/internal/config"
 	"topwx/internal/errs"
 	"topwx/internal/logx"
+	"topwx/internal/pricecache"
 	"topwx/internal/yahoo"
 )
 
@@ -83,22 +83,15 @@ func calcularUniverso(ctx context.Context, cfg config.Config, y *yahoo.Client, u
 		capitalizaciones(ctx, y, emp)
 	}
 	logx.Infof("Desviación: %s: bajando %d años de precios de %d instrumentos...", u.Label, cfg.Desviacion.Years, len(emp))
-	desde := time.Now().AddDate(-cfg.Desviacion.Years, 0, 0)
+	pc := pricecache.New(cfg, y)
 	res := gohoo.ParallelMap(ctx, emp, cfg.Data.SharesWorkers, func(ctx context.Context, e Empresa) (precios, error) {
-		r, err := y.ChartRange(ctx, e.YF, gohoo.ChartParams{Start: desde, Interval: "1d"})
+		ch, err := pc.Get(ctx, e.YF, cfg.Desviacion.Years)
 		if err != nil {
 			return precios{}, err
 		}
-		var p precios
-		for _, b := range r.AutoAdjusted() {
-			if math.IsNaN(b.Close) {
-				continue
-			}
-			p.fechas = append(p.fechas, b.Time.Format(time.DateOnly))
-			p.px = append(p.px, b.Close)
-		}
-		return p, nil
+		return precios{fechas: ch.Dates, px: ch.Adj}, nil
 	})
+	pc.LogSummary("Desviación: " + u.Label)
 
 	filas := []Fila{}
 	series := map[string]*Serie{}

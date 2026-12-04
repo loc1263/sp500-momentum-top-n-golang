@@ -29,6 +29,8 @@ import (
 	"topwx/internal/etf"
 	"topwx/internal/logx"
 	"topwx/internal/market"
+	"topwx/internal/model"
+	"topwx/internal/pricecache"
 	"topwx/internal/repo"
 	"topwx/internal/yahoo"
 )
@@ -162,9 +164,9 @@ func Run(ctx context.Context, cfg config.Config, y *yahoo.Client, opt Options) e
 	for i, f := range funds {
 		tickers[i] = f.Ticker
 	}
-	start := dateutil.Day(endDay.AddDate(0, 0, -(horizons[len(horizons)-1]*31 + 60)))
+	days := horizons[len(horizons)-1]*31 + 60
 	dl := &market.Downloader{Y: y, Workers: cfg.Data.SharesWorkers}
-	prices, err := dl.DownloadRecent(ctx, tickers, start, dateutil.Day(endDay.AddDate(0, 0, 1)), cfg.Data.BatchSize)
+	prices, err := recentPrices(ctx, cfg, y, dl, tickers, endDay, days)
 	if err != nil {
 		return err
 	}
@@ -208,6 +210,40 @@ func Run(ctx context.Context, cfg config.Config, y *yahoo.Client, opt Options) e
 	}
 	present(payload, topN)
 	return nil
+}
+
+// recentPrices arma la matriz de cierres ajustados de los últimos days días desde la caché de precios compartida. Los huecos del chart
+// diario de Yahoo (el último cierre en null) se completan con barras horarias, como en la descarga directa.
+func recentPrices(ctx context.Context, cfg config.Config, y *yahoo.Client, dl *market.Downloader, tickers []string, endDay time.Time, days int) (*model.Prices, error) {
+	pc := pricecache.New(cfg, y)
+	years := (days + 364) / 365
+	res := gohoo.ParallelMap(ctx, tickers, cfg.Data.SharesWorkers, func(ctx context.Context, t string) (pricecache.Chart, error) {
+		return pc.Get(ctx, t, years)
+	})
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	pc.LogSummary("ETFs por gestora")
+	from, to := dateutil.Day(endDay.AddDate(0, 0, -days)), dateutil.Day(endDay.AddDate(0, 0, 1))
+	var rows []model.PriceRow
+	var failed []string
+	for i, r := range res {
+		if r.Err != nil {
+			logx.Debugf("%s: sin datos de precios (%v)", tickers[i], r.Err)
+			failed = append(failed, tickers[i])
+			continue
+		}
+		for k, d := range r.Value.Dates {
+			if d >= from && d < to {
+				rows = append(rows, model.PriceRow{Ticker: tickers[i], Date: d, Close: r.Value.Adj[k]})
+			}
+		}
+	}
+	if len(failed) > 0 {
+		logx.Infof("ETFs por gestora: %d ETFs sin precios en Yahoo", len(failed))
+	}
+	rows = dl.FillGaps(ctx, rows, endDay.AddDate(0, 0, 1))
+	return model.FromRows(rows), nil
 }
 
 func resolveCategories(ctx context.Context, d *sql.DB, y *yahoo.Client, tickers []string, ttlDays, workers int) (map[string]string, error) {

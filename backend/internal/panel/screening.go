@@ -145,12 +145,7 @@ func calcularScreening(d *datos, cfg config.Panel) []*filaScreening {
 	}
 	calidad := puntajeEje(filas, cfg.Quality, sc.MinSectorCompanies, sc.MinQualityGroups)
 	valor := puntajeEje(filas, cfg.Value, sc.MinSectorCompanies, sc.MinValueGroups)
-	var maxFecha time.Time
-	for _, f := range filas {
-		if f.fechaPrecio.After(maxFecha) {
-			maxFecha = f.fechaPrecio
-		}
-	}
+	maxFecha := fechaPrecioModa(filas)
 	puntajes := make([]float64, len(filas))
 	for i, f := range filas {
 		f.calidad, f.valor = calidad[i], valor[i]
@@ -187,6 +182,20 @@ func calcularScreening(d *datos, cfg config.Panel) []*filaScreening {
 		return pa > pb
 	})
 	return filas
+}
+
+// fechaPrecioModa es la fecha de precio más frecuente (en un empate, la más reciente): la referencia para marcar un precio como
+// desactualizado, que no se mueve porque un solo símbolo esté adelantado.
+func fechaPrecioModa(filas []*filaScreening) time.Time {
+	n := map[time.Time]int{}
+	var moda time.Time
+	for _, f := range filas {
+		n[f.fechaPrecio]++
+		if n[f.fechaPrecio] > n[moda] || (n[f.fechaPrecio] == n[moda] && f.fechaPrecio.After(moda)) {
+			moda = f.fechaPrecio
+		}
+	}
+	return moda
 }
 
 func porcentaje(x float64) string { return fmt.Sprintf("%.0f%%", x*100) }
