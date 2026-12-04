@@ -30,6 +30,8 @@ github.com/lithammer/fuzzysearch v1.1.8 h1:/HIuJnjHuXS8bKaiTMeeDlW2/AyIWk2brx1V8
 github.com/lithammer/fuzzysearch v1.1.8/go.mod h1:IdqeyBClc3FFqSzYq/MXESsS4S0FsZ5ajtkr5xPLts4=
 github.com/loc1263/gohoo v0.10.0 h1:hENRS57DNJxZSPwKD0OCwXi125yXNk+uPKfyPsU2hKs=
 github.com/loc1263/gohoo v0.10.0/go.mod h1:c4XpHB6L+6l93s2Yy1HFNuczRIlQnOB0ZCov3LBiMHI=
+github.com/loc1263/gologx v0.1.0 h1:l2V4/8hdrZynKkfi74BOu6YPjKBeg1/R7P19New9swM=
+github.com/loc1263/gologx v0.1.0/go.mod h1:D6OBq4e4O3yADCDfUKI1DKIwmeBzY8Rgx9ECl/ZKH7U=
 github.com/mattn/go-isatty v0.0.24 h1:tGZZoVgT/KiqK1c8ocVLeDS8BSWMRd47J3Lbz7vsReI=
 github.com/mattn/go-isatty v0.0.24/go.mod h1:nMCL3Zebbrt45jsMDgnfIwz6ydEQApk5oEI3HqDio6A=
 github.com/mattn/go-runewidth v0.0.24 h1:cpokDiIn0MGnhdHwuWnJBITySJ20QyNGnY2kR/ay2DU=

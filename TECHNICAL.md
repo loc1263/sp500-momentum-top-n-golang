@@ -513,8 +513,8 @@ El backend en Go no genera reportes HTML: los resultados se ven en el sitio (`to
 
 ### Consola
 
-El log y la salida de terminal vienen de la librería `gologx` (`github.com/loc1263/gologx`, hoy en `../../gologx` por un `replace`
-de `go.mod`; sus reglas están en su README). Su paquete `gologx/ui` es el único que importa [pterm](https://github.com/pterm/pterm):
+El log y la salida de terminal vienen de la librería `gologx` (`github.com/loc1263/gologx`, versión fijada en `go.mod`; sus reglas
+están en su [README](https://github.com/loc1263/gologx)). Su paquete `gologx/ui` es el único que importa [pterm](https://github.com/pterm/pterm):
 estilos (`ui.Style`, `ui.Paint`), títulos (`ui.Section`), tablas (`ui.Table`) y ajuste de texto con sangría (`ui.Wrap`). El código
 del proyecto (`console`, `pipeline`) no escribe secuencias ANSI: pide el formato a gologx. Lo propio de topwx es `internal/console`
 (resumen del Top actual y de las etapas del Panel) y `config.Output.LogOptions` (archivos, días, patrón de códigos `TOP-XXX-NNN` y
