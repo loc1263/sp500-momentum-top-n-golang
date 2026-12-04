@@ -194,6 +194,9 @@ veteran_years = 50
 veteran_cap_min_billions = 5
 # Caché del año de fundación por ticker (no cambia): evita pedir miles de Info a Yahoo en cada corrida
 veteran_cache = "data/founded.json"
+# Carpeta del historial por instrumento: cada corrida pide a Yahoo solo los días nuevos y rehace el historial completo si un split o
+# dividendo cambió el pasado. Vacío = bajar siempre los 6 años
+history_cache = "data/visor_history"
 # ETFs del universo: cantidad (los de mayor AUM), AUM mínimo en millones de US$ y si se incluyen los apalancados e inversos
 etf_top = 300
 etf_aum_min_millions = 500

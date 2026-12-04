@@ -240,6 +240,11 @@ columnas, filas (`null` = sin dato) y cómo se formatea y se colorea cada column
   máxima ≥ −25%, distancia al máximo ≥ −10%, dividendo ≥ 2% y TER ≤ 0,20% (solo ETFs).
 - **Apalancados**: se descartan los ETFs apalancados e inversos del universo (por nombre y categoría, `visor.IsLeveraged`), salvo los de
   `[visor] tickers` o con `include_leveraged = true`. Las acciones preferentes (sin capitalización propia) quedan fuera.
+- **Caché de historial**: `[visor] history_cache` (`data/visor_history`, un `.json.gz` por instrumento con el cierre ajustado de 6 años y
+  los dividendos). Cada corrida pide a Yahoo solo desde 7 días antes de la última fecha guardada y compara esas barras repetidas con
+  las guardadas (sin la última, que puede ser de una rueda abierta; tolerancia relativa de 1e-5). Si difieren (dividendo o ajuste que
+  reescribió el pasado), si Yahoo informa un split o si no hay solape que comparar, se baja el historial completo de ese ticker. Vacío
+  desactiva la caché. Si se borra la carpeta, la corrida siguiente baja todo como antes.
 - **Cobertura mínima**: si menos de `[visor] min_coverage` (50%) de los instrumentos de un tipo tienen datos, no se guarda nada y se
   conserva el JSON anterior (`TOP-VIS-004`). Los que no tienen historial se avisan con `TOP-VIS-003`.
 

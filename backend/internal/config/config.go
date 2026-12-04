@@ -118,6 +118,7 @@ type Visor struct {
 	VeteranYears      int      `toml:"veteran_years" json:"veteran_years"`
 	VeteranCapMinB    float64  `toml:"veteran_cap_min_billions" json:"veteran_cap_min_billions"`
 	VeteranCache      string   `toml:"veteran_cache" json:"veteran_cache"`
+	HistoryCache      string   `toml:"history_cache" json:"history_cache"`
 	EtfTop            int      `toml:"etf_top" json:"etf_top"`
 	EtfAumMinMillions float64  `toml:"etf_aum_min_millions" json:"etf_aum_min_millions"`
 	IncludeLeveraged  bool     `toml:"include_leveraged" json:"include_leveraged"`
@@ -211,7 +212,8 @@ func Default() Config {
 		Visor: Visor{
 			Output: "output/visor.json", Tickers: []string{"SPY", "QQQ"}, CapMinBillions: 100, CapMegaBillions: 200,
 			VeteranYears: 50, VeteranCapMinB: 5, VeteranCache: "data/founded.json",
-			EtfTop: 300, EtfAumMinMillions: 500, Rf: 3, MinCoverage: 0.5,
+			HistoryCache: "data/visor_history",
+			EtfTop:       300, EtfAumMinMillions: 500, Rf: 3, MinCoverage: 0.5,
 		},
 		Desviacion: Desviacion{OutputDir: "output/desviacion", Years: 11, MinCoverage: 0.5},
 		Sector:     Sector{Output: "output/sector.json", Years: 5, Lookback: 12, Top: 4, MinCoverage: 0.5},

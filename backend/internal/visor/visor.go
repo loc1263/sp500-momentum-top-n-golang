@@ -15,6 +15,7 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/loc1263/gohoo"
@@ -31,7 +32,10 @@ import (
 
 const RefTicker = "SPY"
 
-const historyRange = "6y"
+const (
+	historyYears = 6
+	historyRange = "6y"
+)
 
 const NoCategory = "Sin categoría"
 
@@ -69,6 +73,9 @@ type session struct {
 	stocksOrder  []string
 	stocksCapMin float64
 	stocksLoaded bool
+
+	// histIncr y histFull cuentan los historiales que se completaron con días nuevos y los que se bajaron enteros.
+	histIncr, histFull atomic.Int64
 }
 
 func newSession(cfg config.Config, y *yahoo.Client) *session {
@@ -141,11 +148,11 @@ func (s *session) fetch(ctx context.Context, ticker string) (fetched, error) {
 	if ok {
 		return f, nil
 	}
-	res, err := s.y.ChartRange(ctx, ticker, gohoo.ChartParams{Range: historyRange})
+	series, divs, err := s.history(ctx, ticker)
 	if err != nil {
 		return fetched{}, err
 	}
-	f = fetched{series: SeriesOf(res.Bars), divs: res.Dividends}
+	f = fetched{series: series, divs: divs}
 	if len(f.series.Close) < 2 {
 		return fetched{}, fmt.Errorf("sin historial")
 	}
@@ -163,6 +170,48 @@ func (s *session) fetch(ctx context.Context, ticker string) (fetched, error) {
 	s.charts[ticker] = f
 	s.mu.Unlock()
 	return f, nil
+}
+
+// history entrega el historial de un instrumento. Con [visor] history_cache pide a Yahoo solo los días nuevos y los suma a lo
+// guardado; si la comparación del solape dice que el pasado cambió, o no hay nada guardado, baja el historial completo.
+func (s *session) history(ctx context.Context, ticker string) (Series, map[string]float64, error) {
+	dir := s.cfg.Visor.HistoryCache
+	if dir == "" {
+		res, err := s.y.ChartRange(ctx, ticker, gohoo.ChartParams{Range: historyRange})
+		if err != nil {
+			return Series{}, nil, err
+		}
+		return SeriesOf(res.Bars), res.Dividends, nil
+	}
+	path := chartPath(dir, ticker)
+	if old, ok := loadChart(path); ok {
+		if start, ok := old.overlapStart(); ok {
+			res, err := s.y.ChartRange(ctx, ticker, gohoo.ChartParams{Start: start})
+			if err != nil {
+				return Series{}, nil, err
+			}
+			if merged, ok := extend(old, res, time.Now().AddDate(-historyYears, 0, 0)); ok {
+				s.histIncr.Add(1)
+				s.saveHistory(path, ticker, merged)
+				return merged.series(), merged.Divs, nil
+			}
+			logx.Debugf("Visor: %s cambió su historial (split o dividendo); se baja completo", ticker)
+		}
+	}
+	res, err := s.y.ChartRange(ctx, ticker, gohoo.ChartParams{Range: historyRange})
+	if err != nil {
+		return Series{}, nil, err
+	}
+	s.histFull.Add(1)
+	c := chartOf(res)
+	s.saveHistory(path, ticker, c)
+	return c.series(), c.Divs, nil
+}
+
+func (s *session) saveHistory(path, ticker string, c cachedChart) {
+	if err := saveChart(path, c); err != nil {
+		logx.Debugf("Visor: no se pudo guardar el historial de %s: %v", ticker, err)
+	}
 }
 
 // pending cuenta los tickers cuyo historial todavía no se bajó en esta corrida.
@@ -273,10 +322,13 @@ func (s *session) section(ctx context.Context, p Profile, ref Ref, spy Returns) 
 	if len(tickers) == 0 {
 		return Section{}, errs.VisNoUniverse.Errorf("%s: el screener no devolvió instrumentos", p.Label)
 	}
-	logx.Infof("Visor: %s: %d instrumentos (%d por descargar de Yahoo; el resto ya se bajó en otra sección de esta ejecución, el Visor no guarda historial entre ejecuciones)...", p.Label, len(tickers), s.pending(tickers))
+	logx.Infof("Visor: %s: %d instrumentos (%d por consultar a Yahoo; el resto ya se bajó en otra sección de esta ejecución)...", p.Label, len(tickers), s.pending(tickers))
 	res := gohoo.ParallelMap(ctx, tickers, cfg.Data.SharesWorkers, func(ctx context.Context, t string) (fetched, error) {
 		return s.fetch(ctx, t)
 	})
+	if s.cfg.Visor.HistoryCache != "" {
+		logx.Infof("Visor: %s: historial al día con la caché en %d instrumentos, completo en %d", p.Label, s.histIncr.Swap(0), s.histFull.Swap(0))
+	}
 	explicit := map[string]bool{}
 	if p.IsETF() {
 		for _, t := range explicitTickers(cfg.Visor) {
