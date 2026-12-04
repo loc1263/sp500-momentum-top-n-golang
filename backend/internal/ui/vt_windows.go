@@ -4,7 +4,7 @@
 //
 // Fecha: 2026-11-19
 
-package logx
+package ui
 
 import (
 	"os"
@@ -20,7 +20,7 @@ func enableVT(f *os.File) {
 	}
 }
 
-func ConfigureConsole() {
+func Configure() {
 	for _, f := range []*os.File{os.Stdout, os.Stderr} {
 		var mode uint32
 		if windows.GetConsoleMode(windows.Handle(f.Fd()), &mode) == nil {

@@ -4,10 +4,10 @@
 //
 // Fecha: 2026-11-19
 
-package logx
+package ui
 
 import "os"
 
 func enableVT(*os.File) {}
 
-func ConfigureConsole() {}
+func Configure() {}

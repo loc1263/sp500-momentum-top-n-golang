@@ -10,6 +10,8 @@ import (
 	"strings"
 	"testing"
 	"unicode/utf8"
+
+	"topwx/internal/ui"
 )
 
 func capture(t *testing.T) *bytes.Buffer {
@@ -25,11 +27,11 @@ func TestTableAlignsColumnsAndRightAlignsFromTheGivenOne(t *testing.T) {
 	Table([]string{"Ticker", "Retorno"}, [][]string{{"AAPL", "+12.3%"}, {"MSFT", "-4.0%"}, {"BRK-B", "+100.0%"}}, 1)
 	lines := strings.Split(strings.TrimRight(buf.String(), "\n"), "\n")
 	want := []string{
-		"Ticker | Retorno",
-		"-------+--------",
-		"AAPL   |  +12.3%",
-		"MSFT   |   -4.0%",
-		"BRK-B  | +100.0%",
+		"Ticker │ Retorno",
+		"────────────────",
+		"AAPL   │  +12.3%",
+		"MSFT   │   -4.0%",
+		"BRK-B  │ +100.0%",
 	}
 	for i, w := range want {
 		if lines[i] != w {
@@ -67,16 +69,43 @@ func TestBannerAndLineWrapLongText(t *testing.T) {
 	}
 }
 
-func TestPaintCellColorsGainsAndLossesOnly(t *testing.T) {
-	if got := paintCell("+1.0%", " +1.0%"); !strings.Contains(got, "\033[32m") {
-		t.Errorf("ganancia sin verde: %q", got)
+func TestCellToneColorsGainsAndLossesOnly(t *testing.T) {
+	if got := cellTone("+1.0%"); got != ui.Green {
+		t.Errorf("ganancia: %v", got)
 	}
-	if got := paintCell("-1.0%", " -1.0%"); !strings.Contains(got, "\033[31m") {
-		t.Errorf("pérdida sin rojo: %q", got)
+	if got := cellTone("-1.0%"); got != ui.Red {
+		t.Errorf("pérdida: %v", got)
 	}
 	for _, plain := range []string{"+0.0%", "n/d", "AAPL", "12.5%"} {
-		if got := paintCell(plain, plain); got != plain {
-			t.Errorf("%q no debía pintarse: %q", plain, got)
+		if got := cellTone(plain); got != ui.Plain {
+			t.Errorf("%q no debía pintarse: %v", plain, got)
+		}
+	}
+}
+
+func TestEtapaAlignsNumbersArrowsAndNotices(t *testing.T) {
+	buf := capture(t)
+	long := "valores a revisar: " + strings.Repeat("palabra ", 30)
+	Etapa("Panel · precios: 3 procesados", []string{"620.528 filas → a.csv", "71 splits → b.csv", "nota sin flecha"}, []string{"corto", long})
+	lines := strings.Split(strings.TrimRight(buf.String(), "\n"), "\n")
+	want := []string{
+		"Panel · precios: 3 procesados",
+		"  620.528 filas  → a.csv",
+		"       71 splits → b.csv",
+		"  nota sin flecha",
+		"  aviso: corto",
+	}
+	for i, w := range want {
+		if lines[i] != w {
+			t.Errorf("línea %d = %q, quiero %q", i, lines[i], w)
+		}
+	}
+	if len(lines) < 7 {
+		t.Fatalf("el aviso largo debía partirse: %q", lines)
+	}
+	for _, l := range lines[6:] {
+		if !strings.HasPrefix(l, "         ") || strings.HasPrefix(l, "          ") {
+			t.Errorf("continuación mal sangrada: %q", l)
 		}
 	}
 }

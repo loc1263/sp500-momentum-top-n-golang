@@ -28,7 +28,34 @@ import (
 
 	"topwx/internal/config"
 	"topwx/internal/logx"
+	"topwx/internal/ui"
 )
+
+const sectionWidth = 78
+
+// stateTone colorea el estado de cada paso en el resumen.
+func stateTone(cell string) ui.Tone {
+	switch {
+	case cell == "OK":
+		return ui.Green
+	case strings.HasPrefix(cell, "FALLÓ (opcional"):
+		return ui.Yellow
+	case strings.HasPrefix(cell, "FALLÓ"):
+		return ui.Red
+	case cell == "omitido":
+		return ui.Dim
+	}
+	return ui.Plain
+}
+
+// minutesSeconds da la duración como «5 min 47 s» (o «47 s» si no llega al minuto).
+func minutesSeconds(d time.Duration) string {
+	secs := int(d.Round(time.Second).Seconds())
+	if secs < 60 {
+		return fmt.Sprintf("%d s", secs)
+	}
+	return fmt.Sprintf("%d min %d s", secs/60, secs%60)
+}
 
 type Step struct {
 	Name     string
@@ -170,13 +197,11 @@ func Main(args []string) int {
 	defer os.RemoveAll(dir)
 	summaryFile := filepath.Join(dir, "summary.jsonl")
 
-	rule := logx.Heading(strings.Repeat("=", 78), os.Stdout)
+	on := ui.Enabled(os.Stdout)
 	var results []result
 	start := time.Now()
 	for i, s := range steps {
-		fmt.Println(rule)
-		fmt.Println(logx.Heading(fmt.Sprintf("[%d/%d] %s", i+1, len(steps), s.Name), os.Stdout))
-		fmt.Println(rule)
+		ui.Section(os.Stdout, on, fmt.Sprintf("[%d/%d] %s", i+1, len(steps), s.Name), sectionWidth)
 		t0 := time.Now()
 		c := exec.Command(s.Cmd[0], s.Cmd[1:]...)
 		c.Stdout, c.Stderr, c.Stdin = os.Stdout, os.Stderr, os.Stdin
@@ -202,24 +227,24 @@ func Main(args []string) int {
 	}
 
 	fmt.Println()
-	fmt.Println(rule)
-	fmt.Println(logx.Heading("RESUMEN", os.Stdout))
-	fmt.Println(rule)
+	ui.Section(os.Stdout, on, "RESUMEN", sectionWidth)
 	failed := false
+	var rows [][]string
 	for _, r := range results {
-		state := "OK   "
+		state := "OK"
 		switch {
 		case r.rc != 0 && r.optional:
 			state = "FALLÓ (opcional, se siguió)"
 		case r.rc != 0:
 			state, failed = "FALLÓ", true
 		}
-		fmt.Printf("  %s  %6.0f s  %s\n", state, r.took.Seconds(), r.name)
+		rows = append(rows, []string{r.name, state, fmt.Sprintf("%.0f", r.took.Seconds())})
 	}
 	for _, s := range steps[len(results):] {
-		fmt.Printf("  omitido         %s\n", s.Name)
+		rows = append(rows, []string{s.Name, "omitido", "-"})
 	}
-	fmt.Printf("\nTotal: %.0f s\n", time.Since(start).Seconds())
+	ui.Table(os.Stdout, on, []string{"Paso", "Estado", "Segundos"}, rows, 2, stateTone)
+	fmt.Printf("\nTotal: %s\n", minutesSeconds(time.Since(start)))
 	if items := logx.MergeSummaries(summaryFile); len(items) > 0 {
 		for _, l := range logx.FormatSummary(items, filepath.Join(cfg.Output.LogDir, "*.log")) {
 			fmt.Fprintln(os.Stderr, l)

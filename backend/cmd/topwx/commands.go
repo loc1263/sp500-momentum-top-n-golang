@@ -237,14 +237,12 @@ func runPanel(ctx context.Context, args []string) error {
 		return err
 	}
 	informes, err := panel.Datos(ctx, cfg, y, o, etapas)
-	for _, inf := range informes {
-		console.Println(fmt.Sprintf("Panel · %s: %d procesados, %d fallidos, %.1f s", inf.Etapa, inf.Procesados, len(inf.Fallidos), inf.Duracion.Seconds()))
-		for _, d := range inf.Detalle {
-			console.Println("  " + d)
+	for i, inf := range informes {
+		if i > 0 {
+			console.Println()
 		}
-		for _, a := range inf.Avisos {
-			console.Println("  aviso: " + a)
-		}
+		console.Etapa(fmt.Sprintf("Panel · %s: %d procesados, %d fallidos, %.1f s", inf.Etapa, inf.Procesados, len(inf.Fallidos), inf.Duracion.Seconds()),
+			inf.Detalle, inf.Avisos)
 	}
 	return err
 }

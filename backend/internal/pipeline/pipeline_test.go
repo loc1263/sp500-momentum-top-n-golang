@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"topwx/internal/config"
 )
@@ -99,5 +100,18 @@ func TestSkipVisorOmitsTheStep(t *testing.T) {
 	}
 	if !has(Options{Config: "c.toml"}) || has(Options{Config: "c.toml", SkipVisor: true}) {
 		t.Fatal("--skip-visor debe omitir el paso y, sin la opción, el paso debe estar")
+	}
+}
+
+func TestMinutesSeconds(t *testing.T) {
+	for d, want := range map[time.Duration]string{
+		47 * time.Second:                       "47 s",
+		347 * time.Second:                      "5 min 47 s",
+		60 * time.Second:                       "1 min 0 s",
+		346*time.Second + 600*time.Millisecond: "5 min 47 s",
+	} {
+		if got := minutesSeconds(d); got != want {
+			t.Errorf("%v = %q, quiero %q", d, got, want)
+		}
 	}
 }

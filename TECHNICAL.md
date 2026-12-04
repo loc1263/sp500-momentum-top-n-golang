@@ -513,6 +513,11 @@ El backend en Go no genera reportes HTML: los resultados se ven en el sitio (`to
 
 ### Consola
 
+Toda la salida de terminal pasa por `internal/ui`, el único paquete que importa [pterm](https://github.com/pterm/pterm): estilos
+(`ui.Style`, `ui.Paint`), títulos (`ui.Section`), tablas (`ui.Table`) y ajuste de texto con sangría (`ui.Wrap`). El resto del código
+(`logx`, `console`, `pipeline`) no escribe secuencias ANSI: pide el formato aquí. Para cambiar el aspecto de la consola se edita ese
+paquete. Sin terminal (archivo, pipe) o con `NO_COLOR` la salida es texto plano.
+
 Las tablas de selecciones tienen una fila por rebalanceo: `Fecha`, los tickers `#1`..`#N` con su retorno,
 `Cap. aprox. (US$ B)` (informativa), `Capital (US$)` (valor al entrar a esa fila) y `Gan/Pérd` (acumulado
 vs. el capital inicial, en verde si es positivo). Se puede desactivar el color con la variable `NO_COLOR=1`.

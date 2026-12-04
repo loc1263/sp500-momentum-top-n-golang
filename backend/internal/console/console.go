@@ -11,22 +11,21 @@ import (
 	"strconv"
 	"strings"
 
-	"topwx/internal/logx"
 	"topwx/internal/market"
 	"topwx/internal/numfmt"
-	"topwx/internal/termfmt"
+	"topwx/internal/ui"
 )
 
 var Out io.Writer = os.Stdout
 
 var signedPercent = regexp.MustCompile(`^[+-]\d[\d,]*(\.\d+)?%$`)
 
-func useColor() bool { return Out == io.Writer(os.Stdout) && logx.ColorEnabled(os.Stdout) }
+func useColor() bool { return Out == io.Writer(os.Stdout) && ui.Enabled(os.Stdout) }
 
 func Println(args ...any) { fmt.Fprintln(Out, args...) }
 
 func Line(text string) {
-	for _, l := range termfmt.WrapDefault(text) {
+	for _, l := range ui.WrapDefault(text) {
 		fmt.Fprintln(Out, l)
 	}
 }
@@ -34,77 +33,27 @@ func Line(text string) {
 func Linef(format string, args ...any) { Line(fmt.Sprintf(format, args...)) }
 
 func Banner(text string, width int) {
-	frame := strings.Repeat("=", width)
-	if useColor() {
-		frame = termfmt.Color(frame, termfmt.Green)
-	}
-	fmt.Fprintln(Out, "\n"+frame)
-	if useColor() && len([]rune(text)) <= termfmt.MaxWidth {
-		text = termfmt.Color(text, termfmt.Bold)
-	}
-	Line(text)
-	fmt.Fprintln(Out, frame)
+	on := useColor()
+	fmt.Fprintln(Out)
+	ui.Section(Out, on, text, width)
 }
 
-func paintCell(cell, padded string) string {
-	c := strings.TrimSpace(cell)
-	if signedPercent.MatchString(c) {
-		v, err := strconv.ParseFloat(strings.ReplaceAll(strings.TrimSuffix(c, "%"), ",", ""), 64)
-		if err == nil && v != 0 {
-			if strings.HasPrefix(c, "+") {
-				return termfmt.Color(padded, termfmt.Green)
+// cellTone colorea los porcentajes con signo: verde si suben y rojo si bajan.
+func cellTone(cell string) ui.Tone {
+	if signedPercent.MatchString(cell) {
+		if v, err := strconv.ParseFloat(strings.ReplaceAll(strings.TrimSuffix(cell, "%"), ",", ""), 64); err == nil && v != 0 {
+			if strings.HasPrefix(cell, "+") {
+				return ui.Green
 			}
-			return termfmt.Color(padded, termfmt.Red)
+			return ui.Red
 		}
 	}
-	return padded
+	return ui.Plain
 }
 
+// Table dibuja una tabla; las columnas desde rightFrom van alineadas a la derecha.
 func Table(headers []string, rows [][]string, rightFrom int) {
-	widths := make([]int, len(headers))
-	for i, h := range headers {
-		widths[i] = len([]rune(h))
-	}
-	for _, r := range rows {
-		for i := 0; i < len(headers) && i < len(r); i++ {
-			widths[i] = max(widths[i], len([]rune(r[i])))
-		}
-	}
-	widths = termfmt.FitWidths(widths, 3, termfmt.MaxWidth, 8)
-	colored := useColor()
-
-	line := func(cells []string, paint bool) string {
-		parts := make([]string, len(headers))
-		for i := range headers {
-			cell := ""
-			if i < len(cells) {
-				cell = cells[i]
-			}
-			cell = termfmt.Truncate(cell, widths[i])
-			padded := termfmt.PadRight(cell, widths[i])
-			if i >= rightFrom {
-				padded = termfmt.PadLeft(cell, widths[i])
-			}
-			if paint && colored {
-				padded = paintCell(cell, padded)
-			}
-			parts[i] = padded
-		}
-		return strings.Join(parts, " | ")
-	}
-	head := line(headers, false)
-	if colored {
-		head = termfmt.Color(head, termfmt.Bold)
-	}
-	fmt.Fprintln(Out, head)
-	seps := make([]string, len(widths))
-	for i, w := range widths {
-		seps[i] = strings.Repeat("-", w)
-	}
-	fmt.Fprintln(Out, strings.Join(seps, "-+-"))
-	for _, r := range rows {
-		fmt.Fprintln(Out, line(r, true))
-	}
+	ui.Table(Out, useColor(), headers, rows, rightFrom, cellTone)
 }
 
 func Actual(topN, months int, minCapB float64, asOf string, windowStart string, windowRows int, headers []string,

@@ -111,3 +111,22 @@ func TestLogFileIsBufferedButWarningsFlushAtOnce(t *testing.T) {
 		t.Fatalf("al cerrar se vuelca el resto: %q", got)
 	}
 }
+
+func TestConsoleContinuationsAlignWithMessage(t *testing.T) {
+	console, _ := setup(t)
+	Infof("%s", strings.Repeat("palabra ", 40)+"\nsegunda línea")
+	lines := strings.Split(strings.TrimRight(console.String(), "\n"), "\n")
+	if len(lines) < 3 {
+		t.Fatalf("se esperaban varias líneas: %q", lines)
+	}
+	head := prefixText.FindString(lines[0])
+	if head == "" {
+		t.Fatalf("la primera línea no tiene encabezado: %q", lines[0])
+	}
+	indent := strings.Repeat(" ", len(head))
+	for i, l := range lines[1:] {
+		if !strings.HasPrefix(l, indent) || strings.HasPrefix(l, indent+" ") {
+			t.Errorf("la línea %d no empieza bajo el mensaje: %q", i+1, l)
+		}
+	}
+}

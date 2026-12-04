@@ -19,6 +19,7 @@ import (
 
 	"topwx/internal/logx"
 	"topwx/internal/pipeline"
+	"topwx/internal/ui"
 )
 
 // command es un comando de la línea de comandos. pipeline no está aquí: corre cada paso en su propio proceso y devuelve un código de salida.
@@ -60,7 +61,7 @@ func usage() string {
 func main() {
 	debug.SetGCPercent(400)
 	debug.SetMemoryLimit(2 << 30)
-	logx.ConfigureConsole()
+	ui.Configure()
 	if len(os.Args) < 2 {
 		fmt.Fprintf(os.Stderr, "Uso: topwx {%s} [opciones]  (--help en cada comando)\n", usage())
 		os.Exit(2)

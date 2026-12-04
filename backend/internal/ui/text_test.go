@@ -2,7 +2,7 @@
 //
 // Fecha: 2026-11-19
 
-package termfmt
+package ui
 
 import (
 	"strings"
@@ -30,7 +30,7 @@ func TestWrapLeavesShortAndColoredLines(t *testing.T) {
 	if got := Wrap("corta", 40, nil); len(got) != 1 || got[0] != "corta" {
 		t.Fatalf("got %q", got)
 	}
-	colored := Color(strings.Repeat("x ", 50), Red)
+	colored := Style(true, Red, strings.Repeat("x ", 50))
 	if got := Wrap(colored, 40, nil); len(got) != 1 {
 		t.Fatalf("una línea con color no se parte: %q", got)
 	}
@@ -66,7 +66,7 @@ func TestTruncateAndFit(t *testing.T) {
 }
 
 func TestVisibleLenIgnoresColors(t *testing.T) {
-	if VisibleLen(Color("hola ≥", Green, Bold)) != 6 {
+	if VisibleLen(Style(true, Green, "hola ≥")) != 6 {
 		t.Fatal("VisibleLen cuenta mal")
 	}
 }

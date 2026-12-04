@@ -1,36 +1,23 @@
-// Package termfmt es el formato de terminal: ancho máximo de línea y paleta de colores ANSI.
+// Texto de terminal: ajuste de líneas con sangría, relleno y truncado por ancho visible.
 //
 // Fecha: 2026-11-19
-package termfmt
+package ui
 
 import (
-	"regexp"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/pterm/pterm"
 )
 
 const MaxWidth = 130
 
-const (
-	Reset  = "\033[0m"
-	Bold   = "\033[1m"
-	Dim    = "\033[2m"
-	Red    = "\033[31m"
-	Green  = "\033[32m"
-	Yellow = "\033[33m"
-	Cyan   = "\033[36m"
-)
-
-var ansi = regexp.MustCompile(`\x1b\[[0-9;]*m`)
-
-func VisibleLen(text string) int { return utf8.RuneCountInString(ansi.ReplaceAllString(text, "")) }
-
-func Color(text string, codes ...string) string { return strings.Join(codes, "") + text + Reset }
+func VisibleLen(text string) int { return utf8.RuneCountInString(pterm.RemoveColorFromString(text)) }
 
 func Wrap(text string, width int, indent *string) []string {
 	var out []string
 	for _, line := range strings.Split(text, "\n") {
-		if VisibleLen(line) <= width || ansi.MatchString(line) {
+		if VisibleLen(line) <= width || strings.Contains(line, "\x1b[") {
 			out = append(out, line)
 			continue
 		}

@@ -19,7 +19,7 @@ import (
 	"time"
 
 	"topwx/internal/errs"
-	"topwx/internal/termfmt"
+	"topwx/internal/ui"
 )
 
 const (
@@ -38,16 +38,15 @@ const (
 
 var (
 	mu          sync.Mutex
-	colorMu     sync.Mutex
 	file        io.WriteCloser
 	logfile     string
 	consoleOut  io.Writer = os.Stderr
 	consoleMin            = Info
 	summary               = map[string]*SummaryItem{}
-	colorCache            = map[*os.File]bool{}
 	codePattern           = regexp.MustCompile(`^(TOP-[A-Z]{3}-\d{3}): `)
 	codeToken             = regexp.MustCompile(`TOP-[A-Z]{3}-\d{3}`)
 	prefix                = regexp.MustCompile(`^(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2},\d{3}) \[(\w+)\]`)
+	prefixText            = regexp.MustCompile(`^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2},\d{3} \[\w+\] `)
 )
 
 type SummaryItem struct {
@@ -59,43 +58,23 @@ type SummaryItem struct {
 	Steps  []string `json:"steps,omitempty"`
 }
 
-func ColorEnabled(stream *os.File) bool {
-	colorMu.Lock()
-	defer colorMu.Unlock()
-	if v, ok := colorCache[stream]; ok {
-		return v
-	}
-	on := isTerminal(stream) && os.Getenv("NO_COLOR") == ""
-	if on {
-		enableVT(stream)
-	}
-	colorCache[stream] = on
-	return on
-}
-
-func isTerminal(f *os.File) bool {
-	st, err := f.Stat()
-	return err == nil && st.Mode()&os.ModeCharDevice != 0
-}
-
+// Heading pinta un título en verde si el stream (stderr si es nil) es una terminal con colores.
 func Heading(text string, stream *os.File) string {
 	if stream == nil {
 		stream = os.Stderr
 	}
-	if ColorEnabled(stream) {
-		return termfmt.Green + text + termfmt.Reset
-	}
-	return text
+	return ui.Paint(stream, ui.Green, text)
 }
 
+// Paint pinta un mensaje de aviso (amarillo) o de error (rojo) según su nivel; los demás quedan sin color.
 func Paint(text string, level int) string {
-	if !ColorEnabled(os.Stderr) || level < Warning {
-		return text
+	switch {
+	case level >= Error:
+		return ui.Paint(os.Stderr, ui.Red, text)
+	case level >= Warning:
+		return ui.Paint(os.Stderr, ui.Yellow, text)
 	}
-	if level >= Error {
-		return termfmt.Red + text + termfmt.Reset
-	}
-	return termfmt.Yellow + text + termfmt.Reset
+	return text
 }
 
 func Setup(name, dir string) error {
@@ -199,9 +178,26 @@ func logf(level int, format string, args ...any) {
 	}
 }
 
+// alignWrap parte la línea al ancho de la consola y sangra las continuaciones bajo el inicio del mensaje de la primera.
+func alignWrap(line string) []string {
+	head := prefixText.FindString(line)
+	if head == "" {
+		return ui.WrapDefault(line)
+	}
+	indent := strings.Repeat(" ", len(head))
+	var out []string
+	for i, seg := range strings.Split(line, "\n") {
+		if i > 0 {
+			seg = indent + seg
+		}
+		out = append(out, ui.Wrap(seg, ui.MaxWidth, &indent)...)
+	}
+	return out
+}
+
 func formatConsole(line string, level int) string {
-	lines := termfmt.WrapDefault(line)
-	if consoleOut != io.Writer(os.Stderr) || !ColorEnabled(os.Stderr) {
+	lines := alignWrap(line)
+	if consoleOut != io.Writer(os.Stderr) || !ui.Enabled(os.Stderr) {
 		return strings.Join(lines, "\n")
 	}
 	if level >= Warning {
@@ -210,10 +206,12 @@ func formatConsole(line string, level int) string {
 		}
 		return strings.Join(lines, "\n")
 	}
-	lines[0] = prefix.ReplaceAllString(lines[0],
-		termfmt.Color("$1", termfmt.Dim)+" ["+termfmt.Color("$2", termfmt.Cyan)+"]")
+	lines[0] = prefix.ReplaceAllStringFunc(lines[0], func(m string) string {
+		p := prefix.FindStringSubmatch(m)
+		return ui.Style(true, ui.Dim, p[1]) + " [" + ui.Style(true, ui.Cyan, p[2]) + "]"
+	})
 	for i := range lines {
-		lines[i] = codeToken.ReplaceAllStringFunc(lines[i], func(s string) string { return termfmt.Color(s, termfmt.Bold) })
+		lines[i] = codeToken.ReplaceAllStringFunc(lines[i], func(s string) string { return ui.Style(true, ui.Bold, s) })
 	}
 	return strings.Join(lines, "\n")
 }
@@ -257,7 +255,7 @@ func FormatSummary(items []SummaryItem, logPath string) []string {
 			steps = "  [" + strings.Join(item.Steps, ", ") + "]"
 		}
 		eight := strings.Repeat(" ", 8)
-		for _, l := range termfmt.Wrap(fmt.Sprintf("  %-5s %s  x%d  %s%s", kind, item.Code, item.Count, title, steps), termfmt.MaxWidth, &eight) {
+		for _, l := range ui.Wrap(fmt.Sprintf("  %-5s %s  x%d  %s%s", kind, item.Code, item.Count, title, steps), ui.MaxWidth, &eight) {
 			lines = append(lines, Paint(l, item.Level))
 		}
 		if known {
@@ -266,15 +264,15 @@ func FormatSummary(items []SummaryItem, logPath string) []string {
 			if len(sample) > len(item.Code)+2 {
 				sample = sample[len(item.Code)+2:]
 			}
-			lines = append(lines, termfmt.Wrap("        ej.: "+sample, termfmt.MaxWidth, &sixteen)...)
-			lines = append(lines, termfmt.Wrap("        qué hacer: "+entry.Action, termfmt.MaxWidth, &eight)...)
+			lines = append(lines, ui.Wrap("        ej.: "+sample, ui.MaxWidth, &sixteen)...)
+			lines = append(lines, ui.Wrap("        qué hacer: "+entry.Action, ui.MaxWidth, &eight)...)
 		}
 	}
 	if logPath == "" {
 		logPath = "log/"
 	}
 	four := strings.Repeat(" ", 4)
-	lines = append(lines, termfmt.Wrap(fmt.Sprintf("  Detalle: %s  (buscar por código, p. ej. grep %s)", logPath, ordered[0].Code), termfmt.MaxWidth, &four)...)
+	lines = append(lines, ui.Wrap(fmt.Sprintf("  Detalle: %s  (buscar por código, p. ej. grep %s)", logPath, ordered[0].Code), ui.MaxWidth, &four)...)
 	return lines
 }
 
