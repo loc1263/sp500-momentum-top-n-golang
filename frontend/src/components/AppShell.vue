@@ -2,7 +2,8 @@
 <!-- Autor: Luis Oyanader C + Claude -->
 <!-- Fecha: 2026-12-01 -->
 <script setup>
-import { RouterLink } from 'vue-router';
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { RouterLink, useRoute } from 'vue-router';
 import { shell } from '../composables/usePage.js';
 import { useTheme } from '../composables/useTheme.js';
 import { destino } from '../lib/destino.js';
@@ -10,6 +11,21 @@ import { destino } from '../lib/destino.js';
 const { etiqueta, alternar } = useTheme();
 
 const aRuta = (href) => destino(href) ?? { path: '/', hash: '' };
+
+const nav = ref(null);
+const abierto = ref(null);
+const movil = ref(false);
+const route = useRoute();
+
+const activo = (g) => g.Links.some((l) => l.Active);
+const cerrar = () => { abierto.value = null; movil.value = false; };
+const alternarGrupo = (i) => { abierto.value = abierto.value === i ? null : i; };
+const fuera = (e) => { if (nav.value && !nav.value.contains(e.target)) abierto.value = null; };
+const tecla = (e) => { if (e.key === 'Escape') cerrar(); };
+
+watch(() => route.fullPath, cerrar);
+onMounted(() => { document.addEventListener('click', fuera); document.addEventListener('keydown', tecla); });
+onBeforeUnmount(() => { document.removeEventListener('click', fuera); document.removeEventListener('keydown', tecla); });
 </script>
 
 <template>
@@ -30,15 +46,27 @@ const aRuta = (href) => destino(href) ?? { path: '/', hash: '' };
       <p class="sub">{{ shell.Sub }}</p>
     </header>
 
-    <nav v-if="shell" class="tabs" aria-label="Secciones">
-      <div v-for="(g, i) in shell.Groups" :key="i" class="group">
-        <span v-if="g.Label" :class="['cap', { on: g.On }]">{{ g.Label }}</span>
-        <div class="row">
-          <RouterLink v-for="l in g.Links" :key="l.Href" v-slot="{ href, navigate }" custom :to="aRuta(l.Href)">
-            <a :class="['tab', { active: l.Active }]" :href="href" :aria-current="l.Active ? 'page' : undefined" @click="navigate">{{ l.Label }}</a>
+    <nav v-if="shell" ref="nav" class="tabs" aria-label="Secciones">
+      <button class="burger" type="button" :aria-expanded="movil" aria-controls="menu-lista" @click="movil = !movil">
+        <span class="burger-icon" aria-hidden="true"></span>Menú
+      </button>
+      <ul id="menu-lista" :class="['menu', { open: movil }]">
+        <li v-for="(g, i) in shell.Groups" :key="i" class="item">
+          <RouterLink v-if="g.Links.length === 1" v-slot="{ href, navigate }" custom :to="aRuta(g.Links[0].Href)">
+            <a :class="['tab', { active: activo(g) }]" :href="href" :aria-current="activo(g) ? 'page' : undefined" @click="navigate">{{ g.Label || g.Links[0].Label }}</a>
           </RouterLink>
-        </div>
-      </div>
+          <template v-else>
+            <button :class="['tab', 'drop', { active: activo(g) }]" type="button" aria-haspopup="true" :aria-expanded="abierto === i" @click="alternarGrupo(i)">{{ g.Label }}</button>
+            <ul :class="['submenu', { open: abierto === i }]">
+              <li v-for="l in g.Links" :key="l.Href">
+                <RouterLink v-slot="{ href, navigate }" custom :to="aRuta(l.Href)">
+                  <a :class="['sublink', { active: l.Active }]" :href="href" :aria-current="l.Active ? 'page' : undefined" @click="navigate">{{ l.Label }}</a>
+                </RouterLink>
+              </li>
+            </ul>
+          </template>
+        </li>
+      </ul>
     </nav>
 
     <div class="contenido"><slot /></div>

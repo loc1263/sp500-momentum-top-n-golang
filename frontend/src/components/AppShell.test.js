@@ -39,10 +39,24 @@ describe('AppShell', () => {
     expect(w.find('h2.section').text()).toBe('Titulo');
     expect(w.find('footer').text()).toBe('pie');
     expect(w.find('#contenido').exists()).toBe(true);
-    const tab = w.findAll('a.tab');
-    expect(tab[0].classes()).toContain('active');
-    expect(tab[0].attributes('aria-current')).toBe('page');
-    expect(tab[1].attributes('href')).toBe('/etfq.html');
+    const enlaces = w.findAll('a.sublink');
+    expect(enlaces[0].classes()).toContain('active');
+    expect(enlaces[0].attributes('aria-current')).toBe('page');
+    expect(enlaces[1].attributes('href')).toBe('/etfq.html');
+    expect(w.find('button.tab').classes()).toContain('active');
+  });
+
+  it('el grupo se despliega al pulsar y se cierra con Escape', async () => {
+    shell.value = datos('index', 0);
+    const w = await montar();
+    const btn = w.find('button.tab');
+    expect(btn.attributes('aria-expanded')).toBe('false');
+    await btn.trigger('click');
+    expect(btn.attributes('aria-expanded')).toBe('true');
+    expect(w.find('.submenu').classes()).toContain('open');
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await flushPromises();
+    expect(btn.attributes('aria-expanded')).toBe('false');
   });
 
   it('el botón de tema alterna claro / oscuro y lo recuerda', async () => {
