@@ -138,6 +138,21 @@ type FundPeriod struct {
 	MaxDays int    `toml:"max_days" json:"max_days"`
 }
 
+// Rango plausible de miembros del S&P 500 (hoy ~503): una lista fuera de él indica una fuente alterada o rota, y se descarta antes de
+// reemplazar lo ya guardado.
+const (
+	IndexMinMembers = 400
+	IndexMaxMembers = 600
+)
+
+// CheckIndexSize falla si n no es un tamaño plausible del índice; fuente nombra la lista revisada.
+func CheckIndexSize(n int, fuente string) error {
+	if n < IndexMinMembers || n > IndexMaxMembers {
+		return fmt.Errorf("%s trae %d símbolos; se esperaban entre %d y %d, se descarta", fuente, n, IndexMinMembers, IndexMaxMembers)
+	}
+	return nil
+}
+
 // Tipos de métrica: flow es un acumulado en un lapso (resultados, flujo de caja) y stock un valor en una fecha (balance).
 const (
 	KindFlow  = "flow"

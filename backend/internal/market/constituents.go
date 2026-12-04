@@ -127,6 +127,10 @@ func DownloadHistorical(d *sql.DB, s config.Data) error {
 	if len(rows) == 0 {
 		return fmt.Errorf("el CSV histórico no tiene filas con fecha")
 	}
+	latest := slices.MaxFunc(rows, func(a, b repo.HistoryRow) int { return strings.Compare(a.Date, b.Date) })
+	if err := config.CheckIndexSize(len(ParseTickers(latest.Tickers)), "La última lista del CSV histórico"); err != nil {
+		return err
+	}
 	if err := repo.ReplaceHistory(d, rows); err != nil {
 		return err
 	}
@@ -145,6 +149,9 @@ func DownloadCurrent(d *sql.DB, s config.Data) error {
 	}
 	tickers, err := parseCurrent(text)
 	if err != nil {
+		return err
+	}
+	if err := config.CheckIndexSize(len(tickers), "La lista actual de Wikipedia"); err != nil {
 		return err
 	}
 	if err := repo.ReplaceCurrent(d, tickers); err != nil {

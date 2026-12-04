@@ -91,6 +91,9 @@ func empresas(ctx context.Context, cfg config.Config, o Opciones) ([]Empresa, er
 	if err != nil {
 		return nil, err
 	}
+	if err := config.CheckIndexSize(len(todas), "El CSV de empresas"); err != nil {
+		return nil, err
+	}
 	return elegir(todas, o), nil
 }
 

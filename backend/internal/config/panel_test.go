@@ -27,6 +27,19 @@ func TestPanelDefaultsLoad(t *testing.T) {
 	}
 }
 
+func TestCheckIndexSize(t *testing.T) {
+	for _, n := range []int{IndexMinMembers, 503, IndexMaxMembers} {
+		if err := CheckIndexSize(n, "x"); err != nil {
+			t.Errorf("%d debía aceptarse: %v", n, err)
+		}
+	}
+	for _, n := range []int{0, 3, IndexMinMembers - 1, IndexMaxMembers + 1} {
+		if err := CheckIndexSize(n, "x"); err == nil {
+			t.Errorf("%d debía rechazarse", n)
+		}
+	}
+}
+
 func TestPanelSecContact(t *testing.T) {
 	t.Setenv(SecUserAgentEnv, "")
 	s := Default().Panel.Sec
