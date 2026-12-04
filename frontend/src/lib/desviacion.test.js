@@ -4,7 +4,7 @@
 // Fecha: 2026-12-01
 
 import { describe, expect, it } from 'vitest';
-import { claseBanda, claveZ, filtrar, fmt, ordenar, recortar, svgCanal } from './desviacion.js';
+import { claseBanda, claseCelda, claveZ, columnas, datosCaja, filtrar, fmt, ordenar, recortar, svgCanal, textoNumerico, zbar } from './desviacion.js';
 
 const fila = (o) => ({ ticker: 'AAA', name: 'Alfa', sector: 'Tech', banda: '-1σ a +1σ', z: 0, z5: 0, bajista: false, slope5_yr_pct: 1, ...o });
 const rows = [
@@ -57,5 +57,51 @@ describe('desviacion.js', () => {
     expect(svg.match(/σ<\/text>/g)).toHaveLength(9);
     expect(svg).toContain('Canal de 10 años de A&lt;B');
     expect(svg).not.toContain('NaN');
+  });
+
+  it('dibuja el canal de 5 años con su propia regresión', () => {
+    const svg = svgCanal(serie, 'AAA', 5);
+    expect(svg).toContain('Canal de 5 años de AAA');
+    expect(svg).not.toContain('NaN');
+  });
+
+  it('zbar acota el z a ±4 y elige lado y color', () => {
+    expect(zbar(-5)).toEqual({ lado: 'right', ancho: 50, color: '#c8202d' });
+    expect(zbar(-1)).toEqual({ lado: 'right', ancho: 12.5, color: '#d29922' });
+    expect(zbar(1)).toEqual({ lado: 'left', ancho: 12.5, color: '#2da44e' });
+    expect(zbar(3.5)).toEqual({ lado: 'left', ancho: 43.75, color: '#3b82f6' });
+  });
+
+  it('las columnas cambian de rótulo según ETF y moneda', () => {
+    const rot = (...a) => columnas(...a).map((c) => c[1]);
+    expect(rot(false, 'USD')).toContain('Mkt cap (MM)');
+    expect(rot(false, 'CLP')).toContain('Mkt cap (mil MM $)');
+    expect(rot(true, 'USD')).not.toContain('Mkt cap (MM)');
+    expect(rot(true, 'USD')).toContain('Categoría');
+    expect(rot(false, 'USD')).toContain('Sector');
+  });
+
+  it('claseCelda marca z extremo, ticker, nombre y distancias', () => {
+    const num = (k) => [k, k, 0];
+    expect(claseCelda({ z: -3.5 }, num('z'))).toBe('r neg');
+    expect(claseCelda({ z: 3 }, num('z'))).toBe('r pos');
+    expect(claseCelda({ z5: 3 }, num('z5'))).toBe('r');
+    expect(claseCelda({ ticker: 'A' }, ['ticker', 'Ticker', 1])).toBe('strong');
+    expect(claseCelda({ name: 'A' }, ['name', 'Empresa', 1])).toBe('name');
+    expect(claseCelda({ dist_m3_pct: 2 }, num('dist_m3_pct'))).toBe('r neg');
+    expect(claseCelda({ dist_m4_pct: null }, num('dist_m4_pct'))).toBe('r');
+  });
+
+  it('textoNumerico usa un decimal en porcentajes y capitalización', () => {
+    expect(textoNumerico({ mcap_bn: 1234.56 }, 'mcap_bn')).toBe('1.234,6');
+    expect(textoNumerico({ dist_m3_pct: -2.34 }, 'dist_m3_pct')).toBe('-2,3');
+    expect(textoNumerico({ close: 2.5 }, 'close')).toBe('2,50');
+    expect(textoNumerico({ close: null }, 'close')).toBe('—');
+  });
+
+  it('datosCaja elige los datos del canal de 10 o de 5 años', () => {
+    const r = { z: 1, z5: 2, banda: 'a', banda5: 'b', slope_yr_pct: 3, slope5_yr_pct: -4, m3: 10, m3_5: 11, m4: 5, m4_5: 6, bajista: false, historia_corta: true };
+    expect(datosCaja(r, 10)).toEqual({ z: 1, banda: 'a', pendiente: 3, m3: 10, m4: 5, bajista: false, corta: true });
+    expect(datosCaja(r, 5)).toEqual({ z: 2, banda: 'b', pendiente: -4, m3: 11, m4: 6, bajista: true, corta: false });
   });
 });

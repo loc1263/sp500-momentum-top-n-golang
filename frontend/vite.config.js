@@ -28,5 +28,9 @@ export default defineConfig({
   // Plotly (carga diferida, solo en las páginas del Panel SP500) pesa más de 500 kB por sí solo.
   build: { chunkSizeWarningLimit: 5000 },
   plugins: [vue(), copiarPaginas()],
-  test: { environment: 'jsdom', include: ['src/**/*.test.js'] },
+  test: {
+    environment: 'jsdom',
+    include: ['src/**/*.test.js'],
+    coverage: { provider: 'v8', include: ['src/**/*.{js,vue}'], exclude: ['src/**/*.test.js'], reporter: ['text', 'html'] },
+  },
 });

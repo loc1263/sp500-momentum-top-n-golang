@@ -70,6 +70,45 @@ describe('EmpresaView', () => {
     expect(w.find('.sankey').exists()).toBe(true);
   });
 
+  const pill = { Level: 'good', Text: 'Bien' };
+  const metrica = (extra = {}) => ({ Name: 'ROE', Why: 'porque sí', Value: '20 %', Pill: pill, ...extra });
+  const secciones = [
+    { ID: 'profit', Title: 'Rentabilidad', Why: 'ayuda', Pill: pill, Kind: 'metrics', Metrics: [metrica(), metrica({ Name: 'ROA', Spark: '<svg class="spark"></svg>', HasRange: true, Lo: '1', Hi: '9', Left: 40, Note: 'una nota' })] },
+    { ID: 'trend', Title: 'Tendencia', Why: 'ayuda', Pill: pill, Kind: 'metrics', Wide: true, Metrics: [metrica({ Name: 'EMA', Spark: '<svg class="spark"></svg>', Note: 'sobre la media' }), metrica({ Name: 'RSI' })] },
+    { ID: 'peers', Title: 'Competidores', Why: 'ayuda', Pill: pill, Kind: 'peers', Intro: 'Comparación', Peers: {
+      Ticker: 'OKTA', Heads: [{ Ticker: 'CRWD', Name: 'CrowdStrike' }],
+      Rows: [{ Name: 'P/E', Why: 'precio sobre utilidad', Mine: '20', MineBest: true, Values: [{ Text: '30', Best: false }], Median: '25', Pill: pill }],
+    } },
+    { ID: 'solo', Title: 'Sin pares', Why: 'ayuda', Pill: pill, Kind: 'peers-none' },
+    { ID: 'vacio', Title: 'Vacía', Why: 'ayuda', Pill: pill, Kind: 'empty' },
+  ];
+
+  it('pinta cada tipo de sección: métricas, tendencia, competidores, sin pares y vacía', async () => {
+    const { w } = await montar('#okta', async () => ({ ...base, Bank: true, Sections: secciones }));
+    expect(w.text()).toContain('Banco o aseguradora');
+    expect(w.findAll('.sec')).toHaveLength(5);
+    expect(w.find('#sec-trend').element.closest('.sec').classList.contains('wide')).toBe(true);
+    expect(w.findAll('.rows .row')).toHaveLength(2);
+    expect(w.find('.rng').attributes('aria-label')).toBe('De 1 a 9');
+    expect(w.find('.dot').attributes('style')).toContain('left: 40%');
+    expect(w.findAll('.mcard')).toHaveLength(2);
+    expect(w.findAll('.spark')).toHaveLength(2);
+    expect(w.findAll('.note').map((n) => n.text())).toEqual(['una nota', 'sobre la media']);
+    expect(w.find('th[title=CrowdStrike]').text()).toBe('CRWD');
+    expect(w.find('td.me').classes()).toContain('best');
+    expect(w.text()).toContain('No hay otras empresas de la misma industria');
+    expect(w.text()).toContain('Sin datos suficientes de Yahoo Finance.');
+  });
+
+  it('el diagrama de caja usa su propia nota cuando falta', async () => {
+    const f = { ...ficha, Flows: { Currency: 'USD', Years: [{ Label: 'FY2026', Date: '2026-01-31', Cash: '<svg class="c1"></svg>', IncomeNote: 'sin resultados' }, { Label: 'FY2025', Date: '2025-01-31', CashNote: 'sin caja' }] } };
+    const { w } = await montar('#okta', async () => f);
+    expect(w.find('.c1').exists()).toBe(true);
+    expect(w.text()).toContain('sin resultados');
+    await w.find('.flows select').setValue(1);
+    expect(w.text()).toContain('sin caja');
+  });
+
   it('sin diagramas no falla', async () => {
     const { w } = await montar('#jpm', async () => base);
     expect(w.find('.flows').exists()).toBe(false);
