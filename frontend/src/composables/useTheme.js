@@ -6,6 +6,17 @@ import { computed, ref } from 'vue';
 
 const actual = ref(typeof document === 'undefined' ? 'dark' : document.documentElement.dataset.theme || 'dark');
 
+// Sin preferencia guardada, el tema acompaña los cambios del sistema.
+if (typeof window !== 'undefined' && window.matchMedia) {
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', (e) => {
+    try {
+      if (localStorage.getItem('theme')) return;
+    } catch {}
+    actual.value = e.matches ? 'dark' : 'light';
+    document.documentElement.dataset.theme = actual.value;
+  });
+}
+
 export function useTheme() {
   const etiqueta = computed(() => (actual.value === 'dark' ? '☀️ Claro' : '🌙 Oscuro'));
   const alternar = () => {

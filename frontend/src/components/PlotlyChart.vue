@@ -16,7 +16,7 @@ let dibujado = false;
 
 // Una sola descarga de Plotly para todos los gráficos de la sesión.
 let carga = null;
-const cargarPlotly = () => (carga ??= import('plotly.js-dist-min').then((m) => m.default ?? m));
+const cargarPlotly = () => (carga ??= import('plotly.js-cartesian-dist-min').then((m) => m.default ?? m));
 
 const colores = () => {
   const css = getComputedStyle(document.documentElement);

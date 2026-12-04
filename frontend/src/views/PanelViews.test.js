@@ -11,7 +11,7 @@ import { createMemoryHistory, createRouter } from 'vue-router';
 const fetchJSON = vi.hoisted(() => vi.fn());
 const plotly = vi.hoisted(() => ({ react: vi.fn(async () => {}), purge: vi.fn() }));
 vi.mock('../lib/fetch-json.js', () => ({ fetchJSON }));
-vi.mock('plotly.js-dist-min', () => ({ default: plotly }));
+vi.mock('plotly.js-cartesian-dist-min', () => ({ default: plotly }));
 
 import PanelTable from '../components/PanelTable.vue';
 import PanelCarteraView from './PanelCarteraView.vue';

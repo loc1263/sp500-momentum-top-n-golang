@@ -114,7 +114,7 @@ const inicial = computed(() => {
       <p>Porcentajes: ROE, márgenes, flujo de caja libre (FCF) sobre ventas, capitalización y utilidad, y distancia a las EMA. «Deuda/Patr.» = deuda sobre patrimonio; «Años FCF+» = parte de los últimos 4 años con flujo libre positivo.</p>
     </details>
 
-    <DataTable src="tablas/quant.json" :cols="page.Body.Cols" :initial="inicial" empty-text="Ninguna acción cumple el filtro." :colspan="page.Body.ColSpan">
+    <DataTable url-key="t" src="tablas/quant.json" :cols="page.Body.Cols" :initial="inicial" empty-text="Ninguna acción cumple el filtro." :colspan="page.Body.ColSpan">
       <template #controls="{ state: s, count }">
         <div class="tfilters">
           <label>Buscar <input v-model="s.search" type="search" data-search placeholder="ticker o empresa"></label>

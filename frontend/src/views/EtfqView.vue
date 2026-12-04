@@ -32,7 +32,7 @@ const inicial = { filters: { issuer: '', category: '' }, bools: { scored: true }
       </table>
     </div>
 
-    <DataTable src="tablas/etfq.json" :cols="page.Body.Cols" :initial="inicial" empty-text="Ningún ETF cumple el filtro." :colspan="page.Body.ColSpan">
+    <DataTable url-key="t" src="tablas/etfq.json" :cols="page.Body.Cols" :initial="inicial" empty-text="Ningún ETF cumple el filtro." :colspan="page.Body.ColSpan">
       <template #controls="{ state: s, count }">
         <div class="tfilters">
           <label>Gestora

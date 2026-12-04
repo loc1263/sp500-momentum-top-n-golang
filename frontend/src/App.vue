@@ -7,5 +7,9 @@ import AppShell from './components/AppShell.vue';
 </script>
 
 <template>
-  <AppShell><RouterView /></AppShell>
+  <AppShell>
+    <RouterView v-slot="{ Component, route }">
+      <div :key="route.path" class="vista"><component :is="Component" /></div>
+    </RouterView>
+  </AppShell>
 </template>

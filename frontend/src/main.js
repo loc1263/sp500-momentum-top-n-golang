@@ -8,6 +8,7 @@ import { instalarConejito } from './lib/bunny.js';
 import { instalarGlobo } from './lib/hint-pop.js';
 import { instalarEnlaces } from './lib/links.js';
 import { router } from './router.js';
+import '@fontsource-variable/inter';
 import './styles/site.css';
 
 createApp(App).use(router).mount('#app');

@@ -9,6 +9,8 @@ import { usePage } from '../composables/usePage.js';
 
 const { page, state } = usePage('index');
 const universo = ref('');
+// Tarjetas en móvil: #, Ticker (título), Retorno, Cap. y Precio a la vista; Peso al expandir.
+const tarjetasTop = ['p', 't', 'p', 'p', 'p', ''];
 watch(page, (p) => {
   const o = p?.Body?.Options;
   if (Array.isArray(o)) universo.value = (o.find((x) => x.Selected) ?? o[0])?.Value ?? '';
@@ -40,7 +42,7 @@ watch(page, (p) => {
         <template v-if="u.Changes.None"> ninguno, la selección se mantiene.</template>
         <template v-else> entran <span class="pos">{{ u.Changes.Entered }}</span> · salen <span class="neg">{{ u.Changes.Exited }}</span> · se mantienen {{ u.Changes.Kept }}</template></p>
       <p v-else-if="u.FirstRun" class="muted">Primera corrida guardada: todavía no hay una selección anterior para comparar.</p>
-      <DataTable :rows="u.Picks">
+      <DataTable :rows="u.Picks" :tarjetas="tarjetasTop" :etiquetas="['#', 'Ticker', `Retorno ${u.Months} m`, 'Cap. (US$ B)', 'Precio (US$)', 'Peso']">
         <template #head>
           <th>#</th><th>Ticker</th><th class="r">Retorno {{ u.Months }} meses</th><th class="r">Cap. aprox. (US$ B)</th><th class="r">Precio (US$)</th><th class="r">Peso</th>
         </template>
@@ -49,7 +51,7 @@ watch(page, (p) => {
       <template v-if="u.Alternates?.length > 0">
         <h2>Suplentes</h2>
         <p class="sub">Los puestos siguientes al top {{ u.PickCount }}, como reemplazo posible.</p>
-        <DataTable :rows="u.Alternates">
+        <DataTable :rows="u.Alternates" :tarjetas="tarjetasTop" :etiquetas="['#', 'Ticker', `Retorno ${u.Months} m`, 'Cap. (US$ B)', 'Precio (US$)']">
           <template #head>
             <th>#</th><th>Ticker</th><th class="r">Retorno {{ u.Months }} meses</th><th class="r">Cap. aprox. (US$ B)</th><th class="r">Precio (US$)</th>
           </template>

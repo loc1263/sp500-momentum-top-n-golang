@@ -2,16 +2,17 @@
 <!-- Autor: Luis Oyanader C + Claude -->
 <!-- Fecha: 2026-12-03 -->
 <script setup>
-import { computed, ref } from 'vue';
+import { computed } from 'vue';
 import PageGate from '../components/PageGate.vue';
 import PanelSeccion from '../components/PanelSeccion.vue';
 import PanelTable from '../components/PanelTable.vue';
 import { usePage } from '../composables/usePage.js';
+import { useParamUrl } from '../composables/useUrlState.js';
 import { columnasEmpresas } from '../lib/panel.js';
 
 const { page, state } = usePage('panel-empresas');
-const q = ref('');
-const sector = ref('');
+const q = useParamUrl('q');
+const sector = useParamUrl('sector');
 const B = computed(() => page.value?.Body ?? null);
 
 // Búsqueda por símbolo o nombre, sin distinguir mayúsculas.

@@ -4,6 +4,7 @@
 <!-- Fecha: 2026-12-03 -->
 <script setup>
 import { computed, watch } from 'vue';
+import Migas from '../components/Migas.vue';
 import PageGate from '../components/PageGate.vue';
 import PanelCards from '../components/PanelCards.vue';
 import PanelSeccion from '../components/PanelSeccion.vue';
@@ -11,6 +12,7 @@ import PanelTable from '../components/PanelTable.vue';
 import PlotlyChart from '../components/PlotlyChart.vue';
 import { usePage } from '../composables/usePage.js';
 import { usePanelDetalle } from '../composables/usePanelDetalle.js';
+import { fijarMeta } from '../lib/meta.js';
 import { evolucionPesos, historialCartera, topPosiciones } from '../lib/panel-graficos.js';
 import { columnasPosiciones, pct, usd } from '../lib/panel.js';
 
@@ -28,14 +30,14 @@ const movimientos = computed(() => [
 const pctSP500 = computed(() => (actual.value.valor_total ? (actual.value.valor_sp500 ?? 0) / actual.value.valor_total : null));
 const nuevas = computed(() => (previo.value ? actual.value.posiciones.filter((p) => p.estado === 'nueva').length : null));
 
-watch(c, (x) => x && (document.title = `${x.resumen.persona} · ${x.resumen.nombre}`), { flush: 'post' });
+watch(c, (x) => x && fijarMeta({ titulo: `${x.resumen.persona} · ${x.resumen.nombre}`, descripcion: `Cartera de ${x.resumen.persona} (${x.resumen.nombre}) según sus formularios 13F: posiciones, cambios y evolución.` }), { flush: 'post' });
 </script>
 
 <template>
   <PageGate :page="page" :state="state">
     <div id="pn-cartera">
       <div class="head">
-        <RouterLink class="btn back" to="/panel-carteras.html">← Volver a las carteras</RouterLink>
+        <Migas :items="[{ texto: 'Panel SP500', to: '/panel.html' }, { texto: 'Carteras 13F', to: '/panel-carteras.html' }, { texto: c?.resumen.persona ?? 'Gestor' }]" />
         <p v-if="!c" class="muted">{{ cargado ? 'No hay datos de ese gestor en el panel.' : 'Cargando…' }}</p>
       </div>
 

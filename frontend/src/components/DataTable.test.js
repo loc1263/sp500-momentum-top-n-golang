@@ -157,7 +157,8 @@ describe('DataTable con las filas en un JSON', () => {
   it('avisa si no se pudo bajar el JSON', async () => {
     const { w } = await montar(null);
     expect(w.find('tr.empty').attributes('hidden')).toBeUndefined();
-    expect(w.find('tr.empty').text()).toBe('No se pudieron cargar los datos de la tabla.');
+    expect(w.find('tr.empty').text()).toContain('No se pudieron cargar los datos de la tabla.');
+    expect(w.find('tr.empty button').text()).toBe('Reintentar');
     expect(nombres(w)).toEqual([]);
   });
 
@@ -179,5 +180,29 @@ describe('DataTable con filas inline (Go)', () => {
     await w.find('[data-go="next"]').trigger('click');
     expect(nombres(w)).toEqual(['Tres']);
     expect(fetch).not.toHaveBeenCalled();
+  });
+});
+
+describe('DataTable con estado en la dirección', () => {
+  it('escribe filtro, orden y página, y los lee al cargar', async () => {
+    const { w, router } = await montar({ rows: FILAS }, { urlKey: 't' });
+    await w.find('[data-filter="cat"]').setValue('A');
+    await w.findAll('thead .sort')[1].trigger('click');
+    await flushPromises();
+    expect(router.currentRoute.value.query).toMatchObject({ t_f_cat: 'A', t_o: '1' });
+    await w.find('[data-go="next"]').trigger('click');
+    await flushPromises();
+    expect(router.currentRoute.value.query.t_p).toBe('2');
+
+    globalThis.fetch = vi.fn(async () => ({ ok: true, json: async () => ({ rows: FILAS }) }));
+    const otro = crearRouter();
+    await otro.push('/?t_f_cat=B&t_o=1&t_d=1');
+    const w2 = mount(DataTable, {
+      global: { plugins: [otro] },
+      props: { src: `tablas/url${++n}.json`, cols: COLS, pageSize: 2, urlKey: 't', initial: { filters: { cat: '' }, bools: { scored: false }, view: 'v1' }, emptyText: 'x', colspan: 3 },
+      slots: { controls: `<template #controls="params">${CONTROLES}</template>` },
+    });
+    await flushPromises();
+    expect(nombres(w2)).toEqual(['Beta', 'Delta']);
   });
 });

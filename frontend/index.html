@@ -8,12 +8,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Momentum y Scores</title>
   <meta name="description" content="Momentum y scores: estrategia de momentum del S&P 500, ETFs y modelo por score de EE. UU.">
+  <meta property="og:title" content="Momentum y Scores">
+  <meta property="og:description" content="Momentum y scores: estrategia de momentum del S&P 500, ETFs y modelo por score de EE. UU.">
+  <meta property="og:type" content="website">
   <meta name="color-scheme" content="light dark">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b63ce'/%3E%3Cpath d='M6 22l7-8 5 5 8-10' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Cstyle%3Erect%7Bfill:%23526a9d%7Dpath%7Bstroke:%23fff%7D%40media%20(prefers-color-scheme:dark)%7Brect%7Bfill:%23c9c9d2%7Dpath%7Bstroke:%230e0e10%7D%7D%3C/style%3E%3Crect%20width='32'%20height='32'%20rx='7'/%3E%3Cpath%20d='M6%2022l7-8%205%205%208-10'%20fill='none'%20stroke-width='3'%20stroke-linecap='round'%20stroke-linejoin='round'/%3E%3C/svg%3E">
   <script>
     try {
       const saved = localStorage.getItem('theme');
-      document.documentElement.dataset.theme = (saved ? saved === 'dark' : true) ? 'dark' : 'light';
+      // Sin preferencia guardada se sigue la del sistema; si no la informa, oscuro.
+      const oscuro = saved ? saved === 'dark' : !matchMedia('(prefers-color-scheme: light)').matches;
+      document.documentElement.dataset.theme = oscuro ? 'dark' : 'light';
     } catch {}
   </script>
 </head>

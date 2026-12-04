@@ -2,16 +2,19 @@
 <!-- Autor: Luis Oyanader C + Claude -->
 <!-- Fecha: 2026-12-01 -->
 <script setup>
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { RouterLink, useRoute } from 'vue-router';
 import { shell } from '../composables/usePage.js';
 import { useTheme } from '../composables/useTheme.js';
 import { destino } from '../lib/destino.js';
+import Buscador from './Buscador.vue';
 
 const { etiqueta, alternar } = useTheme();
 
 const aRuta = (href) => destino(href) ?? { path: '/', hash: '' };
 
+// El pie viene como un solo texto de Go: la fecha de generación y el aviso van en párrafos aparte.
+const pie = computed(() => (shell.value?.Footer ?? '').split(/(?<=\.)\s+/).filter(Boolean));
 const nav = ref(null);
 const abierto = ref(null);
 const movil = ref(false);
@@ -32,16 +35,19 @@ onBeforeUnmount(() => { document.removeEventListener('click', fuera); document.r
   <main class="page">
     <div v-if="!shell" class="reserva-cascara" aria-hidden="true"></div>
     <header v-if="shell" class="top">
-      <div class="corner">
-        <RouterLink v-slot="{ href, navigate }" custom :to="aRuta(shell.Home.Href)">
-          <a :class="['btn', { active: shell.Home.Active }]" :href="href" @click="navigate">{{ shell.Home.Label }}</a>
-        </RouterLink>
-        <RouterLink v-if="shell.About.Label" v-slot="{ href, navigate }" custom :to="aRuta(shell.About.Href)">
-          <a :class="['btn', { active: shell.About.Active }]" :href="href" @click="navigate">{{ shell.About.Label }}</a>
-        </RouterLink>
-        <button id="theme" class="btn" type="button" aria-label="Cambiar tema claro/oscuro" title="Cambiar tema" @click="alternar">{{ etiqueta }}</button>
+      <div class="barra">
+        <h1 class="marca">{{ shell.SiteName }}</h1>
+        <div class="corner">
+          <Buscador />
+          <RouterLink v-slot="{ href, navigate }" custom :to="aRuta(shell.Home.Href)">
+            <a :class="['btn', { active: shell.Home.Active }]" :href="href" @click="navigate">{{ shell.Home.Label }}</a>
+          </RouterLink>
+          <RouterLink v-if="shell.About.Label" v-slot="{ href, navigate }" custom :to="aRuta(shell.About.Href)">
+            <a :class="['btn', { active: shell.About.Active }]" :href="href" @click="navigate">{{ shell.About.Label }}</a>
+          </RouterLink>
+          <button id="theme" class="btn" type="button" aria-label="Cambiar tema claro/oscuro" title="Cambiar tema" @click="alternar">{{ etiqueta }}</button>
+        </div>
       </div>
-      <h1>{{ shell.SiteName }}</h1>
       <h2 class="section">{{ shell.Title }}</h2>
       <p class="sub">{{ shell.Sub }}</p>
     </header>
@@ -71,6 +77,8 @@ onBeforeUnmount(() => { document.removeEventListener('click', fuera); document.r
 
     <div class="contenido"><slot /></div>
 
-    <footer v-if="shell">{{ shell.Footer }}</footer>
+    <footer v-if="shell">
+      <p v-for="(t, i) in pie" :key="i" :class="{ aviso: i > 0 }">{{ t }}</p>
+    </footer>
   </main>
 </template>

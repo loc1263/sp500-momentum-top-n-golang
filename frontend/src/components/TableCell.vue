@@ -4,12 +4,19 @@
 <script setup>
 import { computed } from 'vue';
 
-const props = defineProps({ cell: { type: Object, required: true }, hidden: { type: Boolean, default: false } });
+// etiqueta y tarjeta ('t' título, 'p' principal) solo los usa la vista de tarjetas en móvil.
+const props = defineProps({
+  cell: { type: Object, required: true },
+  hidden: { type: Boolean, default: false },
+  etiqueta: { type: String, default: '' },
+  tarjeta: { type: String, default: '' },
+});
 
 // v es el valor crudo con que se ordena (data-v).
 const attrs = computed(() => ({
   'data-views': props.cell.views || null,
-  class: props.cell.cls || null,
+  class: [props.cell.cls, { tit: props.tarjeta === 't', pri: props.tarjeta === 'p' }],
+  'data-label': props.etiqueta || null,
   'data-v': props.cell.v || null,
   title: props.cell.title && !props.cell.dot ? props.cell.title : null,
   hidden: props.hidden || null,

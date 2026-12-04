@@ -25,7 +25,7 @@ const xlsx = `${import.meta.env.BASE_URL}evaluador.xlsx`;
       <strong>Qué evalúa</strong> {{ page.Body.Categories }} categorías <span class="muted">(rentabilidad, crecimiento, caja, deuda, valoración, tendencia y competidores)</span>
     </p>
 
-    <DataTable src="tablas/evaluador.json" :cols="page.Body.Cols" :initial="inicial" empty-text="Ninguna empresa coincide con los filtros." :colspan="page.Body.ColSpan">
+    <DataTable url-key="t" src="tablas/evaluador.json" :cols="page.Body.Cols" :initial="inicial" empty-text="Ninguna empresa coincide con los filtros." :colspan="page.Body.ColSpan">
       <template #controls="{ state: s }">
         <div class="controls">
           <label>Mercado

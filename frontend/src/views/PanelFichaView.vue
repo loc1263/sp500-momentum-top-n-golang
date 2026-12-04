@@ -4,6 +4,7 @@
 <!-- Fecha: 2026-12-03 -->
 <script setup>
 import { computed, watch } from 'vue';
+import Migas from '../components/Migas.vue';
 import PageGate from '../components/PageGate.vue';
 import PanelCards from '../components/PanelCards.vue';
 import PanelSeccion from '../components/PanelSeccion.vue';
@@ -11,6 +12,7 @@ import PanelTable from '../components/PanelTable.vue';
 import PlotlyChart from '../components/PlotlyChart.vue';
 import { usePage } from '../composables/usePage.js';
 import { usePanelDetalle } from '../composables/usePanelDetalle.js';
+import { fijarMeta } from '../lib/meta.js';
 import { flujo, margenes, perfilSector, precioCaida, resultadosTrimestre, solidez } from '../lib/panel-graficos.js';
 import { AVISOS_ACCIONES, columnasComparables, columnasGestoresEnEmpresa, mult, num, pct, puntos, usd } from '../lib/panel.js';
 
@@ -26,14 +28,14 @@ const aviso = computed(() => (e.value?.acciones ? AVISOS_ACCIONES[e.value.accion
 const rango = computed(() => (e.value.rank_sector !== null ? `#${e.value.rank_sector} de ${e.value.empresas_sector} en su sector` : 'sin puntaje'));
 const libre = computed(() => `${((f.value.tasa_libre_riesgo ?? 0) * 100).toFixed(2).replace('.', ',')}%`);
 
-watch([f, e], () => e.value && (document.title = `${e.value.simbolo} · ${e.value.nombre}`), { flush: 'post' });
+watch([f, e], () => e.value && fijarMeta({ titulo: `${e.value.simbolo} · ${e.value.nombre}`, descripcion: `Ficha de ${e.value.nombre} (${e.value.simbolo}), ${e.value.sector}: valoración, calidad, precio, riesgo y fundamentales.` }), { flush: 'post' });
 </script>
 
 <template>
   <PageGate :page="page" :state="state">
     <div id="pn-ficha">
       <div class="head">
-        <RouterLink class="btn back" to="/panel-empresas.html">← Volver a las empresas</RouterLink>
+        <Migas :items="[{ texto: 'Panel SP500', to: '/panel.html' }, { texto: 'Empresas', to: '/panel-empresas.html' }, { texto: e?.simbolo ?? 'Ficha' }]" />
         <p v-if="!f" class="muted">{{ cargado ? 'No hay datos de esa empresa en el panel.' : 'Cargando…' }}</p>
       </div>
 

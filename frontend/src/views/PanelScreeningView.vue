@@ -13,6 +13,8 @@ import { columnasScreening } from '../lib/panel.js';
 
 const { page, state } = usePage('panel-screening');
 const B = computed(() => page.value?.Body ?? null);
+// Tarjetas en móvil: título con símbolo y empresa; #, Calidad, Valor y Puntaje a la vista; el resto al expandir.
+const tarjetas = ['p', 't', 't', '', '', 'p', 'p', 'p', '', '', '', '', '', '', '', ''];
 const porcentaje = (x) => `${Math.round(x * 100)}%`;
 const grafico = computed(() => dispersionCalidadValor(B.value.puntos, B.value.sectores));
 </script>
@@ -39,11 +41,11 @@ const grafico = computed(() => dispersionCalidadValor(B.value.puntos, B.value.se
       </PanelSeccion>
 
       <PanelSeccion :titulo="`Top ${B.parametros.top_general} global`">
-        <PanelTable :columnas="columnasScreening" :filas="B.top" descargable="screening-top.csv" />
+        <PanelTable :columnas="columnasScreening" :filas="B.top" :tarjetas="tarjetas" descargable="screening-top.csv" />
       </PanelSeccion>
 
       <PanelSeccion v-for="s in B.por_sector" :key="s.sector" :titulo="`${s.sector} · top ${s.filas.length} de ${s.total}`">
-        <PanelTable :columnas="columnasScreening" :filas="s.filas" />
+        <PanelTable :columnas="columnasScreening" :filas="s.filas" :tarjetas="tarjetas" />
       </PanelSeccion>
 
       <PanelSeccion v-if="B.sin_puntaje.length" :titulo="`Sin puntaje (${B.sin_puntaje.length})`" nota="Faltan datos de valor o de calidad.">
