@@ -8,6 +8,8 @@ import (
 	"flag"
 	"fmt"
 	"os"
+	"strings"
+
 	"topwx/internal/config"
 	"topwx/internal/errs"
 	"topwx/internal/history"
@@ -48,14 +50,18 @@ func (f *flags) parse(args []string) (stop bool, err error) {
 	return false, nil
 }
 
-func start(path string, logName func(config.Output) string) (config.Config, error) {
+func start(path string) (config.Config, error) {
 	cfg, existed, err := config.Load(path)
 	if err != nil {
 		return cfg, err
 	}
-	if err := logx.Setup(logName(cfg.Output), cfg.Output.LogDir); err != nil {
+	if err := logx.Setup(cfg.Output.LogFile, cfg.Output.LogDir, cfg.Output.LogDays); err != nil {
 		return cfg, err
 	}
+	if err := logx.SetupConsole(cfg.Output.ConsoleLog, cfg.Output.LogDir, cfg.Output.LogDays); err != nil {
+		return cfg, err
+	}
+	logx.Debugf("Comando: topwx %s", strings.Join(os.Args[1:], " "))
 	if existed {
 		logx.Infof("Configuración cargada desde %s", path)
 	} else {

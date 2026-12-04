@@ -485,7 +485,7 @@ Un `backend/config.local.toml` (ignorado por git) se superpone a `config.toml` c
 | `[output]` | `report_json` | `"output/report.json"` | JSON de datos (Top actual, ETFs, modelo por score) que lee `topwx site` |
 | | `history_file` | `"history/history.json"` | Historial del Top actual, suplentes y ETFs, versionado en git (ver [Historial en JSON](#historial-en-json)); `""` = desactivado |
 | | `log_dir` | `"log"` | Carpeta de los logs |
-| | `actual_log`, `etfq_log`, `quant_log` | `topwx_*.log` | Nombres de los archivos de log |
+| | `log_file`, `console_log`, `log_days` | `topwx.log`, `topwx_console.log`, `7` | Log de depuración, copia de la consola y días que se conservan de cada uno |
 | `[etfq]` | `horizons_months` | `[3, 6, 12]` | Plazos del retorno ajustado por riesgo; el score es el promedio de sus cocientes |
 | | `min_vol` | `0.01` | Volatilidad anual mínima para entrar al ranking (1%): los ETFs por debajo son de tipo efectivo (letras del Tesoro, bonos ultracortos) y quedan fuera; `0` = rankear todos |
 | | `risk_free_ticker` | `"VUSB"` | ETF cuyo retorno se resta al de cada ETF (referencia libre de riesgo); `""` = no restar |
@@ -580,9 +580,10 @@ del antiguo backtest se eliminan al abrir la base (migración v6).
 
 ### Depuración
 
-Cada ejecución escribe `log/topwx_actual.log` (o el de su comando) con nivel DEBUG: respuestas HTTP, forma de las
-tablas, tickers sin datos, filtros de capitalización y retornos por período. El log se sobrescribe en cada
-corrida; la consola muestra solo el nivel INFO. Los avisos y errores llevan un ID estable (`TOP-BKT-003: ...`).
+Cada ejecución agrega sus líneas a `log/topwx.log` (un solo archivo) con nivel DEBUG: respuestas HTTP, forma de las
+tablas, tickers sin datos, filtros de capitalización y retornos por período. Al abrirlo se borran las entradas con más de
+`log_days` días (7 por defecto); la consola muestra solo el nivel INFO. `log/topwx_console.log` guarda lo mismo que sale por consola (INFO, tablas y resúmenes, sin colores),
+con una línea de fecha al inicio de cada corrida, y se limpia igual. Los avisos y errores llevan un ID estable (`TOP-BKT-003: ...`).
 
 ## Códigos de error y aviso
 
@@ -590,7 +591,7 @@ Cada aviso, error y excepción del proyecto lleva un ID estable al principio del
 (`ORA-00942`):
 
 ```
-2026-10-20 15:31:22,327 [WARNING] TOP-BKT-003: Pocos tickers disponibles en 2016-11-01
+2026-10-20 15:31:22,327 [WARN] TOP-BKT-003: Pocos tickers disponibles en 2016-11-01
 ```
 
 Formato: `TOP-<ÁREA>-<NNN>`.
@@ -609,7 +610,7 @@ Formato: `TOP-<ÁREA>-<NNN>`.
 
 **Aviso** = se continúa con lo que haya. **Error** = la operación se corta o falla.
 
-Para buscar en el log: `grep TOP-BKT backend/log/topwx_actual.log`.
+Para buscar en el log: `grep TOP-BKT backend/log/topwx.log`.
 
 | ID | Nivel | Qué significa | Qué hacer |
 |---|---|---|---|

@@ -46,7 +46,6 @@ func Analisis(_ context.Context, cfg config.Config, o Opciones) (Informe, error)
 		estPor[e.Simbolo] = e
 	}
 
-	var avisos []string
 	conPuntaje := 0
 	var sinPuntaje []string
 	extremas := map[string]int{}
@@ -77,29 +76,23 @@ func Analisis(_ context.Context, cfg config.Config, o Opciones) (Informe, error)
 		for i, k := range claves {
 			partes[i] = fmt.Sprintf("%s %d", k, extremas[k])
 		}
-		avisos = append(avisos, "valores a revisar: "+strings.Join(partes, " · "))
+		logx.Warnf(errs.PanDato.Msg("screening: valores a revisar: %s"), strings.Join(partes, " · "))
 	}
 	if len(sinPuntaje) > 0 {
 		m := fmt.Sprintf("%d empresas sin puntaje (faltan datos de valor o de calidad): %s", len(sinPuntaje), strings.Join(sinPuntaje, ", "))
 		logx.Warnf(errs.PanDato.Msg("screening: %s"), m)
-		avisos = append(avisos, fmt.Sprintf("%d empresas sin puntaje (faltan datos de valor o de calidad)", len(sinPuntaje)))
 	}
 	var cortas []string
-	nMov := 0
 	for _, e := range est {
 		if esNaN(e.sharpe) {
 			cortas = append(cortas, e.Simbolo)
 		}
 		if e.movExtremos > 0 {
-			nMov++
 			logx.Warnf(errs.PanDato.Msg("riesgo: %s: %d días con movimiento diario extremo"), e.Simbolo, e.movExtremos)
 		}
 	}
 	if len(cortas) > 0 {
-		avisos = append(avisos, fmt.Sprintf("%d acciones con menos de %d sesiones o sin Sharpe: %s", len(cortas), pc.Risk.MinSessions, strings.Join(cortas, ", ")))
-	}
-	if nMov > 0 {
-		avisos = append(avisos, fmt.Sprintf("%d acciones con movimientos diarios extremos", nMov))
+		logx.Warnf(errs.PanDato.Msg("riesgo: %d acciones con menos de %d sesiones o sin Sharpe: %s"), len(cortas), pc.Risk.MinSessions, strings.Join(cortas, ", "))
 	}
 
 	// Todo se escribe en una carpeta nueva que reemplaza a la anterior al terminar: una corrida interrumpida no deja una mezcla.
@@ -136,7 +129,7 @@ func Analisis(_ context.Context, cfg config.Config, o Opciones) (Informe, error)
 			if g.Vigente {
 				vigentes++
 			} else {
-				avisos = append(avisos, fmt.Sprintf("%s: último 13F del %s (no cuenta en el consenso)", g.Nombre, g.UltimoPeriodo))
+				logx.Warnf(errs.PanDato.Msg("%s: último 13F del %s (no cuenta en el consenso)"), g.Nombre, g.UltimoPeriodo)
 			}
 		}
 		detalle = append(detalle, fmt.Sprintf("%d gestores · %d con 13F vigente · último trimestre %s", len(rc.resumen.Gestores), vigentes, rc.resumen.UltimoPeriodo))
@@ -150,9 +143,6 @@ func Analisis(_ context.Context, cfg config.Config, o Opciones) (Informe, error)
 		return Informe{}, err
 	}
 	detalle = append(detalle, fmt.Sprintf("%d empresas y fichas → %s", len(filas), web))
-	for _, a := range avisos {
-		logx.Infof("Panel: análisis: %s", a)
-	}
 	logx.Infof("Panel: análisis: JSON en %s", web)
-	return Informe{Etapa: "analisis", Procesados: len(filas), Avisos: avisos, Detalle: detalle, Duracion: time.Since(inicio)}, nil
+	return Informe{Etapa: "analisis", Procesados: len(filas), Detalle: detalle, Duracion: time.Since(inicio)}, nil
 }

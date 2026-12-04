@@ -323,7 +323,7 @@ func present(p Payload, topN int) {
 			excluded++
 		}
 	}
-	console.Linef("\nFuera del ranking final por el filtro de TER o AUM: %d. Sin historia suficiente, con huecos o de tipo efectivo: %d.", excluded, p.NotRanked)
+	console.Linef("Fuera del ranking final por el filtro de TER o AUM: %d. Sin historia suficiente, con huecos o de tipo efectivo: %d.", excluded, p.NotRanked)
 }
 
 func trim(v float64) string { return strconv.FormatFloat(v, 'f', -1, 64) }

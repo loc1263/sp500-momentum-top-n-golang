@@ -54,10 +54,11 @@ min_cap_billions = 10
 sweep_min_cap_billions = [0, 10, 200]
 
 [output]
-# Logs (nivel DEBUG, se sobrescriben en cada corrida)
+# Log único (nivel DEBUG): cada corrida se agrega al final y se borra lo de más de log_days días
 log_dir = "log"
-actual_log = "topwx_actual.log"
-export_log = "topwx_export.log"
+log_file = "topwx.log"
+console_log = "topwx_console.log"
+log_days = 7
 # JSON con los resultados del día (Top actual, ETFs y modelo por score); lo lee topwx site
 report_json = "output/report.json"
 # Historial del Top actual y de ETFs (se versiona en git). La base SQLite es solo caché: si no tiene historial, se restaura de aquí

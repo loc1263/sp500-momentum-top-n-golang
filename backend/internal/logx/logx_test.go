@@ -7,10 +7,12 @@ package logx
 
 import (
 	"bytes"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"topwx/internal/errs"
 )
@@ -18,7 +20,7 @@ import (
 func setup(t *testing.T) (*bytes.Buffer, string) {
 	t.Helper()
 	dir := t.TempDir()
-	if err := Setup("t.log", dir); err != nil {
+	if err := Setup("t.log", dir, 0); err != nil {
 		t.Fatal(err)
 	}
 	var console bytes.Buffer
@@ -89,7 +91,7 @@ func TestRunCLIReturnsExitCode(t *testing.T) {
 
 func TestLogFileIsBufferedButWarningsFlushAtOnce(t *testing.T) {
 	dir := t.TempDir()
-	if err := Setup("t.log", dir); err != nil {
+	if err := Setup("t.log", dir, 0); err != nil {
 		t.Fatal(err)
 	}
 	defer Close()
@@ -128,5 +130,51 @@ func TestConsoleContinuationsAlignWithMessage(t *testing.T) {
 		if !strings.HasPrefix(l, indent) || strings.HasPrefix(l, indent+" ") {
 			t.Errorf("la línea %d no empieza bajo el mensaje: %q", i+1, l)
 		}
+	}
+}
+
+func TestSetupAppendsAndPrunesOldEntries(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "t.log")
+	old := time.Now().AddDate(0, 0, -10).Format("2006-01-02")
+	recent := time.Now().AddDate(0, 0, -1).Format("2006-01-02")
+	seed := old + " 10:00:00,000 [INFO] viejo\ncontinuación vieja\n" + recent + " 10:00:00,000 [INFO] reciente\ncontinuación reciente\n"
+	if err := os.WriteFile(path, []byte(seed), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := Setup("t.log", dir, 7); err != nil {
+		t.Fatal(err)
+	}
+	Infof("nuevo")
+	Close()
+	data, _ := os.ReadFile(path)
+	got := string(data)
+	if strings.Contains(got, "viejo") || strings.Contains(got, "continuación vieja") {
+		t.Fatalf("debía borrar lo viejo: %q", got)
+	}
+	if !strings.Contains(got, "reciente") || !strings.Contains(got, "continuación reciente") || !strings.Contains(got, "[INFO] nuevo") {
+		t.Fatalf("debía conservar lo reciente y agregar lo nuevo: %q", got)
+	}
+}
+
+func TestConsoleLogMirrorsConsoleWithoutColors(t *testing.T) {
+	dir := t.TempDir()
+	if err := SetupConsole("c.log", dir, 7); err != nil {
+		t.Fatal(err)
+	}
+	var out bytes.Buffer
+	SetConsole(&out, Info)
+	t.Cleanup(func() { Close(); SetConsole(os.Stderr, Info) })
+	Infof("hola %d", 1)
+	Debugf("solo debug")
+	fmt.Fprintln(Tee(&out), "\x1b[32mverde\x1b[0m")
+	Close()
+	data, _ := os.ReadFile(filepath.Join(dir, "c.log"))
+	got := string(data)
+	if !strings.Contains(got, "[INFO] hola 1\n") || !strings.Contains(got, "verde\n") || strings.Contains(got, "\x1b") || strings.Contains(got, "solo debug") {
+		t.Fatalf("log de consola: %q", got)
+	}
+	if !strings.Contains(out.String(), "\x1b[32mverde") {
+		t.Fatalf("la consola conserva el color: %q", out.String())
 	}
 }

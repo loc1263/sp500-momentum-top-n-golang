@@ -142,13 +142,11 @@ func Indicadores(_ context.Context, cfg config.Config, o Opciones) (Informe, err
 	resumen := strings.Join(partes, " · ")
 	logx.Infof("Panel: indicadores: %s períodos en %s, %d valoraciones en %s", miles(nPeriodos), rutaInd, len(valoraciones), rutaVal)
 	logx.Infof("Panel: indicadores: verificación de acciones: %s", resumen)
-	var avisos []string
 	if len(omitidos) > 0 {
-		avisos = append(avisos, fmt.Sprintf("%d omitidos de la valoración (sin año fiscal completo o sin precios): %s", len(omitidos), strings.Join(omitidos, ", ")))
-		logx.Warnf(errs.PanDato.Msg("%s"), avisos[0])
+		logx.Warnf(errs.PanDato.Msg("%d omitidos de la valoración (sin año fiscal completo o sin precios): %s"), len(omitidos), strings.Join(omitidos, ", "))
 	}
 	return Informe{
-		Etapa: "indicadores", Procesados: len(valoraciones), Avisos: avisos, Duracion: time.Since(inicio),
+		Etapa: "indicadores", Procesados: len(valoraciones), Duracion: time.Since(inicio),
 		Detalle: []string{
 			fmt.Sprintf("%s períodos → %s", miles(nPeriodos), rutaInd),
 			fmt.Sprintf("%s valoraciones → %s", miles(len(valoraciones)), rutaVal),

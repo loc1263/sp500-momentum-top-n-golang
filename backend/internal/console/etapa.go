@@ -1,4 +1,4 @@
-// Resumen de una etapa de corrida: título, detalle con cifras y flechas alineadas, y avisos sangrados.
+// Resumen de una etapa de corrida: título, tabla con lo generado, notas sangradas.
 //
 // Autor: Luis Oyanader C + Claude
 // Fecha: 2026-12-03
@@ -9,52 +9,55 @@ import (
 	"regexp"
 	"strings"
 
+	"topwx/internal/logx"
 	"topwx/internal/ui"
 )
 
 const (
-	arrow     = " → "
-	noticeTag = "  aviso: "
+	arrow   = " → "
+	noteTag = "  · "
+
+	bannerWidth = 70
 )
 
 var leadingNumber = regexp.MustCompile(`^[\d.,]+ `)
 
-// Etapa imprime el título y debajo el detalle: las cifras del inicio quedan alineadas a la derecha y las flechas (→) en una misma
-// columna. Los avisos van tras «aviso:» y, si no caben en una línea, continúan bajo el inicio de su texto.
-func Etapa(title string, detalle, avisos []string) {
-	on := useColor()
-	Line(ui.Style(on, ui.Bold, title))
-	numW := 0
+// Etapa imprime el título en un recuadro, como las demás secciones, y debajo una tabla con lo generado (cantidad, concepto y archivo). El detalle que no apunta a un archivo
+// va como notas; los avisos de la etapa salen como líneas [WARN] del log.
+func Etapa(title string, detalle []string) {
+	Banner(title, bannerWidth)
+	const qtyHeader = "Cantidad"
+	qtyW := len(qtyHeader)
+	var rows [][]string
+	var notes []string
 	for _, d := range detalle {
-		if m := leadingNumber.FindString(d); m != "" {
-			numW = max(numW, len(m)-1)
+		left, file, ok := strings.Cut(d, arrow)
+		if !ok {
+			notes = append(notes, d)
+			continue
 		}
+		qty := ""
+		if m := leadingNumber.FindString(left); m != "" {
+			qty, left = m[:len(m)-1], left[len(m):]
+		}
+		qtyW = max(qtyW, ui.VisibleLen(qty))
+		rows = append(rows, []string{qty, left, file})
 	}
-	left, right := make([]string, len(detalle)), make([]string, len(detalle))
-	hasArrow := make([]bool, len(detalle))
-	leftW := 0
-	for i, d := range detalle {
-		if m := leadingNumber.FindString(d); m != "" {
-			d = ui.PadLeft(m[:len(m)-1], numW) + d[len(m)-1:]
+	if len(rows) > 0 {
+		for _, r := range rows {
+			r[0] = ui.PadLeft(r[0], qtyW)
 		}
-		left[i], right[i], hasArrow[i] = strings.Cut(d, arrow)
-		if hasArrow[i] {
-			leftW = max(leftW, ui.VisibleLen(left[i]))
-		}
+		Table([]string{ui.PadLeft(qtyHeader, qtyW), "Concepto", "Archivo"}, rows, 3)
 	}
-	for i := range detalle {
-		line := "  " + left[i]
-		if hasArrow[i] {
-			line = "  " + ui.PadRight(left[i], leftW) + arrow + right[i]
-		}
-		Line(line)
-	}
-	indent := strings.Repeat(" ", len(noticeTag))
-	for _, a := range avisos {
-		for i, l := range ui.Wrap(noticeTag+a, ui.MaxWidth, &indent) {
-			if i == 0 {
-				l = strings.Replace(l, "aviso:", ui.Style(on, ui.Yellow, "aviso:"), 1)
-			}
+	printList(noteTag, notes)
+	logx.EndBlock()
+}
+
+// printList escribe cada texto tras su etiqueta; si no cabe en una línea, continúa bajo el inicio de su texto.
+func printList(tag string, items []string) {
+	indent := strings.Repeat(" ", ui.VisibleLen(tag))
+	for _, item := range items {
+		for _, l := range ui.Wrap(tag+item, ui.MaxWidth, &indent) {
 			Println(l)
 		}
 	}

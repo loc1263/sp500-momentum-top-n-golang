@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"math"
 	"sort"
+	"strconv"
 	"time"
 
 	"topwx/internal/config"
@@ -362,11 +363,14 @@ func Run(ctx context.Context, cfg config.Config, y *yahoo.Client, useCache bool)
 	return payload, nil
 }
 
-func (p *Payload) Summary() []string {
-	lines := []string{fmt.Sprintf("Ranking al %s (%d acciones). Las mejores:", p.AsOf, p.Coverage.Ranked)}
+// Summary devuelve el título y la tabla con las mejores acciones del ranking.
+func (p *Payload) Summary() (string, []string, [][]string) {
+	title := fmt.Sprintf("Ranking al %s (%d acciones). Las mejores:", p.AsOf, p.Coverage.Ranked)
+	headers := []string{"#", "Ticker", "Score", "Momentum", "Salud", "Técnico"}
+	var rows [][]string
 	for _, r := range p.Ranking[:min(p.Settings.TopN, len(p.Ranking))] {
-		lines = append(lines, fmt.Sprintf("  %2d. %-6s score %5.1f (momentum %5.1f, salud %5.1f, técnico %5.1f)",
-			r.Rank, r.Ticker, float64(r.Score), float64(r.Momentum), float64(r.Health), float64(r.Technical)))
+		rows = append(rows, []string{strconv.Itoa(r.Rank), r.Ticker, fmt.Sprintf("%.1f", float64(r.Score)),
+			fmt.Sprintf("%.1f", float64(r.Momentum)), fmt.Sprintf("%.1f", float64(r.Health)), fmt.Sprintf("%.1f", float64(r.Technical))})
 	}
-	return lines
+	return title, headers, rows
 }

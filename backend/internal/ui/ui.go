@@ -135,5 +135,11 @@ func Table(w io.Writer, on bool, headers []string, rows [][]string, rightFrom in
 	if err != nil {
 		return
 	}
-	pterm.Fprint(w, out)
+	lines := strings.Split(out, "\n")
+	for i, l := range lines {
+		if !strings.Contains(l, "\x1b") {
+			lines[i] = strings.TrimRight(l, " ")
+		}
+	}
+	pterm.Fprint(w, strings.Join(lines, "\n"))
 }

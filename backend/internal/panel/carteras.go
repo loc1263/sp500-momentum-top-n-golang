@@ -140,24 +140,22 @@ func leerPresentacion(ctx context.Context, cli *clienteSEC, pc config.PanelPortf
 	return nil, fmt.Errorf("no se encontró la tabla de posiciones")
 }
 
-func descargarGestor(ctx context.Context, cli *clienteSEC, pc config.PanelPortfolio, g config.Manager) ([]fila13F, []string, error) {
+func descargarGestor(ctx context.Context, cli *clienteSEC, pc config.PanelPortfolio, g config.Manager) ([]fila13F, error) {
 	var e envio
 	if err := cli.json(ctx, strings.ReplaceAll(pc.SubmissionsURL, "{cik}", fmt.Sprintf("%010d", g.CIK)), &e); err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 	pres := ultimasPresentaciones(&e, pc.Quarters)
 	if len(pres) == 0 {
-		return nil, nil, fmt.Errorf("sin 13F-HR en las presentaciones recientes")
+		return nil, fmt.Errorf("sin 13F-HR en las presentaciones recientes")
 	}
 	var filas []fila13F
-	var avisos []string
 	enMiles := 0
 	for _, pr := range pres {
 		posiciones, err := leerPresentacion(ctx, cli, pc, g, strings.ReplaceAll(pr.accession, "-", ""))
 		if err != nil {
 			m := fmt.Sprintf("%s %s: %v", g.Name, pr.periodo, err)
 			logx.Warnf(errs.PanCartera.Msg("%s"), m)
-			avisos = append(avisos, m)
 			continue
 		}
 		k, corregido := unidadesValor(pr.periodo, posiciones, pc.MinMedianPrice)
@@ -171,12 +169,11 @@ func descargarGestor(ctx context.Context, cli *clienteSEC, pc config.PanelPortfo
 	if enMiles > 0 {
 		m := fmt.Sprintf("%s: valores informados en miles de dólares en %d trimestres (corregidos)", g.Name, enMiles)
 		logx.Warnf(errs.PanDato.Msg("%s"), m)
-		avisos = append(avisos, m)
 	}
 	if len(filas) == 0 {
-		return nil, avisos, fmt.Errorf("ningún 13F-HR se pudo leer")
+		return nil, fmt.Errorf("ningún 13F-HR se pudo leer")
 	}
-	return filas, avisos, nil
+	return filas, nil
 }
 
 // Carteras corre la etapa y escribe carteras.csv: una fila por gestor, trimestre y título.
@@ -195,9 +192,8 @@ func Carteras(ctx context.Context, cfg config.Config, o Opciones) (Informe, erro
 	logx.Infof("Panel: carteras: %d gestores, %d trimestres cada uno, %d goroutines", len(gestores), pc.Quarters, pc.Workers)
 
 	type resultado struct {
-		filas  []fila13F
-		avisos []string
-		err    error
+		filas []fila13F
+		err   error
 	}
 	res := make([]resultado, len(gestores))
 	var wg sync.WaitGroup
@@ -207,7 +203,7 @@ func Carteras(ctx context.Context, cfg config.Config, o Opciones) (Informe, erro
 		go func() {
 			defer wg.Done()
 			for i := range jobs {
-				res[i].filas, res[i].avisos, res[i].err = descargarGestor(ctx, cli, pc, gestores[i])
+				res[i].filas, res[i].err = descargarGestor(ctx, cli, pc, gestores[i])
 			}
 		}()
 	}
@@ -220,7 +216,7 @@ func Carteras(ctx context.Context, cfg config.Config, o Opciones) (Informe, erro
 		return Informe{}, err
 	}
 
-	var fallidos, avisos []string
+	var fallidos []string
 	type ultimo struct{ nombre, periodo string }
 	var ultimos []ultimo
 	nFilas := 0
@@ -229,7 +225,6 @@ func Carteras(ctx context.Context, cfg config.Config, o Opciones) (Informe, erro
 		_ = w.Write([]string{"Manager", "CIK", "Period", "Filed", "Accession", "Issuer", "Class", "CUSIP", "Value", "Shares", "ShareType", "PutCall"})
 		for i, g := range gestores {
 			r := res[i]
-			avisos = append(avisos, r.avisos...)
 			if r.err != nil {
 				m := fmt.Sprintf("%s: %v", g.Name, r.err)
 				logx.Warnf(errs.PanCartera.Msg("%s"), m)
@@ -268,12 +263,11 @@ func Carteras(ctx context.Context, cfg config.Config, o Opciones) (Informe, erro
 		if u.periodo < reciente {
 			m := fmt.Sprintf("%s: último 13F del %s, el resto llega al %s", u.nombre, u.periodo, reciente)
 			logx.Warnf(errs.PanDato.Msg("%s"), m)
-			avisos = append(avisos, m)
 		}
 	}
 	logx.Infof("Panel: carteras: %s posiciones de %d gestores en %s, %d fallidos", miles(nFilas), len(ultimos), ruta, len(fallidos))
 	return Informe{
-		Etapa: "carteras", Procesados: len(gestores) - len(fallidos), Fallidos: fallidos, Avisos: avisos, Duracion: time.Since(inicio),
+		Etapa: "carteras", Procesados: len(gestores) - len(fallidos), Fallidos: fallidos, Duracion: time.Since(inicio),
 		Detalle: []string{fmt.Sprintf("%s posiciones de %d gestores → %s", miles(nFilas), len(ultimos), ruta)},
 	}, nil
 }

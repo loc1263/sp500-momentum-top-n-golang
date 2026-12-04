@@ -56,7 +56,6 @@ type Informe struct {
 	Procesados int
 	Fallidos   []string
 	Detalle    []string
-	Avisos     []string
 	Duracion   time.Duration
 }
 

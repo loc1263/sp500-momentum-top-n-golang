@@ -13,6 +13,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -373,6 +374,15 @@ func (p *Payload) Summary() string {
 		parts[i] = fmt.Sprintf("%s: %d", s.Label, len(s.Rows))
 	}
 	return strings.Join(parts, ", ")
+}
+
+// Table devuelve los encabezados y las filas con la cantidad de filas de cada sección.
+func (p *Payload) Table() ([]string, [][]string) {
+	rows := make([][]string, len(p.Sections))
+	for i, s := range p.Sections {
+		rows[i] = []string{s.Label, strconv.Itoa(len(s.Rows))}
+	}
+	return []string{"Sección", "Filas"}, rows
 }
 
 func Write(path string, p *Payload) error {

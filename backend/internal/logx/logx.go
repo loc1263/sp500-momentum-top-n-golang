@@ -7,6 +7,7 @@ package logx
 import (
 	"bufio"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -29,7 +30,7 @@ const (
 	Error   = 40
 )
 
-var levelNames = map[int]string{Debug: "DEBUG", Info: "INFO", Warning: "WARNING", Error: "ERROR"}
+var levelNames = map[int]string{Debug: "DEBUG", Info: "INFO", Warning: "WARN", Error: "ERROR"}
 
 const (
 	SummaryFileEnv = "TOPWX_SUMMARY_FILE"
@@ -46,6 +47,7 @@ var (
 	codePattern           = regexp.MustCompile(`^(TOP-[A-Z]{3}-\d{3}): `)
 	codeToken             = regexp.MustCompile(`TOP-[A-Z]{3}-\d{3}`)
 	prefix                = regexp.MustCompile(`^(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2},\d{3}) \[(\w+)\]`)
+	prefixDate            = regexp.MustCompile(`^\d{4}-\d{2}-\d{2} `)
 	prefixText            = regexp.MustCompile(`^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2},\d{3} \[\w+\] `)
 )
 
@@ -77,7 +79,8 @@ func Paint(text string, level int) string {
 	return text
 }
 
-func Setup(name, dir string) error {
+// Setup abre el log en modo append y descarta antes las entradas con más de keepDays días (0 = no poda).
+func Setup(name, dir string, keepDays int) error {
 	mu.Lock()
 	defer mu.Unlock()
 	if file != nil {
@@ -89,12 +92,45 @@ func Setup(name, dir string) error {
 		return err
 	}
 	logfile = filepath.Join(dir, name)
-	f, err := os.Create(logfile)
+	if keepDays > 0 {
+		if err := pruneOld(logfile, time.Now().AddDate(0, 0, -keepDays)); err != nil {
+			return err
+		}
+	}
+	f, err := os.OpenFile(logfile, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
 	if err != nil {
 		return err
 	}
 	file = &bufferedFile{bw: bufio.NewWriterSize(f, 64<<10), f: f}
 	return nil
+}
+
+// pruneOld reescribe el log sin las entradas anteriores a cutoff. Las líneas sin sello (continuaciones) siguen a su entrada.
+// El archivo crece en orden cronológico: si su primera línea ya es reciente no hay nada que borrar.
+func pruneOld(path string, cutoff time.Time) error {
+	raw, err := os.ReadFile(path)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	day := cutoff.Format("2006-01-02")
+	lines := strings.SplitAfter(string(raw), "\n")
+	if !prefixDate.MatchString(lines[0]) || lines[0][:10] >= day {
+		return nil
+	}
+	var kept strings.Builder
+	drop := true
+	for _, l := range lines {
+		if prefixDate.MatchString(l) {
+			drop = l[:10] < day
+		}
+		if !drop {
+			kept.WriteString(l)
+		}
+	}
+	return os.WriteFile(path, []byte(kept.String()), 0o644)
 }
 
 type bufferedFile struct {
@@ -115,6 +151,7 @@ func (b *bufferedFile) Close() error {
 type flusher interface{ Flush() error }
 
 func Close() {
+	closeConsole()
 	mu.Lock()
 	defer mu.Unlock()
 	if file != nil {
@@ -161,7 +198,7 @@ func logf(level int, format string, args ...any) {
 		}
 	}
 	if level >= consoleMin {
-		fmt.Fprintln(consoleOut, formatConsole(line, level))
+		fmt.Fprintln(Tee(consoleOut), formatConsole(line, level))
 	}
 	if level >= Warning {
 		code := "sin código"
@@ -305,7 +342,7 @@ func PrintSummary() {
 		}
 		return
 	}
-	fmt.Fprintln(os.Stderr, "\n"+strings.Join(FormatSummary(items, logfile), "\n"))
+	Eprintln("\n" + strings.Join(FormatSummary(items, logfile), "\n"))
 }
 
 func MergeSummaries(path string) []SummaryItem {
@@ -353,7 +390,7 @@ func RunCLI(main func() error) (code int) {
 			if file != nil {
 				Errorf("panic: %s", msg)
 			} else {
-				fmt.Fprintln(os.Stderr, Paint("panic: "+msg, Error))
+				Eprintln(Paint("panic: "+msg, Error))
 			}
 			code = 1
 		}
@@ -364,7 +401,7 @@ func RunCLI(main func() error) (code int) {
 		if file != nil {
 			Errorf("%s", err.Error())
 		} else {
-			fmt.Fprintln(os.Stderr, Paint(err.Error(), Error))
+			Eprintln(Paint(err.Error(), Error))
 		}
 		return 1
 	}

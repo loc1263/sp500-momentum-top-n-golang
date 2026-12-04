@@ -10,10 +10,10 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"fmt"
 	"os"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/loc1263/gohoo"
@@ -70,9 +70,10 @@ func (s Senal) accion() string {
 	return "mantener " + s.Actual
 }
 
-// Summary es la línea que imprime el comando al terminar.
-func (p *Payload) Summary() string {
-	return fmt.Sprintf("%d sectores al cierre del %s; señal %s", len(p.Sectores), p.Ultima, p.Senal.accion())
+// Table devuelve la tabla que imprime el comando al terminar: datos al cierre, sectores y señal.
+func (p *Payload) Table() ([]string, [][]string) {
+	return []string{"Datos al", "Sectores", "Señal del cierre", "Acción"},
+		[][]string{{p.Ultima, strconv.Itoa(len(p.Sectores)), p.Senal.Cierre, p.Senal.accion()}}
 }
 
 func descargar(ctx context.Context, cfg config.Config, y *yahoo.Client) (map[string]Serie, error) {

@@ -16,6 +16,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"time"
 
 	"github.com/loc1263/gohoo"
@@ -216,7 +217,8 @@ func Write(path string, p *Payload) error {
 	return err
 }
 
-func (p *Payload) Summary() []string {
+// Summary devuelve la tabla con el veredicto de las empresas de cada universo.
+func (p *Payload) Summary() ([]string, [][]string) {
 	type tally struct{ good, warn, bad, na int }
 	by := map[string]*tally{}
 	for _, c := range p.Companies {
@@ -236,10 +238,10 @@ func (p *Payload) Summary() []string {
 			t.na++
 		}
 	}
-	var lines []string
+	var rows [][]string
 	for _, u := range p.Universes {
 		t := by[u.ID]
-		lines = append(lines, fmt.Sprintf("%s: %d empresas (bien %d, atención %d, alerta %d, sin datos %d)", u.Label, u.Count, t.good, t.warn, t.bad, t.na))
+		rows = append(rows, []string{u.Label, strconv.Itoa(u.Count), strconv.Itoa(t.good), strconv.Itoa(t.warn), strconv.Itoa(t.bad), strconv.Itoa(t.na)})
 	}
-	return lines
+	return []string{"Universo", "Empresas", "Bien", "Atención", "Alerta", "Sin datos"}, rows
 }

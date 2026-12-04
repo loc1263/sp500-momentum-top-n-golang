@@ -83,28 +83,39 @@ func TestCellToneColorsGainsAndLossesOnly(t *testing.T) {
 	}
 }
 
-func TestEtapaAlignsNumbersArrowsAndNotices(t *testing.T) {
+func TestEtapaShowsTableAndNotes(t *testing.T) {
 	buf := capture(t)
-	long := "valores a revisar: " + strings.Repeat("palabra ", 30)
-	Etapa("Panel · precios: 3 procesados", []string{"620.528 filas → a.csv", "71 splits → b.csv", "nota sin flecha"}, []string{"corto", long})
-	lines := strings.Split(strings.TrimRight(buf.String(), "\n"), "\n")
+	long := "nota larga: " + strings.Repeat("palabra ", 30)
+	Etapa("Panel · precios: 3 procesados", []string{"620.528 filas → a.csv", "71 splits → b.csv", "nota sin flecha", long})
+	lines := strings.Split(strings.TrimRight(strings.TrimLeft(buf.String(), "\n"), "\n"), "\n")
+	for i := range lines {
+		lines[i] = strings.TrimRight(lines[i], " ")
+	}
 	want := []string{
+		strings.Repeat("=", bannerWidth),
 		"Panel · precios: 3 procesados",
-		"  620.528 filas  → a.csv",
-		"       71 splits → b.csv",
-		"  nota sin flecha",
-		"  aviso: corto",
+		strings.Repeat("=", bannerWidth),
+		"",
+		"Cantidad │ Concepto │ Archivo",
 	}
 	for i, w := range want {
 		if lines[i] != w {
 			t.Errorf("línea %d = %q, quiero %q", i, lines[i], w)
 		}
 	}
-	if len(lines) < 7 {
-		t.Fatalf("el aviso largo debía partirse: %q", lines)
+	text := strings.Join(lines, "\n")
+	for _, w := range []string{" 620.528 │ filas    │ a.csv", "      71 │ splits   │ b.csv", "\n  · nota sin flecha\n  · nota larga"} {
+		if !strings.Contains(text, w) {
+			t.Errorf("falta %q en:\n%s", w, text)
+		}
 	}
-	for _, l := range lines[6:] {
-		if !strings.HasPrefix(l, "         ") || strings.HasPrefix(l, "          ") {
+	at := strings.Index(text, "  · nota larga")
+	cont := strings.Split(text[at:], "\n")[1:]
+	if len(cont) == 0 {
+		t.Fatalf("la nota larga debía partirse: %q", lines)
+	}
+	for _, l := range cont {
+		if !strings.HasPrefix(l, "    ") || strings.HasPrefix(l, "     ") {
 			t.Errorf("continuación mal sangrada: %q", l)
 		}
 	}

@@ -113,13 +113,11 @@ func Precios(ctx context.Context, cfg config.Config, y *yahoo.Client, o Opciones
 
 	// Referencias: si alguna falla, el análisis usa su alternativa y queda un aviso.
 	var refs []par
-	var avisos []string
 	for _, r := range pc.References {
 		s, err := descargarSerie(ctx, cache, cfg, r)
 		if err != nil {
 			m := fmt.Sprintf("referencia %s: %v", r, err)
 			logx.Warnf(errs.PanSinDatos.Msg("%s"), m)
-			avisos = append(avisos, m)
 			continue
 		}
 		refs = append(refs, par{r, s})
@@ -192,12 +190,11 @@ func Precios(ctx context.Context, cfg config.Config, y *yahoo.Client, o Opciones
 	}
 	for _, m := range atrasados {
 		logx.Warnf(errs.PanDato.Msg("%s"), m)
-		avisos = append(avisos, m)
 	}
 	cache.LogSummary("Panel")
 	logx.Infof("Panel: precios: %s filas en %s, %s splits en %s, %d fallidos", miles(nFilas), rutaPrecios, miles(nSplits), rutaSplits, len(fallidos))
 	return Informe{
-		Etapa: "precios", Procesados: len(ok), Fallidos: fallidos, Avisos: avisos, Duracion: time.Since(inicio),
+		Etapa: "precios", Procesados: len(ok), Fallidos: fallidos, Duracion: time.Since(inicio),
 		Detalle: []string{
 			fmt.Sprintf("%s filas → %s", miles(nFilas), rutaPrecios),
 			fmt.Sprintf("%s splits → %s", miles(nSplits), rutaSplits),

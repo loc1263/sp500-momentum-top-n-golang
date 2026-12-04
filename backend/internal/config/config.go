@@ -55,19 +55,12 @@ type Tickers struct {
 }
 
 type Output struct {
-	LogDir        string `toml:"log_dir" json:"log_dir"`
-	ActualLog     string `toml:"actual_log" json:"actual_log"`
-	EtfqLog       string `toml:"etfq_log" json:"etfq_log"`
-	QuantLog      string `toml:"quant_log" json:"quant_log"`
-	EvaluatorLog  string `toml:"evaluator_log" json:"evaluator_log"`
-	VisorLog      string `toml:"visor_log" json:"visor_log"`
-	DesviacionLog string `toml:"desviacion_log" json:"desviacion_log"`
-	SectorLog     string `toml:"sector_log" json:"sector_log"`
-	PanelLog      string `toml:"panel_log" json:"panel_log"`
-	ExportLog     string `toml:"export_log" json:"export_log"`
-	PruneLog      string `toml:"prune_log" json:"prune_log"`
-	ReportJSON    string `toml:"report_json" json:"report_json"`
-	HistoryFile   string `toml:"history_file" json:"history_file"`
+	LogDir      string `toml:"log_dir" json:"log_dir"`
+	LogFile     string `toml:"log_file" json:"log_file"`
+	ConsoleLog  string `toml:"console_log" json:"console_log"`
+	LogDays     int    `toml:"log_days" json:"log_days"`
+	ReportJSON  string `toml:"report_json" json:"report_json"`
+	HistoryFile string `toml:"history_file" json:"history_file"`
 }
 
 type Family struct {
@@ -197,9 +190,10 @@ func Default() Config {
 		},
 		Tickers: Tickers{Aliases: defaultAliases()},
 		Output: Output{
-			LogDir:    "log",
-			ActualLog: "topwx_actual.log", EtfqLog: "topwx_etfq.log",
-			QuantLog: "topwx_quant.log", EvaluatorLog: "topwx_evaluator.log", VisorLog: "topwx_visor.log", DesviacionLog: "topwx_desviacion.log", SectorLog: "topwx_sector.log", PanelLog: "topwx_panel.log", ExportLog: "topwx_export.log", PruneLog: "topwx_prune.log",
+			LogDir:      "log",
+			LogFile:     "topwx.log",
+			ConsoleLog:  "topwx_console.log",
+			LogDays:     7,
 			ReportJSON:  "output/report.json",
 			HistoryFile: "history/history.json",
 		},

@@ -8,6 +8,7 @@ import (
 	"context"
 	"fmt"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"topwx/internal/actual"
 	"topwx/internal/cleanup"
@@ -16,6 +17,7 @@ import (
 	"topwx/internal/desviacion"
 	"topwx/internal/etfq"
 	"topwx/internal/evaluator"
+	"topwx/internal/logx"
 	"topwx/internal/market"
 	"topwx/internal/panel"
 	"topwx/internal/quant"
@@ -35,7 +37,7 @@ func runActual(ctx context.Context, args []string) error {
 	if stop, err := f.parse(args); stop {
 		return err
 	}
-	cfg, err := start(f.config, func(o config.Output) string { return o.ActualLog })
+	cfg, err := start(f.config)
 	if err != nil {
 		return err
 	}
@@ -67,7 +69,7 @@ func runEtfq(ctx context.Context, args []string) error {
 	if stop, err := f.parse(args); stop {
 		return err
 	}
-	cfg, err := start(f.config, func(o config.Output) string { return o.EtfqLog })
+	cfg, err := start(f.config)
 	if err != nil {
 		return err
 	}
@@ -88,7 +90,7 @@ func runQuant(ctx context.Context, args []string) error {
 	if stop, err := f.parse(args); stop {
 		return err
 	}
-	cfg, err := start(f.config, func(o config.Output) string { return o.QuantLog })
+	cfg, err := start(f.config)
 	if err != nil {
 		return err
 	}
@@ -100,9 +102,10 @@ func runQuant(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
-	for _, l := range payload.Summary() {
-		console.Println(l)
-	}
+	title, headers, rows := payload.Summary()
+	logx.StartBlock()
+	console.Println(title)
+	console.Table(headers, rows, 2)
 	_, err = report.Export(cfg)
 	return err
 }
@@ -112,7 +115,7 @@ func runEvaluator(ctx context.Context, args []string) error {
 	if stop, err := f.parse(args); stop {
 		return err
 	}
-	cfg, err := start(f.config, func(o config.Output) string { return o.EvaluatorLog })
+	cfg, err := start(f.config)
 	if err != nil {
 		return err
 	}
@@ -124,9 +127,9 @@ func runEvaluator(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
-	for _, l := range payload.Summary() {
-		console.Println(l)
-	}
+	headers, rows := payload.Summary()
+	logx.StartBlock()
+	console.Table(headers, rows, 1)
 	return nil
 }
 
@@ -135,7 +138,7 @@ func runVisor(ctx context.Context, args []string) error {
 	if stop, err := f.parse(args); stop {
 		return err
 	}
-	cfg, err := start(f.config, func(o config.Output) string { return o.VisorLog })
+	cfg, err := start(f.config)
 	if err != nil {
 		return err
 	}
@@ -147,7 +150,9 @@ func runVisor(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
-	console.Println("Visor: " + payload.Summary())
+	headers, rows := payload.Table()
+	logx.StartBlock()
+	console.Table(headers, rows, 1)
 	return nil
 }
 
@@ -156,7 +161,7 @@ func runDesviacion(ctx context.Context, args []string) error {
 	if stop, err := f.parse(args); stop {
 		return err
 	}
-	cfg, err := start(f.config, func(o config.Output) string { return o.DesviacionLog })
+	cfg, err := start(f.config)
 	if err != nil {
 		return err
 	}
@@ -164,11 +169,7 @@ func runDesviacion(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
-	if err := desviacion.Run(ctx, cfg, y); err != nil {
-		return err
-	}
-	console.Println("Desviación: datos guardados en " + cfg.Desviacion.OutputDir)
-	return nil
+	return desviacion.Run(ctx, cfg, y)
 }
 
 func runSector(ctx context.Context, args []string) error {
@@ -176,7 +177,7 @@ func runSector(ctx context.Context, args []string) error {
 	if stop, err := f.parse(args); stop {
 		return err
 	}
-	cfg, err := start(f.config, func(o config.Output) string { return o.SectorLog })
+	cfg, err := start(f.config)
 	if err != nil {
 		return err
 	}
@@ -188,7 +189,9 @@ func runSector(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
-	console.Println("Sectores: " + payload.Summary())
+	headers, rows := payload.Table()
+	logx.StartBlock()
+	console.Table(headers, rows, 2)
 	return nil
 }
 
@@ -228,7 +231,7 @@ func runPanel(ctx context.Context, args []string) error {
 			}
 		}
 	}
-	cfg, err := start(cfgPath, func(o config.Output) string { return o.PanelLog })
+	cfg, err := start(cfgPath)
 	if err != nil {
 		return err
 	}
@@ -237,12 +240,9 @@ func runPanel(ctx context.Context, args []string) error {
 		return err
 	}
 	informes, err := panel.Datos(ctx, cfg, y, o, etapas)
-	for i, inf := range informes {
-		if i > 0 {
-			console.Println()
-		}
+	for _, inf := range informes {
 		console.Etapa(fmt.Sprintf("Panel · %s: %d procesados, %d fallidos, %.1f s", inf.Etapa, inf.Procesados, len(inf.Fallidos), inf.Duracion.Seconds()),
-			inf.Detalle, inf.Avisos)
+			inf.Detalle)
 	}
 	return err
 }
@@ -252,16 +252,12 @@ func runExport(args []string) error {
 	if stop, err := f.parse(args); stop {
 		return err
 	}
-	cfg, err := start(f.config, func(o config.Output) string { return o.ExportLog })
+	cfg, err := start(f.config)
 	if err != nil {
 		return err
 	}
-	path, err := report.Export(cfg)
-	if err != nil {
-		return err
-	}
-	console.Println(path)
-	return nil
+	_, err = report.Export(cfg)
+	return err
 }
 
 func runSite(ctx context.Context, args []string) error {
@@ -294,7 +290,7 @@ func runSite(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
-	console.Println("Datos del sitio generados: " + dir + " (para armar el HTML: npm run build en " + *out + ")")
+	logx.Infof("Datos del sitio generados: %s (para armar el HTML: npm run build en %s)", dir, *out)
 	return nil
 }
 
@@ -303,7 +299,7 @@ func runPrune(args []string) error {
 	if stop, err := f.parse(args); stop {
 		return err
 	}
-	cfg, err := start(f.config, func(o config.Output) string { return o.PruneLog })
+	cfg, err := start(f.config)
 	if err != nil {
 		return err
 	}
@@ -311,9 +307,11 @@ func runPrune(args []string) error {
 	if err != nil {
 		return err
 	}
-	for _, r := range rep.Rows {
-		name := r.Name
-		console.Println(fmt.Sprintf("%s: %d filas borradas", strings.ToUpper(name[:1])+name[1:], r.N))
+	rows := make([][]string, len(rep.Rows))
+	for i, r := range rep.Rows {
+		rows[i] = []string{strings.ToUpper(r.Name[:1]) + r.Name[1:], strconv.FormatInt(r.N, 10)}
 	}
+	logx.StartBlock()
+	console.Table([]string{"Datos", "Filas borradas"}, rows, 1)
 	return nil
 }
