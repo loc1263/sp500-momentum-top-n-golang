@@ -10,10 +10,10 @@ import (
 	"os"
 	"strings"
 
+	"github.com/loc1263/gologx"
 	"topwx/internal/config"
 	"topwx/internal/errs"
 	"topwx/internal/history"
-	"topwx/internal/logx"
 	"topwx/internal/yahoo"
 )
 
@@ -55,19 +55,16 @@ func start(path string) (config.Config, error) {
 	if err != nil {
 		return cfg, err
 	}
-	if err := logx.Setup(cfg.Output.LogFile, cfg.Output.LogDir, cfg.Output.LogDays); err != nil {
+	if err := gologx.Open(cfg.Output.LogOptions(true)); err != nil {
 		return cfg, err
 	}
-	if err := logx.SetupConsole(cfg.Output.ConsoleLog, cfg.Output.LogDir, cfg.Output.LogDays); err != nil {
-		return cfg, err
-	}
-	logx.Debugf("Comando: topwx %s", strings.Join(os.Args[1:], " "))
+	gologx.Debugf("Comando: topwx %s", strings.Join(os.Args[1:], " "))
 	if existed {
-		logx.Infof("Configuración cargada desde %s", path)
+		gologx.Infof("Configuración cargada desde %s", path)
 	} else {
-		logx.Warnf(errs.CfgMissing.Msg("No existe %s, uso valores por defecto"), path)
+		gologx.Warnf(errs.CfgMissing.Msg("No existe %s, uso valores por defecto"), path)
 	}
-	logx.Debugf("Configuración efectiva: %+v", cfg)
+	gologx.Debugf("Configuración efectiva: %+v", cfg)
 	if err := history.Restore(cfg); err != nil {
 		return cfg, err
 	}

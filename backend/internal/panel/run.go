@@ -14,9 +14,9 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/loc1263/gologx"
 	"topwx/internal/config"
 	"topwx/internal/errs"
-	"topwx/internal/logx"
 	"topwx/internal/yahoo"
 )
 
@@ -52,10 +52,10 @@ func Datos(ctx context.Context, cfg config.Config, y *yahoo.Client, o Opciones, 
 	var informes []Informe
 	var errores []string
 	corre := func(nombre string, f func() (Informe, error)) (Informe, error) {
-		logx.Infof("Panel: etapa %s", nombre)
+		gologx.Infof("Panel: etapa %s", nombre)
 		inf, err := f()
 		if err != nil {
-			logx.Errorf("Panel: etapa %s: %v", nombre, err)
+			gologx.Errorf("Panel: etapa %s: %v", nombre, err)
 			errores = append(errores, fmt.Sprintf("%s: %v", nombre, err))
 		}
 		return inf, err
@@ -73,7 +73,7 @@ func Datos(ctx context.Context, cfg config.Config, y *yahoo.Client, o Opciones, 
 		defer mu.Unlock()
 		*inf, *errp = r, err
 		if err != nil {
-			logx.Errorf("Panel: etapa %s: %v", nombre, err)
+			gologx.Errorf("Panel: etapa %s: %v", nombre, err)
 			errores = append(errores, fmt.Sprintf("%s: %v", nombre, err))
 		}
 	}

@@ -15,9 +15,9 @@ import (
 	"strings"
 	"time"
 
+	"github.com/loc1263/gologx"
 	"topwx/internal/config"
 	"topwx/internal/errs"
-	"topwx/internal/logx"
 )
 
 func formatear(x float64, f formato, decimales int) string {
@@ -34,7 +34,7 @@ func formatear(x float64, f formato, decimales int) string {
 func Indicadores(_ context.Context, cfg config.Config, o Opciones) (Informe, error) {
 	inicio := time.Now()
 	ind := cfg.Panel.Indicators
-	logx.Infof("Panel: indicadores: lectura de los archivos de entrada")
+	gologx.Infof("Panel: indicadores: lectura de los archivos de entrada")
 
 	col, grupos, err := leerFundamentales(o.Ruta(cfg, FileFundamentales))
 	if err != nil {
@@ -57,10 +57,11 @@ func Indicadores(_ context.Context, cfg config.Config, o Opciones) (Informe, err
 		return Informe{}, errs.PanFaltaEntrada.Errorf("%v", err)
 	}
 	e := &entradasValoracion{col: col, precios: precios, splits: splits, acc: acc}
-	logx.Infof("Panel: indicadores: %d símbolos con fundamentales", len(grupos))
+	gologx.Infof("Panel: indicadores: %d símbolos con fundamentales", len(grupos))
 
 	var valoraciones []*valoracion
 	var omitidos []string
+	var sinCap [][]string
 	nPeriodos := 0
 	rutaInd, rutaVal := o.Ruta(cfg, FileIndicadores), o.Ruta(cfg, FileValoracion)
 	err = escribirCSV(rutaInd, func(w *csv.Writer) error {
@@ -81,21 +82,21 @@ func Indicadores(_ context.Context, cfg config.Config, o Opciones) (Informe, err
 				}
 			}
 			nPeriodos += len(calculados)
-			logx.Debugf("Panel: indicadores: %s: %d períodos", g.simbolo, len(calculados))
+			gologx.Debugf("Panel: indicadores: %s: %d períodos", g.simbolo, len(calculados))
 			var v *valoracion
 			if len(calculados) > 0 {
 				v = valorar(ind, e, g.simbolo, g.filas, calculados[len(calculados)-1])
 			}
 			if v == nil {
-				logx.Debugf("Panel: indicadores: %s: omitido de la valoración (sin año fiscal completo o sin precios)", g.simbolo)
+				gologx.Debugf("Panel: indicadores: %s: omitido de la valoración (sin año fiscal completo o sin precios)", g.simbolo)
 				omitidos = append(omitidos, g.simbolo)
 				continue
 			}
 			// Solo se avisa lo que deja la capitalización vacía; «sin_verificar» es informativo.
 			if b := v.cabecera[3]; b == accionesInconsistente || b == accionesSinAcciones {
-				logx.Warnf(errs.PanDato.Msg("%s: sin capitalización, verificación de acciones %s"), g.simbolo, b)
+				sinCap = append(sinCap, []string{g.simbolo, b})
 			} else {
-				logx.Debugf("Panel: indicadores: %s: verificación de acciones %s", g.simbolo, b)
+				gologx.Debugf("Panel: indicadores: %s: verificación de acciones %s", g.simbolo, b)
 			}
 			valoraciones = append(valoraciones, v)
 		}
@@ -140,10 +141,12 @@ func Indicadores(_ context.Context, cfg config.Config, o Opciones) (Informe, err
 		partes[i] = fmt.Sprintf("%s %d", k, verificacion[k])
 	}
 	resumen := strings.Join(partes, " · ")
-	logx.Infof("Panel: indicadores: %s períodos en %s, %d valoraciones en %s", miles(nPeriodos), rutaInd, len(valoraciones), rutaVal)
-	logx.Infof("Panel: indicadores: verificación de acciones: %s", resumen)
+	gologx.Infof("Panel: indicadores: %s períodos en %s, %d valoraciones en %s", miles(nPeriodos), rutaInd, len(valoraciones), rutaVal)
+	gologx.Infof("Panel: indicadores: verificación de acciones: %s", resumen)
+	gologx.WarnTable([]string{"Símbolo", "Verificación de acciones"}, sinCap,
+		errs.PanDato.Msg("%d empresas sin capitalización por la verificación de acciones"), len(sinCap))
 	if len(omitidos) > 0 {
-		logx.Warnf(errs.PanDato.Msg("%d omitidos de la valoración (sin año fiscal completo o sin precios): %s"), len(omitidos), strings.Join(omitidos, ", "))
+		gologx.Warnf(errs.PanDato.Msg("%d omitidos de la valoración (sin año fiscal completo o sin precios): %s"), len(omitidos), strings.Join(omitidos, ", "))
 	}
 	return Informe{
 		Etapa: "indicadores", Procesados: len(valoraciones), Duracion: time.Since(inicio),

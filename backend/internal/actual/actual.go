@@ -12,13 +12,13 @@ import (
 	"strings"
 	"time"
 
+	"github.com/loc1263/gologx"
 	"topwx/internal/config"
 	"topwx/internal/console"
 	"topwx/internal/dateutil"
 	"topwx/internal/db"
 	"topwx/internal/engine"
 	"topwx/internal/errs"
-	"topwx/internal/logx"
 	"topwx/internal/market"
 	"topwx/internal/model"
 	"topwx/internal/numfmt"
@@ -29,10 +29,10 @@ import (
 func CurrentTickers(d *sql.DB, aliases map[string]string, useCache bool, s config.Data) ([]string, error) {
 	if !(useCache && db.FetchedToday(d, "constituents_current_fetched")) {
 		if err := market.DownloadCurrent(d, s); err != nil {
-			logx.Errorf(errs.NetCurrentList.Msg("No se pudo descargar la lista actual; se usa la guardada en SQLite (%v)"), err)
+			gologx.Errorf(errs.NetCurrentList.Msg("No se pudo descargar la lista actual; se usa la guardada en SQLite (%v)"), err)
 		}
 	} else {
-		logx.Infof("Lista actual del S&P 500: usando caché SQLite (descargada hoy)")
+		gologx.Infof("Lista actual del S&P 500: usando caché SQLite (descargada hoy)")
 	}
 	current, err := repo.Current(d)
 	if err != nil {
@@ -52,7 +52,7 @@ func CurrentTickers(d *sql.DB, aliases map[string]string, useCache bool, s confi
 			tickers = append(tickers, t)
 		}
 	}
-	logx.Infof("Tickers del S&P 500 actual: %d", len(tickers))
+	gologx.Infof("Tickers del S&P 500 actual: %d", len(tickers))
 	return tickers, nil
 }
 
@@ -71,7 +71,7 @@ func GetPrices(ctx context.Context, dl *market.Downloader, d *sql.DB, tickers []
 		if stored.Rows() > 0 {
 			last = dateutil.Day(stored.Dates[stored.Rows()-1])
 		}
-		logx.Infof("Precios: %d tickers desde la caché SQLite (hasta %s)", stored.Cols(), last)
+		gologx.Infof("Precios: %d tickers desde la caché SQLite (hasta %s)", stored.Cols(), last)
 		parts = append(parts, stored)
 		missing = nil
 		for _, t := range tickers {
@@ -81,7 +81,7 @@ func GetPrices(ctx context.Context, dl *market.Downloader, d *sql.DB, tickers []
 		}
 	}
 	if len(missing) > 0 {
-		logx.Infof("Descargando precios de %d tickers (%s a %s)...", len(missing), start, end)
+		gologx.Infof("Descargando precios de %d tickers (%s a %s)...", len(missing), start, end)
 		p, err := dl.DownloadRecent(ctx, missing, start, end, s.BatchSize)
 		if err != nil {
 			return nil, err
@@ -101,7 +101,7 @@ func ComputeTop(prices *model.Prices, months, topN, tradingDaysPerMonth int, uni
 		all := prices.Tickers
 		last := engine.NewMatrix(prices).LastPrices(all, prices.Dates[max(prices.Rows()-1, 0)])
 		big := universe.Select(all, last)
-		logx.Infof("Filtro de capitalización (>= US$ %.0f B): %d -> %d tickers", universe.MinCapUSD()/1e9, len(all), len(big))
+		gologx.Infof("Filtro de capitalización (>= US$ %.0f B): %d -> %d tickers", universe.MinCapUSD()/1e9, len(all), len(big))
 		prices = prices.Select(big)
 	}
 	window := prices.Tail(lookback + 1)
@@ -124,7 +124,7 @@ func ComputeTop(prices *model.Prices, months, topN, tradingDaysPerMonth int, uni
 		if len(incomplete) > 15 {
 			more, incomplete = " ...", incomplete[:15]
 		}
-		logx.Warnf(errs.ActGaps.Msg("%d tickers con huecos en la ventana quedan fuera del ranking: %s%s"), n, strings.Join(incomplete, ", "), more)
+		gologx.Warnf(errs.ActGaps.Msg("%d tickers con huecos en la ventana quedan fuera del ranking: %s%s"), n, strings.Join(incomplete, ", "), more)
 	}
 	m := engine.NewMatrix(prices)
 	ranked, ok := engine.RankReturns(m, prices.Tickers, prices.Dates[prices.Rows()-1], lookback)
@@ -132,7 +132,7 @@ func ComputeTop(prices *model.Prices, months, topN, tradingDaysPerMonth int, uni
 		return nil, nil, errs.ActShortWindow.Errorf("Solo hay %d ruedas de precios; se necesitan %d.", prices.Rows(), lookback+1)
 	}
 	window = window.Select(complete)
-	logx.Debugf("Ventana: %s a %s, %d ruedas, %d tickers completos", dateutil.Day(window.Dates[0]),
+	gologx.Debugf("Ventana: %s a %s, %d ruedas, %d tickers completos", dateutil.Day(window.Dates[0]),
 		dateutil.Day(window.Dates[window.Rows()-1]), window.Rows(), window.Cols())
 	return ranked[:min(topN+extra, len(ranked))], window, nil
 }
@@ -205,7 +205,7 @@ func Save(d *sql.DB, r *Result, today time.Time) ([]string, error) {
 	if err := repo.ReplacePicks(d, time.Now().Format("2006-01-02T15:04:05"), asOf, r.Months, r.MinCapB, r.Picks, r.Alternates); err != nil {
 		return nil, err
 	}
-	logx.Infof("Resultado guardado en SQLite (tabla actual_picks)")
+	gologx.Infof("Resultado guardado en SQLite (tabla actual_picks)")
 	tickers := make([]string, len(r.Picks))
 	for i, p := range r.Picks {
 		tickers[i] = p.Ticker
@@ -239,7 +239,7 @@ func Present(r *Result, notes []string) {
 }
 
 func Run(ctx context.Context, cfg config.Config, y *yahoo.Client, months, topN int, minCapB float64, useCache bool) error {
-	logx.Infof("Plazo: %d meses | Top %d | Universo: %s", months, topN, market.Label(minCapB))
+	gologx.Infof("Plazo: %d meses | Top %d | Universo: %s", months, topN, market.Label(minCapB))
 	d, err := db.Open(cfg.Data.DBPath)
 	if err != nil {
 		return err

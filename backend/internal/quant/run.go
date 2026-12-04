@@ -13,11 +13,11 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/loc1263/gologx"
 	"topwx/internal/config"
 	"topwx/internal/dateutil"
 	"topwx/internal/db"
 	"topwx/internal/errs"
-	"topwx/internal/logx"
 	"topwx/internal/market"
 	"topwx/internal/model"
 	"topwx/internal/repo"
@@ -221,7 +221,7 @@ func Compute(in ComputeInput, cfg config.Config) (*Payload, error) {
 			nTech++
 		}
 	}
-	logx.Infof("Acciones: %d en el índice, %d con momentum, %d con datos financieros, %d con datos técnicos, %d en el ranking final",
+	gologx.Infof("Acciones: %d en el índice, %d con momentum, %d con datos financieros, %d con datos técnicos, %d en el ranking final",
 		n, nMom, nHealth, nTech, len(ranked))
 
 	topN := q.TopN
@@ -359,7 +359,7 @@ func Run(ctx context.Context, cfg config.Config, y *yahoo.Client, useCache bool)
 	if err := repo.SaveLatestQuant(d, payload.GeneratedAt, payload.AsOf, js); err != nil {
 		return nil, err
 	}
-	logx.Infof("Modelo por score guardado en SQLite (tabla quant_runs)")
+	gologx.Infof("Modelo por score guardado en SQLite (tabla quant_runs)")
 	return payload, nil
 }
 

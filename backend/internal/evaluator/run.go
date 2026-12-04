@@ -21,11 +21,11 @@ import (
 
 	"github.com/loc1263/gohoo"
 
+	"github.com/loc1263/gologx"
 	"topwx/internal/company"
 	"topwx/internal/config"
 	"topwx/internal/db"
 	"topwx/internal/errs"
-	"topwx/internal/logx"
 	"topwx/internal/market"
 	"topwx/internal/yahoo"
 )
@@ -95,7 +95,7 @@ func Run(ctx context.Context, cfg config.Config, y *yahoo.Client) (*Payload, err
 		return nil, err
 	}
 	for _, u := range emptyUniverses(ts, cfg) {
-		logx.Warnf(errs.EvaNoList.Msg("No hay empresas de %s en la lista; se evalúan solo las demás"), u)
+		gologx.Warnf(errs.EvaNoList.Msg("No hay empresas de %s en la lista; se evalúan solo las demás"), u)
 	}
 	if len(ts) == 0 {
 		return nil, errs.EvaTooFew.Errorf("no hay empresas que evaluar (revisa [evaluator] sp500)")
@@ -104,14 +104,14 @@ func Run(ctx context.Context, cfg config.Config, y *yahoo.Client) (*Payload, err
 	for i, t := range ts {
 		tickers[i] = t.ticker
 	}
-	logx.Infof("Evaluador: datos fundamentales de %d empresas...", len(ts))
+	gologx.Infof("Evaluador: datos fundamentales de %d empresas...", len(ts))
 	snaps, err := company.Ensure(ctx, d, y, tickers, true, cfg.Quant.FundamentalsTTLDays, cfg.Data.SharesWorkers)
 	if err != nil {
 		return nil, err
 	}
 	bench := FetchBenchmark(ctx, y)
 	if isNaN(bench.Ret3M) || isNaN(bench.Ret6M) {
-		logx.Debugf("Sin historial del %s: los rendimientos se miden solo contra cero", benchmarkTicker)
+		gologx.Debugf("Sin historial del %s: los rendimientos se miden solo contra cero", benchmarkTicker)
 	}
 	stored := storedBars(d)
 	res := gohoo.ParallelMap(ctx, ts, cfg.Data.SharesWorkers, func(ctx context.Context, t target) (Raw, error) {
@@ -129,7 +129,7 @@ func Run(ctx context.Context, cfg config.Config, y *yahoo.Client) (*Payload, err
 	missing := map[string][]string{}
 	for i, r := range res {
 		if r.Err != nil {
-			logx.Debugf("Sin datos fundamentales para %s: %v", ts[i].ticker, r.Err)
+			gologx.Debugf("Sin datos fundamentales para %s: %v", ts[i].ticker, r.Err)
 			missing[ts[i].universe] = append(missing[ts[i].universe], ts[i].ticker)
 			continue
 		}
@@ -141,7 +141,7 @@ func Run(ctx context.Context, cfg config.Config, y *yahoo.Client) (*Payload, err
 		n += len(m)
 	}
 	if n > 0 {
-		logx.Warnf(errs.EvaNoData.Msg("Sin datos fundamentales para %d de %d empresas: %v"), n, len(ts), missing)
+		gologx.Warnf(errs.EvaNoData.Msg("Sin datos fundamentales para %d de %d empresas: %v"), n, len(ts), missing)
 	}
 	if float64(len(cs)) < cfg.Evaluator.MinCoverage*float64(len(ts)) {
 		return nil, errs.EvaTooFew.Errorf("solo %d de %d empresas tienen datos (mínimo %.0f%%)", len(cs), len(ts), cfg.Evaluator.MinCoverage*100)
@@ -151,7 +151,7 @@ func Run(ctx context.Context, cfg config.Config, y *yahoo.Client) (*Payload, err
 	if err := Write(cfg.Evaluator.Output, p); err != nil {
 		return nil, err
 	}
-	logx.Infof("Evaluador: %d empresas guardadas en %s", len(p.Companies), cfg.Evaluator.Output)
+	gologx.Infof("Evaluador: %d empresas guardadas en %s", len(p.Companies), cfg.Evaluator.Output)
 	return p, nil
 }
 

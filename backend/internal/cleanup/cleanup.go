@@ -13,9 +13,9 @@ import (
 	"strings"
 	"time"
 
+	"github.com/loc1263/gologx"
 	"topwx/internal/config"
 	"topwx/internal/db"
-	"topwx/internal/logx"
 	"topwx/internal/repo"
 )
 
@@ -75,6 +75,6 @@ func Run(cfg config.Config) (Report, error) {
 	for i, r := range rep.Rows {
 		parts[i] = fmt.Sprintf("%s: %d", r.Name, r.N)
 	}
-	logx.Infof("Limpieza: %s", strings.Join(parts, ", "))
+	gologx.Infof("Limpieza: %s", strings.Join(parts, ", "))
 	return rep, nil
 }

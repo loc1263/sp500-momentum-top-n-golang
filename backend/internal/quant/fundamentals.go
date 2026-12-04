@@ -14,9 +14,9 @@ import (
 
 	"github.com/loc1263/gohoo"
 
+	"github.com/loc1263/gologx"
 	"topwx/internal/company"
 	"topwx/internal/errs"
-	"topwx/internal/logx"
 	"topwx/internal/stats"
 	"topwx/internal/yahoo"
 )
@@ -150,15 +150,15 @@ func EnsureFundamentals(ctx context.Context, d *sql.DB, y *yahoo.Client, tickers
 			continue
 		}
 		if data[t], err = dataFrom(s); err != nil {
-			logx.Debugf("Sin datos financieros para %s: %v", t, err)
+			gologx.Debugf("Sin datos financieros para %s: %v", t, err)
 			delete(data, t)
 			missing = append(missing, t)
 		}
 	}
 	if n := len(tickers) - len(data); n > 0 {
 		sort.Strings(missing)
-		logx.Warnf(errs.DatNoFundamentals.Msg("Sin datos financieros para %d tickers (quedan fuera del score final): %s"), n, strings.Join(missing, ", "))
-		logx.Debugf("Sin datos financieros útiles: %v", missing)
+		gologx.Warnf(errs.DatNoFundamentals.Msg("Sin datos financieros para %d tickers (quedan fuera del score final): %s"), n, strings.Join(missing, ", "))
+		gologx.Debugf("Sin datos financieros útiles: %v", missing)
 	}
 	return data, nil
 }

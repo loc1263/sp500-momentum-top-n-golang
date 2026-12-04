@@ -7,6 +7,7 @@ package main
 import (
 	"context"
 	"fmt"
+	"github.com/loc1263/gologx"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -17,7 +18,6 @@ import (
 	"topwx/internal/desviacion"
 	"topwx/internal/etfq"
 	"topwx/internal/evaluator"
-	"topwx/internal/logx"
 	"topwx/internal/market"
 	"topwx/internal/panel"
 	"topwx/internal/quant"
@@ -103,9 +103,9 @@ func runQuant(ctx context.Context, args []string) error {
 		return err
 	}
 	title, headers, rows := payload.Summary()
-	logx.StartBlock()
-	console.Println(title)
-	console.Table(headers, rows, 2)
+	gologx.StartBlock()
+	gologx.Println(title)
+	gologx.Table(headers, rows, 2)
 	_, err = report.Export(cfg)
 	return err
 }
@@ -128,8 +128,8 @@ func runEvaluator(ctx context.Context, args []string) error {
 		return err
 	}
 	headers, rows := payload.Summary()
-	logx.StartBlock()
-	console.Table(headers, rows, 1)
+	gologx.StartBlock()
+	gologx.Table(headers, rows, 1)
 	return nil
 }
 
@@ -151,8 +151,8 @@ func runVisor(ctx context.Context, args []string) error {
 		return err
 	}
 	headers, rows := payload.Table()
-	logx.StartBlock()
-	console.Table(headers, rows, 1)
+	gologx.StartBlock()
+	gologx.Table(headers, rows, 1)
 	return nil
 }
 
@@ -190,8 +190,8 @@ func runSector(ctx context.Context, args []string) error {
 		return err
 	}
 	headers, rows := payload.Table()
-	logx.StartBlock()
-	console.Table(headers, rows, 2)
+	gologx.StartBlock()
+	gologx.Table(headers, rows, 2)
 	return nil
 }
 
@@ -290,7 +290,7 @@ func runSite(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
-	logx.Infof("Datos del sitio generados: %s (para armar el HTML: npm run build en %s)", dir, *out)
+	gologx.Infof("Datos del sitio generados: %s (para armar el HTML: npm run build en %s)", dir, *out)
 	return nil
 }
 
@@ -311,7 +311,7 @@ func runPrune(args []string) error {
 	for i, r := range rep.Rows {
 		rows[i] = []string{strings.ToUpper(r.Name[:1]) + r.Name[1:], strconv.FormatInt(r.N, 10)}
 	}
-	logx.StartBlock()
-	console.Table([]string{"Datos", "Filas borradas"}, rows, 1)
+	gologx.StartBlock()
+	gologx.Table([]string{"Datos", "Filas borradas"}, rows, 1)
 	return nil
 }

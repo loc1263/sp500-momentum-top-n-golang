@@ -16,9 +16,9 @@ import (
 	"sync"
 	"time"
 
+	"github.com/loc1263/gologx"
 	"topwx/internal/config"
 	"topwx/internal/errs"
-	"topwx/internal/logx"
 )
 
 // envio es la respuesta de submissions de la SEC: columnas paralelas con las presentaciones recientes.
@@ -140,14 +140,14 @@ func leerPresentacion(ctx context.Context, cli *clienteSEC, pc config.PanelPortf
 	return nil, fmt.Errorf("no se encontró la tabla de posiciones")
 }
 
-func descargarGestor(ctx context.Context, cli *clienteSEC, pc config.PanelPortfolio, g config.Manager) ([]fila13F, error) {
+func descargarGestor(ctx context.Context, cli *clienteSEC, pc config.PanelPortfolio, g config.Manager) ([]fila13F, int, error) {
 	var e envio
 	if err := cli.json(ctx, strings.ReplaceAll(pc.SubmissionsURL, "{cik}", fmt.Sprintf("%010d", g.CIK)), &e); err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 	pres := ultimasPresentaciones(&e, pc.Quarters)
 	if len(pres) == 0 {
-		return nil, fmt.Errorf("sin 13F-HR en las presentaciones recientes")
+		return nil, 0, fmt.Errorf("sin 13F-HR en las presentaciones recientes")
 	}
 	var filas []fila13F
 	enMiles := 0
@@ -155,7 +155,7 @@ func descargarGestor(ctx context.Context, cli *clienteSEC, pc config.PanelPortfo
 		posiciones, err := leerPresentacion(ctx, cli, pc, g, strings.ReplaceAll(pr.accession, "-", ""))
 		if err != nil {
 			m := fmt.Sprintf("%s %s: %v", g.Name, pr.periodo, err)
-			logx.Warnf(errs.PanCartera.Msg("%s"), m)
+			gologx.Warnf(errs.PanCartera.Msg("%s"), m)
 			continue
 		}
 		k, corregido := unidadesValor(pr.periodo, posiciones, pc.MinMedianPrice)
@@ -166,14 +166,10 @@ func descargarGestor(ctx context.Context, cli *clienteSEC, pc config.PanelPortfo
 			filas = append(filas, fila13F{g.Name, g.CIK, pr.periodo, pr.presentado, pr.accession, p.Emisor, p.Clase, p.CUSIP, p.Valor * k, p.Acciones, p.Tipo, p.PutCall})
 		}
 	}
-	if enMiles > 0 {
-		m := fmt.Sprintf("%s: valores informados en miles de dólares en %d trimestres (corregidos)", g.Name, enMiles)
-		logx.Warnf(errs.PanDato.Msg("%s"), m)
-	}
 	if len(filas) == 0 {
-		return nil, fmt.Errorf("ningún 13F-HR se pudo leer")
+		return nil, enMiles, fmt.Errorf("ningún 13F-HR se pudo leer")
 	}
-	return filas, nil
+	return filas, enMiles, nil
 }
 
 // Carteras corre la etapa y escribe carteras.csv: una fila por gestor, trimestre y título.
@@ -189,11 +185,12 @@ func Carteras(ctx context.Context, cfg config.Config, o Opciones) (Informe, erro
 	if o.Limite > 0 && len(gestores) > o.Limite {
 		gestores = gestores[:o.Limite]
 	}
-	logx.Infof("Panel: carteras: %d gestores, %d trimestres cada uno, %d goroutines", len(gestores), pc.Quarters, pc.Workers)
+	gologx.Infof("Panel: carteras: %d gestores, %d trimestres cada uno, %d goroutines", len(gestores), pc.Quarters, pc.Workers)
 
 	type resultado struct {
-		filas []fila13F
-		err   error
+		filas   []fila13F
+		enMiles int
+		err     error
 	}
 	res := make([]resultado, len(gestores))
 	var wg sync.WaitGroup
@@ -203,7 +200,7 @@ func Carteras(ctx context.Context, cfg config.Config, o Opciones) (Informe, erro
 		go func() {
 			defer wg.Done()
 			for i := range jobs {
-				res[i].filas, res[i].err = descargarGestor(ctx, cli, pc, gestores[i])
+				res[i].filas, res[i].enMiles, res[i].err = descargarGestor(ctx, cli, pc, gestores[i])
 			}
 		}()
 	}
@@ -217,6 +214,7 @@ func Carteras(ctx context.Context, cfg config.Config, o Opciones) (Informe, erro
 	}
 
 	var fallidos []string
+	var enMiles [][]string
 	type ultimo struct{ nombre, periodo string }
 	var ultimos []ultimo
 	nFilas := 0
@@ -227,9 +225,12 @@ func Carteras(ctx context.Context, cfg config.Config, o Opciones) (Informe, erro
 			r := res[i]
 			if r.err != nil {
 				m := fmt.Sprintf("%s: %v", g.Name, r.err)
-				logx.Warnf(errs.PanCartera.Msg("%s"), m)
+				gologx.Warnf(errs.PanCartera.Msg("%s"), m)
 				fallidos = append(fallidos, m)
 				continue
+			}
+			if r.enMiles > 0 {
+				enMiles = append(enMiles, []string{g.Name, strconv.Itoa(r.enMiles)})
 			}
 			filas := r.filas
 			sort.SliceStable(filas, func(a, b int) bool {
@@ -259,13 +260,17 @@ func Carteras(ctx context.Context, cfg config.Config, o Opciones) (Informe, erro
 			reciente = u.periodo
 		}
 	}
+	gologx.WarnTable([]string{"Gestor", "Trimestres corregidos"}, enMiles,
+		errs.PanDato.Msg("%d gestores informaron valores en miles de dólares (corregidos)"), len(enMiles))
+	var atrasados [][]string
 	for _, u := range ultimos {
 		if u.periodo < reciente {
-			m := fmt.Sprintf("%s: último 13F del %s, el resto llega al %s", u.nombre, u.periodo, reciente)
-			logx.Warnf(errs.PanDato.Msg("%s"), m)
+			atrasados = append(atrasados, []string{u.nombre, u.periodo, reciente})
 		}
 	}
-	logx.Infof("Panel: carteras: %s posiciones de %d gestores en %s, %d fallidos", miles(nFilas), len(ultimos), ruta, len(fallidos))
+	gologx.WarnTable([]string{"Gestor", "Último 13F", "El resto llega al"}, atrasados,
+		errs.PanDato.Msg("%d gestores con el último 13F anterior al del resto"), len(atrasados))
+	gologx.Infof("Panel: carteras: %s posiciones de %d gestores en %s, %d fallidos", miles(nFilas), len(ultimos), ruta, len(fallidos))
 	return Informe{
 		Etapa: "carteras", Procesados: len(gestores) - len(fallidos), Fallidos: fallidos, Duracion: time.Since(inicio),
 		Detalle: []string{fmt.Sprintf("%s posiciones de %d gestores → %s", miles(nFilas), len(ultimos), ruta)},

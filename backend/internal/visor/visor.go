@@ -20,12 +20,12 @@ import (
 
 	"github.com/loc1263/gohoo"
 
+	"github.com/loc1263/gologx"
 	"topwx/internal/company"
 	"topwx/internal/config"
 	"topwx/internal/dateutil"
 	"topwx/internal/db"
 	"topwx/internal/errs"
-	"topwx/internal/logx"
 	"topwx/internal/pricecache"
 	"topwx/internal/repo"
 	"topwx/internal/yahoo"
@@ -87,14 +87,14 @@ func (s *session) loadCaches() {
 	s.cats, s.sectors = map[string]string{}, map[string]string{}
 	d, err := db.Open(s.cfg.Data.DBPath)
 	if err != nil {
-		logx.Debugf("Visor: sin cachés de SQLite: %v", err)
+		gologx.Debugf("Visor: sin cachés de SQLite: %v", err)
 		return
 	}
 	defer d.Close()
 	s.sectors = company.Sectors(d, s.cfg.Quant.FundamentalsTTLDays)
 	saved, err := repo.EtfqCategories(d)
 	if err != nil {
-		logx.Debugf("Visor: sin caché de categorías de etfq: %v", err)
+		gologx.Debugf("Visor: sin caché de categorías de etfq: %v", err)
 		return
 	}
 	oldest := dateutil.Today().AddDate(0, 0, -s.cfg.Etfq.CategoryTTLDays)
@@ -112,12 +112,12 @@ func (s *session) saveCategories(cats map[string]string) {
 	}
 	d, err := db.Open(s.cfg.Data.DBPath)
 	if err != nil {
-		logx.Debugf("Visor: no se pudieron guardar las categorías: %v", err)
+		gologx.Debugf("Visor: no se pudieron guardar las categorías: %v", err)
 		return
 	}
 	defer d.Close()
 	if err := repo.SaveEtfqCategories(d, cats); err != nil {
-		logx.Debugf("Visor: no se pudieron guardar las categorías: %v", err)
+		gologx.Debugf("Visor: no se pudieron guardar las categorías: %v", err)
 	}
 }
 
@@ -161,7 +161,7 @@ func (s *session) fetch(ctx context.Context, ticker string) (fetched, error) {
 		f.sector = strings.TrimSpace(gohoo.AsString(info["sector"]))
 		f.category = strings.TrimSpace(gohoo.AsString(info["category"]))
 	} else {
-		logx.Debugf("Visor: sin sector ni categoría para %s: %v", ticker, err)
+		gologx.Debugf("Visor: sin sector ni categoría para %s: %v", ticker, err)
 	}
 	s.mu.Lock()
 	s.charts[ticker] = f
@@ -249,7 +249,7 @@ func (s *session) universe(ctx context.Context, p Profile) (map[string]Static, [
 	if len(missing) > 0 {
 		extra, err := QuoteStatics(ctx, y, missing)
 		if err != nil {
-			logx.Warnf(errs.VisNoData.Msg("No se pudieron cotizar los ETFs pedidos %v: %v"), missing, err)
+			gologx.Warnf(errs.VisNoData.Msg("No se pudieron cotizar los ETFs pedidos %v: %v"), missing, err)
 		}
 		maps.Copy(statics, extra)
 	}
@@ -286,7 +286,7 @@ func (s *session) section(ctx context.Context, p Profile, ref Ref, spy Returns) 
 	if len(tickers) == 0 {
 		return Section{}, errs.VisNoUniverse.Errorf("%s: el screener no devolvió instrumentos", p.Label)
 	}
-	logx.Infof("Visor: %s: %d instrumentos (%d por consultar a Yahoo; el resto ya se bajó en otra sección de esta ejecución)...", p.Label, len(tickers), s.pending(tickers))
+	gologx.Infof("Visor: %s: %d instrumentos (%d por consultar a Yahoo; el resto ya se bajó en otra sección de esta ejecución)...", p.Label, len(tickers), s.pending(tickers))
 	res := gohoo.ParallelMap(ctx, tickers, cfg.Data.SharesWorkers, func(ctx context.Context, t string) (fetched, error) {
 		return s.fetch(ctx, t)
 	})
@@ -303,7 +303,7 @@ func (s *session) section(ctx context.Context, p Profile, ref Ref, spy Returns) 
 	for i, r := range res {
 		t := tickers[i]
 		if r.Err != nil {
-			logx.Debugf("Visor: sin historial para %s: %v", t, r.Err)
+			gologx.Debugf("Visor: sin historial para %s: %v", t, r.Err)
 			missing = append(missing, t)
 			continue
 		}
@@ -327,7 +327,7 @@ func (s *session) section(ctx context.Context, p Profile, ref Ref, spy Returns) 
 	s.saveCategories(newCats)
 	if len(missing) > 0 {
 		sort.Strings(missing)
-		logx.Warnf(errs.VisNoData.Msg("%s: sin historial para %d de %d instrumentos: %v"), p.Label, len(missing), len(tickers), missing)
+		gologx.Warnf(errs.VisNoData.Msg("%s: sin historial para %d de %d instrumentos: %v"), p.Label, len(missing), len(tickers), missing)
 	}
 	if float64(len(ins)) < cfg.Visor.MinCoverage*float64(len(tickers)) {
 		return Section{}, errs.VisTooFew.Errorf("%s: solo %d de %d instrumentos tienen datos (mínimo %.0f%%)", p.Label, len(ins), len(tickers), cfg.Visor.MinCoverage*100)
@@ -364,7 +364,7 @@ func Run(ctx context.Context, cfg config.Config, y *yahoo.Client) (*Payload, err
 	if err := Write(cfg.Visor.Output, p); err != nil {
 		return nil, err
 	}
-	logx.Infof("Visor: %s guardado en %s", p.Summary(), cfg.Visor.Output)
+	gologx.Infof("Visor: %s guardado en %s", p.Summary(), cfg.Visor.Output)
 	return p, nil
 }
 

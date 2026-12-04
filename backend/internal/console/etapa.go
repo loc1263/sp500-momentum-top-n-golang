@@ -9,8 +9,8 @@ import (
 	"regexp"
 	"strings"
 
-	"topwx/internal/logx"
-	"topwx/internal/ui"
+	"github.com/loc1263/gologx"
+	"github.com/loc1263/gologx/ui"
 )
 
 const (
@@ -25,7 +25,7 @@ var leadingNumber = regexp.MustCompile(`^[\d.,]+ `)
 // Etapa imprime el título en un recuadro, como las demás secciones, y debajo una tabla con lo generado (cantidad, concepto y archivo). El detalle que no apunta a un archivo
 // va como notas; los avisos de la etapa salen como líneas [WARN] del log.
 func Etapa(title string, detalle []string) {
-	Banner(title, bannerWidth)
+	gologx.Banner(title, bannerWidth)
 	const qtyHeader = "Cantidad"
 	qtyW := len(qtyHeader)
 	var rows [][]string
@@ -47,10 +47,10 @@ func Etapa(title string, detalle []string) {
 		for _, r := range rows {
 			r[0] = ui.PadLeft(r[0], qtyW)
 		}
-		Table([]string{ui.PadLeft(qtyHeader, qtyW), "Concepto", "Archivo"}, rows, 3)
+		gologx.Table([]string{ui.PadLeft(qtyHeader, qtyW), "Concepto", "Archivo"}, rows, 3)
 	}
 	printList(noteTag, notes)
-	logx.EndBlock()
+	gologx.EndBlock()
 }
 
 // printList escribe cada texto tras su etiqueta; si no cabe en una línea, continúa bajo el inicio de su texto.
@@ -58,7 +58,7 @@ func printList(tag string, items []string) {
 	indent := strings.Repeat(" ", ui.VisibleLen(tag))
 	for _, item := range items {
 		for _, l := range ui.Wrap(tag+item, ui.MaxWidth, &indent) {
-			Println(l)
+			gologx.Println(l)
 		}
 	}
 }

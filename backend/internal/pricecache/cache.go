@@ -13,8 +13,8 @@ import (
 
 	"github.com/loc1263/gohoo"
 
+	"github.com/loc1263/gologx"
 	"topwx/internal/config"
-	"topwx/internal/logx"
 	"topwx/internal/yahoo"
 )
 
@@ -63,7 +63,7 @@ func (c *Cache) Get(ctx context.Context, ticker string, years int) (Chart, error
 					c.save(path, ticker, merged)
 					return merged.since(need), nil
 				}
-				logx.Debugf("Precios: %s cambió su historial (split o dividendo); se baja completo", ticker)
+				gologx.Debugf("Precios: %s cambió su historial (split o dividendo); se baja completo", ticker)
 			}
 		}
 	}
@@ -84,7 +84,7 @@ func (c *Cache) Get(ctx context.Context, ticker string, years int) (Chart, error
 
 func (c *Cache) save(path, ticker string, ch Chart) {
 	if err := saveChart(path, ch); err != nil {
-		logx.Debugf("Precios: no se pudo guardar el historial de %s: %v", ticker, err)
+		gologx.Debugf("Precios: no se pudo guardar el historial de %s: %v", ticker, err)
 	}
 }
 
@@ -93,6 +93,6 @@ func (c *Cache) save(path, ticker string, ch Chart) {
 func (c *Cache) LogSummary(section string) {
 	fresh, incr, full := c.fresh.Swap(0), c.incr.Swap(0), c.full.Swap(0)
 	if c.dir != "" {
-		logx.Infof("%s: precios: %d desde la caché, %d completados con días nuevos, %d bajados completos", section, fresh, incr, full)
+		gologx.Infof("%s: precios: %d desde la caché, %d completados con días nuevos, %d bajados completos", section, fresh, incr, full)
 	}
 }

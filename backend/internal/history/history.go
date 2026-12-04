@@ -13,9 +13,9 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/loc1263/gologx"
 	"topwx/internal/config"
 	"topwx/internal/db"
-	"topwx/internal/logx"
 )
 
 const version = 1
@@ -161,7 +161,7 @@ func Save(cfg config.Config, d *sql.DB) error {
 	if err := os.WriteFile(path, out, 0o644); err != nil {
 		return err
 	}
-	logx.Infof("Historial guardado: %s (%d selecciones, %d suplentes, %d filas de ETFs)", path, len(f.Picks), len(f.Alternates), len(f.Etf))
+	gologx.Infof("Historial guardado: %s (%d selecciones, %d suplentes, %d filas de ETFs)", path, len(f.Picks), len(f.Alternates), len(f.Etf))
 	return nil
 }
 
@@ -221,6 +221,6 @@ func Restore(cfg config.Config) error {
 	if err != nil {
 		return err
 	}
-	logx.Infof("Historial restaurado desde %s (%d selecciones, %d suplentes, %d filas de ETFs)", path, len(f.Picks), len(f.Alternates), len(f.Etf))
+	gologx.Infof("Historial restaurado desde %s (%d selecciones, %d suplentes, %d filas de ETFs)", path, len(f.Picks), len(f.Alternates), len(f.Etf))
 	return nil
 }

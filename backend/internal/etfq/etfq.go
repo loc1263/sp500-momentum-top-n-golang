@@ -21,13 +21,12 @@ import (
 
 	"github.com/loc1263/gohoo"
 
+	"github.com/loc1263/gologx"
 	"topwx/internal/config"
-	"topwx/internal/console"
 	"topwx/internal/dateutil"
 	"topwx/internal/db"
 	"topwx/internal/errs"
 	"topwx/internal/etf"
-	"topwx/internal/logx"
 	"topwx/internal/market"
 	"topwx/internal/model"
 	"topwx/internal/pricecache"
@@ -101,7 +100,7 @@ func LoadFunds(ctx context.Context, y *yahoo.Client, families []config.Family) (
 			label = fam.Name
 		}
 		if err != nil || len(list) == 0 {
-			logx.Warnf(errs.GesNoFamily.Msg("%s (%q): %v"), label, fam.Name, errOrEmpty(err))
+			gologx.Warnf(errs.GesNoFamily.Msg("%s (%q): %v"), label, fam.Name, errOrEmpty(err))
 			continue
 		}
 		for _, f := range list {
@@ -111,7 +110,7 @@ func LoadFunds(ctx context.Context, y *yahoo.Client, families []config.Family) (
 				listed[label]++
 			}
 		}
-		logx.Infof("ETFs por gestora: %s: %d ETFs", label, listed[label])
+		gologx.Infof("ETFs por gestora: %s: %d ETFs", label, listed[label])
 	}
 	return funds, listed
 }
@@ -157,7 +156,7 @@ func Run(ctx context.Context, cfg config.Config, y *yahoo.Client, opt Options) e
 	if len(funds) == 0 {
 		return errs.GesEmpty.Errorf("Ninguna gestora devolvió ETFs.")
 	}
-	logx.Infof("ETFs por gestora: %d ETFs | plazos %v meses", len(funds), horizons)
+	gologx.Infof("ETFs por gestora: %d ETFs | plazos %v meses", len(funds), horizons)
 
 	endDay := dateutil.Today()
 	tickers := make([]string, len(funds))
@@ -181,9 +180,9 @@ func Run(ctx context.Context, cfg config.Config, y *yahoo.Client, opt Options) e
 		return errs.GesEmpty.Errorf("Ningún ETF tiene historia suficiente para el plazo más largo.")
 	}
 	if riskFree != "" && scores.RiskFree == "" {
-		logx.Warnf(errs.EtfNoRiskFree.Msg("La referencia libre de riesgo %s no está disponible: el score se calcula sin restarla"), riskFree)
+		gologx.Warnf(errs.EtfNoRiskFree.Msg("La referencia libre de riesgo %s no está disponible: el score se calcula sin restarla"), riskFree)
 	}
-	logx.Infof("ETFs por gestora: %d rankeados, %d sin historia suficiente o con huecos, %d de tipo efectivo", len(scores.Rows), len(excluded), len(scores.CashLike))
+	gologx.Infof("ETFs por gestora: %d rankeados, %d sin historia suficiente o con huecos, %d de tipo efectivo", len(scores.Rows), len(excluded), len(scores.CashLike))
 
 	d, err := db.Open(cfg.Data.DBPath)
 	if err != nil {
@@ -229,7 +228,7 @@ func recentPrices(ctx context.Context, cfg config.Config, y *yahoo.Client, dl *m
 	var failed []string
 	for i, r := range res {
 		if r.Err != nil {
-			logx.Debugf("%s: sin datos de precios (%v)", tickers[i], r.Err)
+			gologx.Debugf("%s: sin datos de precios (%v)", tickers[i], r.Err)
 			failed = append(failed, tickers[i])
 			continue
 		}
@@ -240,7 +239,7 @@ func recentPrices(ctx context.Context, cfg config.Config, y *yahoo.Client, dl *m
 		}
 	}
 	if len(failed) > 0 {
-		logx.Infof("ETFs por gestora: %d ETFs sin precios en Yahoo", len(failed))
+		gologx.Infof("ETFs por gestora: %d ETFs sin precios en Yahoo", len(failed))
 	}
 	rows = dl.FillGaps(ctx, rows, endDay.AddDate(0, 0, 1))
 	return model.FromRows(rows), nil
@@ -270,7 +269,7 @@ func resolveCategories(ctx context.Context, d *sql.DB, y *yahoo.Client, tickers 
 		todo = append(todo, t)
 	}
 	if noCategory > 0 {
-		logx.Debugf("ETFs por gestora: %d ETFs sin categoría en Yahoo (consultados hace menos de %d días)", noCategory, ttlDays)
+		gologx.Debugf("ETFs por gestora: %d ETFs sin categoría en Yahoo (consultados hace menos de %d días)", noCategory, ttlDays)
 	}
 	if len(todo) > 0 {
 		fresh := FetchCategories(ctx, y, todo, workers)
@@ -290,23 +289,23 @@ func resolveCategories(ctx context.Context, d *sql.DB, y *yahoo.Client, tickers 
 			return nil, err
 		}
 		if len(missing) > 0 {
-			logx.Warnf(errs.GesNoCategory.Msg("%d ETFs sin categoría: %s"), len(missing), strings.Join(missing[:min(len(missing), 15)], ", "))
+			gologx.Warnf(errs.GesNoCategory.Msg("%d ETFs sin categoría: %s"), len(missing), strings.Join(missing[:min(len(missing), 15)], ", "))
 		}
-		logx.Infof("ETFs por gestora: categoría de %d ETFs descargada (%d ya estaban guardadas)", len(fresh), len(tickers)-len(todo))
+		gologx.Infof("ETFs por gestora: categoría de %d ETFs descargada (%d ya estaban guardadas)", len(fresh), len(tickers)-len(todo))
 	}
 	return out, nil
 }
 
 func present(p Payload, topN int) {
-	console.Banner(fmt.Sprintf("ETFS POR GESTORA - momentum y calidad (%d rankeados)", len(p.Rows)), 100)
-	console.Line("Datos al cierre del " + p.AsOf)
+	gologx.Banner(fmt.Sprintf("ETFS POR GESTORA - momentum y calidad (%d rankeados)", len(p.Rows)), 100)
+	gologx.Line("Datos al cierre del " + p.AsOf)
 	var parts []string
 	for _, is := range p.Issuers {
 		parts = append(parts, fmt.Sprintf("%s %d", is.Name, is.Funds))
 	}
-	console.Line("ETFs listados: " + strings.Join(parts, " | "))
+	gologx.Line("ETFs listados: " + strings.Join(parts, " | "))
 	s := p.Settings
-	console.Linef("Score final = %s%% momentum + %s%% calidad (TER y AUM dentro de su categoría). Elegibles: TER <= %s%% y AUM >= US$ %s M. Top %d:\n",
+	gologx.Linef("Score final = %s%% momentum + %s%% calidad (TER y AUM dentro de su categoría). Elegibles: TER <= %s%% y AUM >= US$ %s M. Top %d:\n",
 		trim((1-s.QualityWeight)*100), trim(s.QualityWeight*100), trim(s.MaxTER), trim(s.MinAumMillions), topN)
 	var rows [][]string
 	for _, r := range p.Rows {
@@ -316,14 +315,14 @@ func present(p Payload, topN int) {
 		rows = append(rows, []string{strconv.Itoa(*r.Rank), r.Ticker, r.Issuer, r.Category, fmt.Sprintf("%.1f", *r.Final),
 			fmt.Sprintf("%.1f", *r.Momentum), fmt.Sprintf("%.1f", *r.Quality), optional(r.TER, "%.2f%%", 1), optional(r.AUM, "%.1f B", 1e-9)})
 	}
-	console.Table([]string{"#", "Ticker", "Gestora", "Categoría", "Final", "Momentum", "Calidad", "TER", "AUM"}, rows, 4)
+	gologx.Table([]string{"#", "Ticker", "Gestora", "Categoría", "Final", "Momentum", "Calidad", "TER", "AUM"}, rows, 4)
 	excluded := 0
 	for _, r := range p.Rows {
 		if len(r.Excluded) > 0 {
 			excluded++
 		}
 	}
-	console.Linef("Fuera del ranking final por el filtro de TER o AUM: %d. Sin historia suficiente, con huecos o de tipo efectivo: %d.", excluded, p.NotRanked)
+	gologx.Linef("Fuera del ranking final por el filtro de TER o AUM: %d. Sin historia suficiente, con huecos o de tipo efectivo: %d.", excluded, p.NotRanked)
 }
 
 func trim(v float64) string { return strconv.FormatFloat(v, 'f', -1, 64) }

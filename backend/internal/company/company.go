@@ -13,10 +13,10 @@ import (
 
 	"github.com/loc1263/gohoo"
 
+	"github.com/loc1263/gologx"
 	"topwx/internal/dateutil"
 	"topwx/internal/db"
 	"topwx/internal/errs"
-	"topwx/internal/logx"
 	"topwx/internal/repo"
 	"topwx/internal/yahoo"
 )
@@ -97,7 +97,7 @@ func Ensure(ctx context.Context, d *sql.DB, y *yahoo.Client, tickers []string, u
 		}
 		todo = append(todo, t)
 	}
-	logx.Infof("Datos financieros: %d ya disponibles, %d a descargar", len(out), len(todo))
+	gologx.Infof("Datos financieros: %d ya disponibles, %d a descargar", len(out), len(todo))
 	type result struct {
 		s         Snapshot
 		cacheable bool
@@ -110,7 +110,7 @@ func Ensure(ctx context.Context, d *sql.DB, y *yahoo.Client, tickers []string, u
 	}) {
 		t := todo[k]
 		if r.Err != nil {
-			logx.Debugf("Sin datos financieros para %s: %v", t, r.Err)
+			gologx.Debugf("Sin datos financieros para %s: %v", t, r.Err)
 			missing = append(missing, t)
 			continue
 		}
@@ -120,7 +120,7 @@ func Ensure(ctx context.Context, d *sql.DB, y *yahoo.Client, tickers []string, u
 		}
 		js, err := json.Marshal(stored{V: version, Info: r.Value.s.Info, TS: r.Value.s.TS})
 		if err != nil {
-			logx.Debugf("No se pudo guardar el caché de %s: %v", t, err)
+			gologx.Debugf("No se pudo guardar el caché de %s: %v", t, err)
 			continue
 		}
 		save[t] = string(js)
@@ -130,8 +130,8 @@ func Ensure(ctx context.Context, d *sql.DB, y *yahoo.Client, tickers []string, u
 	}
 	if len(missing) > 0 {
 		sort.Strings(missing)
-		logx.Warnf(errs.DatNoFundamentals.Msg("Sin datos financieros para %d tickers"), len(missing))
-		logx.Debugf("Sin datos financieros: %v", missing)
+		gologx.Warnf(errs.DatNoFundamentals.Msg("Sin datos financieros para %d tickers"), len(missing))
+		gologx.Debugf("Sin datos financieros: %v", missing)
 	}
 	return out, nil
 }
@@ -142,7 +142,7 @@ func Sectors(d *sql.DB, ttlDays int) map[string]string {
 	out := map[string]string{}
 	cached, err := repo.FreshFundamentals(d, dateutil.Day(time.Now().AddDate(0, 0, -ttlDays)))
 	if err != nil {
-		logx.Debugf("Sin caché de sectores: %v", err)
+		gologx.Debugf("Sin caché de sectores: %v", err)
 		return out
 	}
 	for t, js := range cached {

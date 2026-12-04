@@ -16,8 +16,8 @@ import (
 
 	"github.com/loc1263/gohoo"
 
+	"github.com/loc1263/gologx"
 	"topwx/internal/errs"
-	"topwx/internal/logx"
 	"topwx/internal/yahoo"
 )
 
@@ -106,7 +106,7 @@ func VeteranUniverse(ctx context.Context, statics map[string]Static, order []str
 		}
 	}
 	if len(todo) > 0 {
-		logx.Infof("Visor: leyendo el año de fundación de %d acciones (%d ya estaban en el caché)...", len(todo), len(order)-len(todo))
+		gologx.Infof("Visor: leyendo el año de fundación de %d acciones (%d ya estaban en el caché)...", len(todo), len(order)-len(todo))
 		res := gohoo.ParallelMap(ctx, todo, workers, func(ctx context.Context, t string) (int, error) {
 			in, err := info(ctx, t)
 			if err != nil {
@@ -123,10 +123,10 @@ func VeteranUniverse(ctx context.Context, statics map[string]Static, order []str
 			cache[todo[i]] = r.Value
 		}
 		if failed > 0 {
-			logx.Warnf(errs.VisNoData.Msg("Más de 50 años: Yahoo no contestó el año de fundación de %d de %d acciones; se reintenta en la próxima corrida"), failed, len(todo))
+			gologx.Warnf(errs.VisNoData.Msg("Más de 50 años: Yahoo no contestó el año de fundación de %d de %d acciones; se reintenta en la próxima corrida"), failed, len(todo))
 		}
 		if err := saveFoundedCache(cachePath, cache); err != nil {
-			logx.Warnf("Visor: no se pudo guardar el caché de años de fundación en %s: %v", cachePath, err)
+			gologx.Warnf("Visor: no se pudo guardar el caché de años de fundación en %s: %v", cachePath, err)
 		}
 	}
 	for _, t := range order {
@@ -142,7 +142,7 @@ func loadFoundedCache(path string) map[string]int {
 	cache := map[string]int{}
 	if raw, err := os.ReadFile(path); err == nil {
 		if err := json.Unmarshal(raw, &cache); err != nil {
-			logx.Warnf("Visor: el caché de años de fundación %s no se pudo leer (%v); se rehace", path, err)
+			gologx.Warnf("Visor: el caché de años de fundación %s no se pudo leer (%v); se rehace", path, err)
 			cache = map[string]int{}
 		}
 	}

@@ -13,11 +13,11 @@ import (
 
 	"github.com/loc1263/gohoo"
 
+	"github.com/loc1263/gologx"
 	"topwx/internal/config"
 	"topwx/internal/dateutil"
 	"topwx/internal/db"
 	"topwx/internal/errs"
-	"topwx/internal/logx"
 	"topwx/internal/repo"
 )
 
@@ -28,7 +28,7 @@ func (dl *Downloader) FetchShares(ctx context.Context, tickers []string) map[str
 	}
 	quotes, err := dl.Y.Quotes(ctx, tickers)
 	if err != nil {
-		logx.Debugf("Cotizaciones en lote incompletas: %v", err)
+		gologx.Debugf("Cotizaciones en lote incompletas: %v", err)
 	}
 	for _, q := range quotes {
 		if v := q.Shares(); v > 0 {
@@ -49,7 +49,7 @@ func (dl *Downloader) FetchShares(ctx context.Context, tickers []string) map[str
 		return gohoo.SharesOutstanding(info), nil
 	}) {
 		if r.Err != nil {
-			logx.Debugf("Sin acciones en circulación para %s: %v", rest[k], r.Err)
+			gologx.Debugf("Sin acciones en circulación para %s: %v", rest[k], r.Err)
 			continue
 		}
 		if r.Value > 0 {
@@ -83,7 +83,7 @@ func (dl *Downloader) EnsureShares(ctx context.Context, d *sql.DB, tickers []str
 			todo = append(todo, t)
 		}
 	}
-	logx.Infof("Acciones en circulación: %d ya disponibles, %d a descargar", len(shares), len(todo))
+	gologx.Infof("Acciones en circulación: %d ya disponibles, %d a descargar", len(shares), len(todo))
 	fetched := dl.FetchShares(ctx, todo)
 	missing := skipped
 	for _, t := range todo {
@@ -100,9 +100,9 @@ func (dl *Downloader) EnsureShares(ctx context.Context, d *sql.DB, tickers []str
 		saveNoShares(d, noInfo, missing)
 	}
 	if len(missing) > 0 {
-		logx.Warnf(errs.DatNoShares.Msg("Sin dato de acciones en circulación para %d tickers (capitalización n/d)"), len(missing))
+		gologx.Warnf(errs.DatNoShares.Msg("Sin dato de acciones en circulación para %d tickers (capitalización n/d)"), len(missing))
 		sort.Strings(missing)
-		logx.Debugf("Sin acciones en circulación: %v", missing)
+		gologx.Debugf("Sin acciones en circulación: %v", missing)
 	}
 	return shares, nil
 }
@@ -138,6 +138,6 @@ func saveNoShares(d *sql.DB, before map[string]bool, missing []string) {
 	}
 	sort.Strings(list)
 	if err := db.SetMeta(d, noSharesKey, db.Today()+"|"+strings.Join(list, ",")); err != nil {
-		logx.Debugf("No se pudo anotar los tickers sin acciones en circulación: %v", err)
+		gologx.Debugf("No se pudo anotar los tickers sin acciones en circulación: %v", err)
 	}
 }

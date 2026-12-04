@@ -44,7 +44,7 @@ en git vive en `backend/history/`: el historial (`history.json`).
 cmd/topwx            punto de entrada: los comandos
 internal/config     config.toml tipado (claves desconocidas = TOP-CFG-004)
 internal/errs       catálogo de códigos TOP-XXX-NNN
-internal/logx       log a consola (colores) y a archivo, y resumen de avisos y errores por código
+internal/console    resumen del Top actual y de cada etapa del Panel (el log y la salida genérica vienen de gologx)
 internal/db         SQLite: migraciones (PRAGMA user_version) y metadatos de caché
 internal/repo       todo el SQL del proyecto
 internal/yahoo      gohoo con ritmo de requests, reintentos ante rate limit y clasificación de errores

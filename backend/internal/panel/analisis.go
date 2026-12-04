@@ -11,12 +11,13 @@ import (
 	"fmt"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
+	"github.com/loc1263/gologx"
 	"topwx/internal/config"
 	"topwx/internal/errs"
-	"topwx/internal/logx"
 )
 
 // Alertas informativas: no dejan la empresa sin capitalización, así que no se registran como aviso.
@@ -37,7 +38,7 @@ func Analisis(_ context.Context, cfg config.Config, o Opciones) (Informe, error)
 	for i, t := range d.fechas {
 		fechas[i] = t.Format(fecha)
 	}
-	logx.Infof("Panel: análisis: %d empresas con valoración, %d símbolos con precios hasta %s", len(d.val), len(d.simbolos), fechas[len(fechas)-1])
+	gologx.Infof("Panel: análisis: %d empresas con valoración, %d símbolos con precios hasta %s", len(d.val), len(d.simbolos), fechas[len(fechas)-1])
 
 	filas := calcularScreening(d, pc)
 	est, ref, ret := estadisticasRiesgo(d, fechas, pc.Risk)
@@ -46,6 +47,7 @@ func Analisis(_ context.Context, cfg config.Config, o Opciones) (Informe, error)
 		estPor[e.Simbolo] = e
 	}
 
+	var alertas [][]string
 	conPuntaje := 0
 	var sinPuntaje []string
 	extremas := map[string]int{}
@@ -63,9 +65,11 @@ func Analisis(_ context.Context, cfg config.Config, o Opciones) (Informe, error)
 			}
 		}
 		if len(graves) > 0 {
-			logx.Warnf(errs.PanDato.Msg("screening: %s: %s"), f.Simbolo, textoAlertas(graves))
+			alertas = append(alertas, []string{f.Simbolo, textoAlertas(graves)})
 		}
 	}
+	gologx.WarnTable([]string{"Símbolo", "Alertas"}, alertas,
+		errs.PanDato.Msg("screening: %d empresas con alertas a revisar"), len(alertas))
 	if len(extremas) > 0 {
 		claves := make([]string, 0, len(extremas))
 		for k := range extremas {
@@ -76,23 +80,26 @@ func Analisis(_ context.Context, cfg config.Config, o Opciones) (Informe, error)
 		for i, k := range claves {
 			partes[i] = fmt.Sprintf("%s %d", k, extremas[k])
 		}
-		logx.Warnf(errs.PanDato.Msg("screening: valores a revisar: %s"), strings.Join(partes, " · "))
+		gologx.Warnf(errs.PanDato.Msg("screening: valores a revisar: %s"), strings.Join(partes, " · "))
 	}
 	if len(sinPuntaje) > 0 {
 		m := fmt.Sprintf("%d empresas sin puntaje (faltan datos de valor o de calidad): %s", len(sinPuntaje), strings.Join(sinPuntaje, ", "))
-		logx.Warnf(errs.PanDato.Msg("screening: %s"), m)
+		gologx.Warnf(errs.PanDato.Msg("screening: %s"), m)
 	}
+	var movs [][]string
 	var cortas []string
 	for _, e := range est {
 		if esNaN(e.sharpe) {
 			cortas = append(cortas, e.Simbolo)
 		}
 		if e.movExtremos > 0 {
-			logx.Warnf(errs.PanDato.Msg("riesgo: %s: %d días con movimiento diario extremo"), e.Simbolo, e.movExtremos)
+			movs = append(movs, []string{e.Simbolo, strconv.Itoa(e.movExtremos)})
 		}
 	}
+	gologx.WarnTable([]string{"Símbolo", "Días extremos"}, movs,
+		errs.PanDato.Msg("riesgo: %d acciones con movimientos diarios extremos"), len(movs))
 	if len(cortas) > 0 {
-		logx.Warnf(errs.PanDato.Msg("riesgo: %d acciones con menos de %d sesiones o sin Sharpe: %s"), len(cortas), pc.Risk.MinSessions, strings.Join(cortas, ", "))
+		gologx.Warnf(errs.PanDato.Msg("riesgo: %d acciones con menos de %d sesiones o sin Sharpe: %s"), len(cortas), pc.Risk.MinSessions, strings.Join(cortas, ", "))
 	}
 
 	// Todo se escribe en una carpeta nueva que reemplaza a la anterior al terminar: una corrida interrumpida no deja una mezcla.
@@ -122,6 +129,7 @@ func Analisis(_ context.Context, cfg config.Config, o Opciones) (Informe, error)
 			return Informe{}, err
 		}
 		vigentes := 0
+		var sinVigencia [][]string
 		for _, g := range rc.resumen.Gestores {
 			if err := escribirJSON(filepath.Join(tmp, "carteras", g.ID+".json"), rc.gestor[g.ID]); err != nil {
 				return Informe{}, err
@@ -129,12 +137,14 @@ func Analisis(_ context.Context, cfg config.Config, o Opciones) (Informe, error)
 			if g.Vigente {
 				vigentes++
 			} else {
-				logx.Warnf(errs.PanDato.Msg("%s: último 13F del %s (no cuenta en el consenso)"), g.Nombre, g.UltimoPeriodo)
+				sinVigencia = append(sinVigencia, []string{g.Nombre, g.UltimoPeriodo})
 			}
 		}
+		gologx.WarnTable([]string{"Gestor", "Último 13F"}, sinVigencia,
+			errs.PanDato.Msg("%d gestores con 13F no vigente (no cuentan en el consenso)"), len(sinVigencia))
 		detalle = append(detalle, fmt.Sprintf("%d gestores · %d con 13F vigente · último trimestre %s", len(rc.resumen.Gestores), vigentes, rc.resumen.UltimoPeriodo))
 	} else {
-		logx.Warnf(errs.PanDato.Msg("no hay %s: se omite la sección de carteras"), o.Ruta(cfg, FileCarteras))
+		gologx.Warnf(errs.PanDato.Msg("no hay %s: se omite la sección de carteras"), o.Ruta(cfg, FileCarteras))
 	}
 	if err := escribirJSON(filepath.Join(tmp, "meta.json"), jsonDeMeta(d, filas, ref, pc, fechas, hayCarteras)); err != nil {
 		return Informe{}, err
@@ -143,6 +153,6 @@ func Analisis(_ context.Context, cfg config.Config, o Opciones) (Informe, error)
 		return Informe{}, err
 	}
 	detalle = append(detalle, fmt.Sprintf("%d empresas y fichas → %s", len(filas), web))
-	logx.Infof("Panel: análisis: JSON en %s", web)
+	gologx.Infof("Panel: análisis: JSON en %s", web)
 	return Informe{Etapa: "analisis", Procesados: len(filas), Detalle: detalle, Duracion: time.Since(inicio)}, nil
 }

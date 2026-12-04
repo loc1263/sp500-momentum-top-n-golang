@@ -19,10 +19,10 @@ import (
 
 	"github.com/loc1263/gohoo"
 
+	"github.com/loc1263/gologx"
 	"topwx/internal/config"
 	"topwx/internal/db"
 	"topwx/internal/etfq"
-	"topwx/internal/logx"
 	"topwx/internal/market"
 	"topwx/internal/repo"
 	"topwx/internal/yahoo"
@@ -155,7 +155,7 @@ func capitalizaciones(ctx context.Context, y *yahoo.Client, emp []Empresa) {
 		}
 		qs, err := y.Quotes(ctx, syms)
 		if err != nil {
-			logx.Debugf("Desviación: cotizaciones %d-%d: %v", i, fin, err)
+			gologx.Debugf("Desviación: cotizaciones %d-%d: %v", i, fin, err)
 		}
 		for _, q := range qs {
 			if j, ok := idx[q.Symbol]; ok && q.MarketCap > 0 {

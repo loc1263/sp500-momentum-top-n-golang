@@ -18,9 +18,9 @@ import (
 
 	"github.com/loc1263/gohoo"
 
+	"github.com/loc1263/gologx"
 	"topwx/internal/config"
 	"topwx/internal/errs"
-	"topwx/internal/logx"
 	"topwx/internal/pricecache"
 	"topwx/internal/yahoo"
 )
@@ -58,7 +58,7 @@ func Run(ctx context.Context, cfg config.Config, y *yahoo.Client) (*Payload, err
 	if err := escribir(cfg.Sector.Output, p); err != nil {
 		return nil, err
 	}
-	logx.Infof("Sectores: %d sectores al cierre del %s, señal del cierre %s: %s", len(p.Sectores), p.Ultima, p.Senal.Cierre, p.Senal.accion())
+	gologx.Infof("Sectores: %d sectores al cierre del %s, señal del cierre %s: %s", len(p.Sectores), p.Ultima, p.Senal.Cierre, p.Senal.accion())
 	return p, nil
 }
 
@@ -78,7 +78,7 @@ func (p *Payload) Table() ([]string, [][]string) {
 
 func descargar(ctx context.Context, cfg config.Config, y *yahoo.Client) (map[string]Serie, error) {
 	todos := append([]string{Bench}, Tickers...)
-	logx.Infof("Sectores: bajando %d años de precios diarios de %d ETF...", cfg.Sector.Years, len(todos))
+	gologx.Infof("Sectores: bajando %d años de precios diarios de %d ETF...", cfg.Sector.Years, len(todos))
 	pc := pricecache.New(cfg, y)
 	res := gohoo.ParallelMap(ctx, todos, cfg.Data.SharesWorkers, func(ctx context.Context, tk string) (Serie, error) {
 		ch, err := pc.Get(ctx, tk, cfg.Sector.Years)
@@ -96,7 +96,7 @@ func descargar(ctx context.Context, cfg config.Config, y *yahoo.Client) (map[str
 	var sinDatos []string
 	for i, r := range res {
 		if r.Err != nil || len(r.Value) == 0 {
-			logx.Debugf("Sectores: sin precios de %s: %v", todos[i], r.Err)
+			gologx.Debugf("Sectores: sin precios de %s: %v", todos[i], r.Err)
 			sinDatos = append(sinDatos, todos[i])
 			continue
 		}
@@ -104,7 +104,7 @@ func descargar(ctx context.Context, cfg config.Config, y *yahoo.Client) (map[str
 	}
 	if len(sinDatos) > 0 {
 		sort.Strings(sinDatos)
-		logx.Warnf(errs.SecSinDatos.Msg("sin precios de %d de %d ETF: %s"), len(sinDatos), len(todos), strings.Join(sinDatos, ", "))
+		gologx.Warnf(errs.SecSinDatos.Msg("sin precios de %d de %d ETF: %s"), len(sinDatos), len(todos), strings.Join(sinDatos, ", "))
 	}
 	if diarias[Bench] == nil {
 		return nil, errs.SecPocos.Errorf("sin precios del benchmark %s", Bench)

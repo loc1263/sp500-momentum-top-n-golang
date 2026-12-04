@@ -13,12 +13,12 @@ import (
 	"sort"
 	"time"
 
+	"github.com/loc1263/gologx"
 	"topwx/internal/actual"
 	"topwx/internal/config"
 	"topwx/internal/dateutil"
 	"topwx/internal/db"
 	"topwx/internal/history"
-	"topwx/internal/logx"
 	"topwx/internal/market"
 	"topwx/internal/repo"
 )
@@ -314,6 +314,6 @@ func Export(cfg config.Config) (string, error) {
 		return "", err
 	}
 	abs, _ := filepath.Abs(path)
-	logx.Infof("JSON para el sitio guardado: %s (%d Top actual)", abs, len(rep.Actual))
+	gologx.Infof("JSON para el sitio guardado: %s (%d Top actual)", abs, len(rep.Actual))
 	return path, nil
 }

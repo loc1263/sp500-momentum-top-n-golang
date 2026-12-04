@@ -9,9 +9,9 @@ import (
 	"database/sql"
 	"time"
 
+	"github.com/loc1263/gologx"
 	"topwx/internal/config"
 	"topwx/internal/dateutil"
-	"topwx/internal/logx"
 	"topwx/internal/model"
 )
 
@@ -28,7 +28,7 @@ func (dl *Downloader) RefreshRecent(ctx context.Context, d *sql.DB, cfg config.C
 		return nil, err
 	}
 	if data.Prices.Rows() < minRows {
-		logx.Debugf("La ventana de %d días tiene %d ruedas (< %d): se carga todo el histórico", days, data.Prices.Rows(), minRows)
+		gologx.Debugf("La ventana de %d días tiene %d ruedas (< %d): se carga todo el histórico", days, data.Prices.Rows(), minRows)
 		if data.Prices, err = LoadPrices(d); err != nil {
 			return nil, err
 		}
@@ -44,7 +44,7 @@ func (dl *Downloader) refresh(ctx context.Context, d *sql.DB, cfg config.Config,
 		return nil, err
 	}
 	tickers := constituents.AllBetween(historyStart, dateutil.Day(today))
-	logx.Infof("Tickers únicos que pasaron por el S&P 500 en el histórico: %d", len(tickers))
+	gologx.Infof("Tickers únicos que pasaron por el S&P 500 en el histórico: %d", len(tickers))
 	priceEnd := dateutil.Day(today.AddDate(0, 0, 1))
 	if err := dl.EnsurePrices(ctx, d, tickers, historyStart, priceEnd, useCache, cfg.Data); err != nil {
 		return nil, err

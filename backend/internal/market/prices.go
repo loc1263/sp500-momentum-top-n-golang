@@ -14,11 +14,11 @@ import (
 
 	"github.com/loc1263/gohoo"
 
+	"github.com/loc1263/gologx"
 	"topwx/internal/config"
 	"topwx/internal/dateutil"
 	"topwx/internal/db"
 	"topwx/internal/errs"
-	"topwx/internal/logx"
 	"topwx/internal/model"
 	"topwx/internal/repo"
 	"topwx/internal/yahoo"
@@ -94,6 +94,7 @@ func (dl *Downloader) fetch(ctx context.Context, tickers []string, start, end st
 	res := FetchResult{Gone: map[string]bool{}}
 	nBatches := (len(tickers) + batchSize - 1) / batchSize
 	var limited []string
+	var failed [][]string
 	for i := 0; i < len(tickers); i += batchSize {
 		if err := ctx.Err(); err != nil {
 			return res, err
@@ -137,19 +138,20 @@ func (dl *Downloader) fetch(ctx context.Context, tickers []string, start, end st
 				continue
 			case r.Err == nil || yahoo.Classify(r.Err) == yahoo.KindAbsent:
 				res.Gone[t] = true
-				logx.Debugf("%s: sin datos de precios (%v)", t, r.Err)
+				gologx.Debugf("%s: sin datos de precios (%v)", t, r.Err)
 			case yahoo.Classify(r.Err) == yahoo.KindRateLimit:
 				limited = append(limited, t)
 			default:
-				logx.Warnf(errs.NetYahoo.Msg("%s: %v"), t, r.Err)
+				failed = append(failed, []string{t, r.Err.Error()})
 			}
 			res.NoData = append(res.NoData, t)
 		}
-		logx.Infof("Lote %d/%d: %d tickers con datos, %d filas", i/batchSize+1, nBatches, got, nRows)
+		gologx.Infof("Lote %d/%d: %d tickers con datos, %d filas", i/batchSize+1, nBatches, got, nRows)
 	}
+	gologx.WarnTable([]string{"Ticker", "Error"}, failed, errs.NetYahoo.Msg("%d tickers con error de Yahoo"), len(failed))
 	dl.fillTrailingGaps(ctx, &res, to)
 	if len(limited) > 0 {
-		logx.Errorf(errs.NetRateLimit.Msg("Yahoo siguió limitando %d tickers tras %d reintentos; quedan sin datos: %s"),
+		gologx.Errorf(errs.NetRateLimit.Msg("Yahoo siguió limitando %d tickers tras %d reintentos; quedan sin datos: %s"),
 			len(limited), yahoo.RateLimitRetries, strings.Join(limited, ", "))
 	}
 	return res, nil
@@ -226,10 +228,10 @@ func (dl *Downloader) DownloadPrices(ctx context.Context, d *sql.DB, tickers []s
 		}
 	}
 	if len(skip) > 0 {
-		logx.Infof("Precios: %d tickers sin datos en Yahoo (consultados hace menos de %d días) no se vuelven a pedir",
+		gologx.Infof("Precios: %d tickers sin datos en Yahoo (consultados hace menos de %d días) no se vuelven a pedir",
 			len(skip), s.NoDataTTLDays)
 	}
-	logx.Infof("Descargando precios de %d tickers (%s a %s) en lotes de %d...", len(todo), start, end, s.BatchSize)
+	gologx.Infof("Descargando precios de %d tickers (%s a %s) en lotes de %d...", len(todo), start, end, s.BatchSize)
 	res, err := dl.fetch(ctx, todo, start, end, s.BatchSize, true)
 	if err != nil {
 		return err
@@ -240,7 +242,7 @@ func (dl *Downloader) DownloadPrices(ctx context.Context, d *sql.DB, tickers []s
 	// Los tickers que fallaron por un motivo pasajero (p. ej. rate limit) conservan los precios que ya tenían.
 	keep := transientTickers(res)
 	if len(keep) > 0 {
-		logx.Warnf(errs.NetYahoo.Msg("%d tickers no se pudieron bajar ahora y conservan sus precios anteriores: %s"), len(keep), strings.Join(keep, ", "))
+		gologx.Warnf(errs.NetYahoo.Msg("%d tickers no se pudieron bajar ahora y conservan sus precios anteriores: %s"), len(keep), strings.Join(keep, ", "))
 	}
 	if err := repo.ReplacePrices(d, res.Rows, keep); err != nil {
 		return err
@@ -256,9 +258,9 @@ func (dl *Downloader) DownloadPrices(ctx context.Context, d *sql.DB, tickers []s
 			return err
 		}
 	}
-	logx.Infof("Precios guardados: %d filas | tickers sin datos: %d", len(res.Rows), len(res.NoData)+len(skip))
+	gologx.Infof("Precios guardados: %d filas | tickers sin datos: %d", len(res.Rows), len(res.NoData)+len(skip))
 	sort.Strings(res.NoData)
-	logx.Debugf("Tickers sin datos (delisted/renombrados): %v", res.NoData)
+	gologx.Debugf("Tickers sin datos (delisted/renombrados): %v", res.NoData)
 	return nil
 }
 
@@ -290,7 +292,7 @@ func (dl *Downloader) UpdatePrices(ctx context.Context, d *sql.DB, tickers []str
 			active = append(active, t)
 		}
 	}
-	logx.Infof("Actualización incremental de precios: %d tickers nuevos, %d a actualizar, %d sin cotizar",
+	gologx.Infof("Actualización incremental de precios: %d tickers nuevos, %d a actualizar, %d sin cotizar",
 		len(fresh), len(active), len(tickers)-len(fresh)-len(active))
 
 	refetch := append([]string(nil), fresh...)
@@ -331,9 +333,9 @@ func (dl *Downloader) UpdatePrices(ctx context.Context, d *sql.DB, tickers []str
 		sort.Strings(changed)
 		sort.Strings(noOverlap)
 		refetch = append(append(refetch, changed...), noOverlap...)
-		logx.Infof("Precios: %d tickers cambiaron su ajuste (dividendo/split) y se vuelven a bajar completos; %d sin solape",
+		gologx.Infof("Precios: %d tickers cambiaron su ajuste (dividendo/split) y se vuelven a bajar completos; %d sin solape",
 			len(changed), len(noOverlap))
-		logx.Debugf("Ajuste cambiado: %v | sin solape: %v", changed, noOverlap)
+		gologx.Debugf("Ajuste cambiado: %v | sin solape: %v", changed, noOverlap)
 		redo := map[string]bool{}
 		for _, t := range append(append([]string(nil), changed...), noOverlap...) {
 			redo[t] = true
@@ -385,7 +387,7 @@ func (dl *Downloader) UpdatePrices(ctx context.Context, d *sql.DB, tickers []str
 			return err
 		}
 		sort.Strings(res.NoData)
-		logx.Debugf("Tickers sin datos (delisted/renombrados): %v", res.NoData)
+		gologx.Debugf("Tickers sin datos (delisted/renombrados): %v", res.NoData)
 	}
 	if err := db.SetMeta(d, "prices_fetched", db.Today()); err != nil {
 		return err
@@ -400,13 +402,13 @@ func (dl *Downloader) EnsurePrices(ctx context.Context, d *sql.DB, tickers []str
 	case !useCache:
 		return dl.DownloadPrices(ctx, d, tickers, start, end, s)
 	case db.FetchedToday(d, "prices_fetched") && cachedStart != "" && cachedStart <= start:
-		logx.Infof("Precios: usando caché SQLite (descargados hoy, desde %s)", cachedStart)
+		gologx.Infof("Precios: usando caché SQLite (descargados hoy, desde %s)", cachedStart)
 		return nil
 	case !hasData || cachedStart == "":
-		logx.Infof("Precios: no hay datos guardados, descarga completa")
+		gologx.Infof("Precios: no hay datos guardados, descarga completa")
 		return dl.DownloadPrices(ctx, d, tickers, start, end, s)
 	case start < cachedStart:
-		logx.Infof("Precios: la caché empieza en %s y se piden desde %s, descarga completa", cachedStart, start)
+		gologx.Infof("Precios: la caché empieza en %s y se piden desde %s, descarga completa", cachedStart, start)
 		return dl.DownloadPrices(ctx, d, tickers, start, end, s)
 	}
 	return dl.UpdatePrices(ctx, d, tickers, start, end, s)
@@ -430,6 +432,6 @@ func logLoaded(p *model.Prices, err error) (*model.Prices, error) {
 	if p.Rows() > 0 {
 		first, last = dateutil.Day(p.Dates[0]), dateutil.Day(p.Dates[p.Rows()-1])
 	}
-	logx.Infof("Precios cargados desde SQLite: shape=(%d, %d) (%v a %v)", p.Rows(), p.Cols(), first, last)
+	gologx.Infof("Precios cargados desde SQLite: shape=(%d, %d) (%v a %v)", p.Rows(), p.Cols(), first, last)
 	return p, nil
 }

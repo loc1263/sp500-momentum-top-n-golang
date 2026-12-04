@@ -15,7 +15,7 @@ import (
 	"sync"
 	"time"
 
-	"topwx/internal/logx"
+	"github.com/loc1263/gologx"
 )
 
 type clienteSEC struct {
@@ -63,7 +63,7 @@ func (c *clienteSEC) reintentar(ctx context.Context, contexto string, f func() e
 		if ultimo = f(); ultimo == nil {
 			return nil
 		}
-		logx.Debugf("Panel: %s: intento %d/%d falló: %v", contexto, intento, c.reintentos, ultimo)
+		gologx.Debugf("Panel: %s: intento %d/%d falló: %v", contexto, intento, c.reintentos, ultimo)
 		select {
 		case <-time.After(c.espera * time.Duration(intento)):
 		case <-ctx.Done():

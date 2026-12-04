@@ -13,8 +13,8 @@ import (
 
 	_ "modernc.org/sqlite"
 
+	"github.com/loc1263/gologx"
 	"topwx/internal/errs"
-	"topwx/internal/logx"
 )
 
 type Migration struct {
@@ -116,7 +116,7 @@ func Migrate(db *sql.DB) error {
 		if _, err := db.Exec(fmt.Sprintf("PRAGMA user_version = %d", m.Version)); err != nil {
 			return err
 		}
-		logx.Debugf("Esquema SQLite migrado a v%d", m.Version)
+		gologx.Debugf("Esquema SQLite migrado a v%d", m.Version)
 	}
 	return nil
 }
@@ -138,7 +138,7 @@ func Open(path string) (*sql.DB, error) {
 		return nil, err
 	}
 	abs, _ := filepath.Abs(path)
-	logx.Debugf("SQLite abierta: %s", abs)
+	gologx.Debugf("SQLite abierta: %s", abs)
 	return db, nil
 }
 

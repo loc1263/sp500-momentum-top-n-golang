@@ -20,9 +20,9 @@ import (
 
 	"github.com/loc1263/gohoo"
 
+	"github.com/loc1263/gologx"
 	"topwx/internal/config"
 	"topwx/internal/errs"
-	"topwx/internal/logx"
 	"topwx/internal/pricecache"
 	"topwx/internal/yahoo"
 )
@@ -56,14 +56,14 @@ func Run(ctx context.Context, cfg config.Config, y *yahoo.Client) error {
 	for _, u := range Universos {
 		r, err := calcularUniverso(ctx, cfg, y, u)
 		if err != nil {
-			logx.Warnf(errs.DesUniverso.Msg("%s: %v"), u.Label, err)
+			gologx.Warnf(errs.DesUniverso.Msg("%s: %v"), u.Label, err)
 			continue
 		}
 		if err := escribir(filepath.Join(dir, u.ID), r); err != nil {
 			return err
 		}
 		listos++
-		logx.Infof("Desviación: %s: %d instrumentos guardados en %s", u.Label, len(r.Payload.Rows), filepath.Join(dir, u.ID))
+		gologx.Infof("Desviación: %s: %d instrumentos guardados en %s", u.Label, len(r.Payload.Rows), filepath.Join(dir, u.ID))
 	}
 	if listos == 0 {
 		return errs.DesTodos.Errorf("no se pudo calcular ningún universo")
@@ -82,7 +82,7 @@ func calcularUniverso(ctx context.Context, cfg config.Config, y *yahoo.Client, u
 	if !u.ETF {
 		capitalizaciones(ctx, y, emp)
 	}
-	logx.Infof("Desviación: %s: bajando %d años de precios de %d instrumentos...", u.Label, cfg.Desviacion.Years, len(emp))
+	gologx.Infof("Desviación: %s: bajando %d años de precios de %d instrumentos...", u.Label, cfg.Desviacion.Years, len(emp))
 	pc := pricecache.New(cfg, y)
 	res := gohoo.ParallelMap(ctx, emp, cfg.Data.SharesWorkers, func(ctx context.Context, e Empresa) (precios, error) {
 		ch, err := pc.Get(ctx, e.YF, cfg.Desviacion.Years)
@@ -99,7 +99,7 @@ func calcularUniverso(ctx context.Context, cfg config.Config, y *yahoo.Client, u
 	for i, r := range res {
 		e := emp[i]
 		if r.Err != nil {
-			logx.Debugf("Desviación: sin precios de %s: %v", e.Ticker, r.Err)
+			gologx.Debugf("Desviación: sin precios de %s: %v", e.Ticker, r.Err)
 			sinDatos = append(sinDatos, e.Ticker)
 			continue
 		}
@@ -118,13 +118,13 @@ func calcularUniverso(ctx context.Context, cfg config.Config, y *yahoo.Client, u
 	}
 	if len(sinDatos) > 0 {
 		sort.Strings(sinDatos)
-		logx.Warnf(errs.DesSinDatos.Msg("%s: sin precios de %d de %d instrumentos: %s"), u.Label, len(sinDatos), len(emp), strings.Join(sinDatos, ", "))
+		gologx.Warnf(errs.DesSinDatos.Msg("%s: sin precios de %d de %d instrumentos: %s"), u.Label, len(sinDatos), len(emp), strings.Join(sinDatos, ", "))
 	}
 	if len(cortos) > 0 {
-		logx.Infof("Desviación: %s: omitidos por tener menos de %d sesiones: %s", u.Label, MinSesiones, strings.Join(cortos, ", "))
+		gologx.Infof("Desviación: %s: omitidos por tener menos de %d sesiones: %s", u.Label, MinSesiones, strings.Join(cortos, ", "))
 	}
 	if len(invalidos) > 0 {
-		logx.Infof("Desviación: %s: omitidos por precio plano o no positivo (sin canal calculable): %s", u.Label, strings.Join(invalidos, ", "))
+		gologx.Infof("Desviación: %s: omitidos por precio plano o no positivo (sin canal calculable): %s", u.Label, strings.Join(invalidos, ", "))
 	}
 	if conDatos := len(emp) - len(sinDatos); float64(conDatos) < cfg.Desviacion.MinCoverage*float64(len(emp)) {
 		return nil, errs.DesPocos.Errorf("solo %d de %d instrumentos tienen datos (mínimo %.0f%%)", conDatos, len(emp), cfg.Desviacion.MinCoverage*100)

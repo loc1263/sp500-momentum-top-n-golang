@@ -12,8 +12,8 @@ import (
 
 	"github.com/loc1263/gohoo"
 
+	"github.com/loc1263/gologx"
 	"topwx/internal/dateutil"
-	"topwx/internal/logx"
 	"topwx/internal/model"
 )
 
@@ -94,17 +94,17 @@ func (dl *Downloader) fillTrailingGaps(ctx context.Context, res *FetchResult, to
 	filled := 0
 	for k, r := range out {
 		if r.Err != nil {
-			logx.Debugf("%s: no se pudo completar el hueco de precios: %v", todo[k], r.Err)
+			gologx.Debugf("%s: no se pudo completar el hueco de precios: %v", todo[k], r.Err)
 			continue
 		}
 		if len(r.Value) > 0 {
 			filled++
-			logx.Debugf("%s: %d cierres diarios completados desde barras horarias (%s a %s)", todo[k], len(r.Value),
+			gologx.Debugf("%s: %d cierres diarios completados desde barras horarias (%s a %s)", todo[k], len(r.Value),
 				r.Value[0].Date, r.Value[len(r.Value)-1].Date)
 		}
 		res.Rows = append(res.Rows, r.Value...)
 	}
 	if filled > 0 {
-		logx.Infof("Precios: %d tickers con huecos en el chart diario de Yahoo completados con barras horarias", filled)
+		gologx.Infof("Precios: %d tickers con huecos en el chart diario de Yahoo completados con barras horarias", filled)
 	}
 }

@@ -13,9 +13,9 @@ import (
 
 	"github.com/loc1263/gohoo"
 
+	"github.com/loc1263/gologx"
 	"topwx/internal/dateutil"
 	"topwx/internal/db"
-	"topwx/internal/logx"
 	"topwx/internal/market"
 	"topwx/internal/repo"
 	"topwx/internal/yahoo"
@@ -48,7 +48,7 @@ func storedBars(d *sql.DB) map[string][]gohoo.Bar {
 	}
 	closes, err := repo.OHLCVCloses(d, dateutil.Day(dateutil.Today().AddDate(-1, 0, 0)))
 	if err != nil {
-		logx.Debugf("Sin cierres guardados para el evaluador: %v", err)
+		gologx.Debugf("Sin cierres guardados para el evaluador: %v", err)
 		return nil
 	}
 	out := make(map[string][]gohoo.Bar, len(closes))

@@ -15,9 +15,9 @@ import (
 	"sync"
 	"time"
 
+	"github.com/loc1263/gologx"
 	"topwx/internal/config"
 	"topwx/internal/errs"
-	"topwx/internal/logx"
 )
 
 type entradaTicker struct {
@@ -75,11 +75,11 @@ func SEC(ctx context.Context, cfg config.Config, o Opciones) (Informe, error) {
 		if cik, ok := ciks[simboloSEC(e.Simbolo)]; ok {
 			tareas = append(tareas, trabajo{e.Simbolo, cik})
 		} else {
-			logx.Debugf("Panel: sec: %s: sin CIK en la SEC", e.Simbolo)
+			gologx.Debugf("Panel: sec: %s: sin CIK en la SEC", e.Simbolo)
 			fallidos = append(fallidos, e.Simbolo+": sin CIK")
 		}
 	}
-	logx.Infof("Panel: sec: %d símbolos, formularios %s desde %s, %d goroutines", len(tareas), strings.Join(sc.Forms, " y "), corte, sc.Workers)
+	gologx.Infof("Panel: sec: %d símbolos, formularios %s desde %s, %d goroutines", len(tareas), strings.Join(sc.Forms, " y "), corte, sc.Workers)
 
 	// Los resultados se escriben a medida que llegan, pero en el orden de la lista de símbolos: la salida es idéntica entre corridas sin
 	// acumular todo en memoria.
@@ -138,7 +138,7 @@ func SEC(ctx context.Context, cfg config.Config, o Opciones) (Informe, error) {
 					proximo++
 					if p.err != nil {
 						m := fmt.Sprintf("%s: %v", p.simbolo, p.err)
-						logx.Debugf("Panel: sec: %s", m)
+						gologx.Debugf("Panel: sec: %s", m)
 						fallidos = append(fallidos, m)
 						continue
 					}
@@ -155,7 +155,7 @@ func SEC(ctx context.Context, cfg config.Config, o Opciones) (Informe, error) {
 					}
 					nFund += len(p.fund)
 					nAcc += len(p.acc)
-					logx.Debugf("Panel: sec: %s: %d períodos, %d hechos de acciones", p.simbolo, len(p.fund), len(p.acc))
+					gologx.Debugf("Panel: sec: %s: %d períodos, %d hechos de acciones", p.simbolo, len(p.fund), len(p.acc))
 				}
 			}
 			if err := ctx.Err(); err != nil {
@@ -175,9 +175,9 @@ func SEC(ctx context.Context, cfg config.Config, o Opciones) (Informe, error) {
 		return Informe{}, err
 	}
 	if len(fallidos) > 0 {
-		logx.Warnf(errs.PanSinDatos.Msg("sec: %d símbolos sin datos: %v"), len(fallidos), fallidos)
+		gologx.Warnf(errs.PanSinDatos.Msg("sec: %d símbolos sin datos: %v"), len(fallidos), fallidos)
 	}
-	logx.Infof("Panel: sec: %s períodos en %s, %s hechos de acciones en %s, %d fallidos", miles(nFund), rutaFund, miles(nAcc), rutaAcc, len(fallidos))
+	gologx.Infof("Panel: sec: %s períodos en %s, %s hechos de acciones en %s, %d fallidos", miles(nFund), rutaFund, miles(nAcc), rutaAcc, len(fallidos))
 	return Informe{
 		Etapa: "sec", Procesados: procesados, Fallidos: fallidos, Duracion: time.Since(inicio),
 		Detalle: []string{

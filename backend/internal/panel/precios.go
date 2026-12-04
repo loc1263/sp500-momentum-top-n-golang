@@ -16,9 +16,9 @@ import (
 
 	"github.com/loc1263/gohoo"
 
+	"github.com/loc1263/gologx"
 	"topwx/internal/config"
 	"topwx/internal/errs"
-	"topwx/internal/logx"
 	"topwx/internal/pricecache"
 	"topwx/internal/yahoo"
 )
@@ -83,7 +83,7 @@ func Precios(ctx context.Context, cfg config.Config, y *yahoo.Client, o Opciones
 		cfg.Panel.Prices = pc
 	}
 	syms := simbolos(es)
-	logx.Infof("Panel: precios: %d símbolos, %d años, %d goroutines", len(syms), pc.Years, pc.Workers)
+	gologx.Infof("Panel: precios: %d símbolos, %d años, %d goroutines", len(syms), pc.Years, pc.Workers)
 	cache := pricecache.New(cfg, y)
 	res := gohoo.ParallelMap(ctx, syms, pc.Workers, func(ctx context.Context, s string) (serie, error) { return descargarSerie(ctx, cache, cfg, s) })
 
@@ -96,11 +96,11 @@ func Precios(ctx context.Context, cfg config.Config, y *yahoo.Client, o Opciones
 	for i, r := range res {
 		if r.Err != nil {
 			m := fmt.Sprintf("%s: %v", syms[i], r.Err)
-			logx.Debugf("Panel: precios: %s", m)
+			gologx.Debugf("Panel: precios: %s", m)
 			fallidos = append(fallidos, m)
 			continue
 		}
-		logx.Debugf("Panel: precios: %s: %d filas, %d splits", syms[i], len(r.Value.fechas), len(r.Value.splits))
+		gologx.Debugf("Panel: precios: %s: %d filas, %d splits", syms[i], len(r.Value.fechas), len(r.Value.splits))
 		ok = append(ok, par{syms[i], r.Value})
 	}
 	sort.Strings(fallidos)
@@ -108,7 +108,7 @@ func Precios(ctx context.Context, cfg config.Config, y *yahoo.Client, o Opciones
 		return Informe{}, errs.PanPocos.Errorf("precios: %d símbolos fallidos (máximo %d), p. ej. %s", len(fallidos), cfg.Panel.MaxFailed, fallidos[0])
 	}
 	if len(fallidos) > 0 {
-		logx.Warnf(errs.PanSinDatos.Msg("precios: %d símbolos sin datos: %v"), len(fallidos), fallidos)
+		gologx.Warnf(errs.PanSinDatos.Msg("precios: %d símbolos sin datos: %v"), len(fallidos), fallidos)
 	}
 
 	// Referencias: si alguna falla, el análisis usa su alternativa y queda un aviso.
@@ -117,7 +117,7 @@ func Precios(ctx context.Context, cfg config.Config, y *yahoo.Client, o Opciones
 		s, err := descargarSerie(ctx, cache, cfg, r)
 		if err != nil {
 			m := fmt.Sprintf("referencia %s: %v", r, err)
-			logx.Warnf(errs.PanSinDatos.Msg("%s"), m)
+			gologx.Warnf(errs.PanSinDatos.Msg("%s"), m)
 			continue
 		}
 		refs = append(refs, par{r, s})
@@ -179,20 +179,18 @@ func Precios(ctx context.Context, cfg config.Config, y *yahoo.Client, o Opciones
 		ultimas[i] = p.s.fechas[len(p.s.fechas)-1]
 	}
 	referencia := fechaModa(ultimas)
-	var atrasados []string
+	var atrasados [][]string
 	for i, p := range ok {
 		if ultimas[i] < referencia {
-			atrasados = append(atrasados, fmt.Sprintf("%s: último precio %s, el resto llega al %s", p.simbolo, ultimas[i], referencia))
+			atrasados = append(atrasados, []string{p.simbolo, ultimas[i]})
 		}
 	}
-	if len(atrasados) > maxAvisosAtrasados {
-		atrasados = []string{fmt.Sprintf("%d símbolos con el último precio anterior al %s, p. ej. %s", len(atrasados), referencia, atrasados[0])}
-	}
-	for _, m := range atrasados {
-		logx.Warnf(errs.PanDato.Msg("%s"), m)
-	}
+	total := len(atrasados)
+	atrasados = atrasados[:min(total, maxAvisosAtrasados)]
+	gologx.WarnTable([]string{"Símbolo", "Último precio"}, atrasados,
+		errs.PanDato.Msg("%d símbolos con el último precio anterior al %s (se muestran %d)"), total, referencia, len(atrasados))
 	cache.LogSummary("Panel")
-	logx.Infof("Panel: precios: %s filas en %s, %s splits en %s, %d fallidos", miles(nFilas), rutaPrecios, miles(nSplits), rutaSplits, len(fallidos))
+	gologx.Infof("Panel: precios: %s filas en %s, %s splits en %s, %d fallidos", miles(nFilas), rutaPrecios, miles(nSplits), rutaSplits, len(fallidos))
 	return Informe{
 		Etapa: "precios", Procesados: len(ok), Fallidos: fallidos, Duracion: time.Since(inicio),
 		Detalle: []string{

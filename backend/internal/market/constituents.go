@@ -15,10 +15,10 @@ import (
 	"strings"
 	"time"
 
+	"github.com/loc1263/gologx"
 	"topwx/internal/config"
 	"topwx/internal/db"
 	"topwx/internal/errs"
-	"topwx/internal/logx"
 	"topwx/internal/repo"
 )
 
@@ -48,7 +48,7 @@ func GetText(url, userAgent string, timeout time.Duration) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	logx.Debugf("GET %s -> HTTP %d, %d bytes", url, resp.StatusCode, len(body))
+	gologx.Debugf("GET %s -> HTTP %d, %d bytes", url, resp.StatusCode, len(body))
 	if resp.StatusCode >= 400 {
 		return "", fmt.Errorf("HTTP %d en %s", resp.StatusCode, url)
 	}
@@ -70,7 +70,7 @@ func parseAnyDate(s string) (string, bool) {
 }
 
 func DownloadHistorical(d *sql.DB, s config.Data) error {
-	logx.Infof("Descargando listas históricas del S&P 500...")
+	gologx.Infof("Descargando listas históricas del S&P 500...")
 	text, err := GetText(s.HistoricalURL, s.UserAgent, seconds(s.HistoricalTimeout))
 	if err != nil {
 		return err
@@ -89,7 +89,7 @@ func DownloadHistorical(d *sql.DB, s config.Data) error {
 	for i, c := range records[0] {
 		header[i] = strings.ToLower(strings.TrimSpace(c))
 	}
-	logx.Debugf("CSV histórico: %d filas, columnas=%v", len(records)-1, header)
+	gologx.Debugf("CSV histórico: %d filas, columnas=%v", len(records)-1, header)
 	dateCol := slices.IndexFunc(header, func(c string) bool { return strings.Contains(c, "date") })
 	if dateCol < 0 {
 		return fmt.Errorf("el CSV histórico no tiene columna de fecha")
@@ -105,7 +105,7 @@ func DownloadHistorical(d *sql.DB, s config.Data) error {
 			}
 		}
 	}
-	logx.Debugf("Columnas usadas: fecha=%s, tickers=%s", header[dateCol], header[tickCol])
+	gologx.Debugf("Columnas usadas: fecha=%s, tickers=%s", header[dateCol], header[tickCol])
 
 	var rows []repo.HistoryRow
 	for _, rec := range records[1:] {
@@ -127,12 +127,12 @@ func DownloadHistorical(d *sql.DB, s config.Data) error {
 	if err := db.SetMeta(d, "constituents_history_fetched", db.Today()); err != nil {
 		return err
 	}
-	logx.Infof("Listas históricas guardadas: %s a %s (%d filas)", rows[0].Date, rows[len(rows)-1].Date, len(rows))
+	gologx.Infof("Listas históricas guardadas: %s a %s (%d filas)", rows[0].Date, rows[len(rows)-1].Date, len(rows))
 	return nil
 }
 
 func DownloadCurrent(d *sql.DB, s config.Data) error {
-	logx.Infof("Obteniendo lista actual del S&P 500 (Wikipedia)...")
+	gologx.Infof("Obteniendo lista actual del S&P 500 (Wikipedia)...")
 	text, err := GetText(s.WikipediaURL, s.UserAgent, seconds(s.HTTPTimeout))
 	if err != nil {
 		return err
@@ -147,7 +147,7 @@ func DownloadCurrent(d *sql.DB, s config.Data) error {
 	if err := db.SetMeta(d, "constituents_current_fetched", db.Today()); err != nil {
 		return err
 	}
-	logx.Infof("Lista actual guardada: %d tickers", len(tickers))
+	gologx.Infof("Lista actual guardada: %d tickers", len(tickers))
 	return nil
 }
 
@@ -178,7 +178,7 @@ func parseCurrent(page string) ([]string, error) {
 }
 
 func DownloadIndexChanges(d *sql.DB, s config.Data) error {
-	logx.Infof("Descargando cambios del índice (Wikipedia)...")
+	gologx.Infof("Descargando cambios del índice (Wikipedia)...")
 	text, err := GetText(s.WikipediaChangesURL, s.UserAgent, seconds(s.HTTPTimeout))
 	if err != nil {
 		return err
@@ -188,7 +188,7 @@ func DownloadIndexChanges(d *sql.DB, s config.Data) error {
 		return err
 	}
 	if bad > 0 {
-		logx.Warnf(errs.DatBadDates.Msg("%d filas con fecha no interpretable, se ignoran"), bad)
+		gologx.Warnf(errs.DatBadDates.Msg("%d filas con fecha no interpretable, se ignoran"), bad)
 	}
 	if err := repo.ReplaceChanges(d, rows); err != nil {
 		return err
@@ -200,7 +200,7 @@ func DownloadIndexChanges(d *sql.DB, s config.Data) error {
 	for _, r := range rows {
 		lo, hi = min(lo, r.Date), max(hi, r.Date)
 	}
-	logx.Infof("Cambios del índice guardados: %d filas (%s a %s)", len(rows), lo, hi)
+	gologx.Infof("Cambios del índice guardados: %d filas (%s a %s)", len(rows), lo, hi)
 	return nil
 }
 
@@ -256,12 +256,12 @@ func EnsureConstituents(d *sql.DB, s config.Data, useCache bool) {
 	}
 	for _, st := range steps {
 		if useCache && db.FetchedToday(d, st.key) {
-			logx.Infof("Composición %s: usando caché SQLite (descargada hoy)", st.label)
+			gologx.Infof("Composición %s: usando caché SQLite (descargada hoy)", st.label)
 			continue
 		}
 		if err := st.download(d, s); err != nil {
-			logx.Errorf(errs.NetComposition.Msg("Error descargando composición %s: %v"), st.label, err)
-			logx.Warnf(errs.NetFallback.Msg("Se usará lo que haya en SQLite para la composición %s"), st.label)
+			gologx.Errorf(errs.NetComposition.Msg("Error descargando composición %s: %v"), st.label, err)
+			gologx.Warnf(errs.NetFallback.Msg("Se usará lo que haya en SQLite para la composición %s"), st.label)
 		}
 	}
 }
@@ -319,7 +319,7 @@ func NewConstituents(d *sql.DB, aliases map[string]string) (*Constituents, error
 	if len(c.dates) > 0 {
 		first, last = c.dates[0], c.dates[len(c.dates)-1]
 	}
-	logx.Debugf("Constituents: %d filas históricas (%s a %s), %d actuales", len(c.dates), first, last, len(c.Current))
+	gologx.Debugf("Constituents: %d filas históricas (%s a %s), %d actuales", len(c.dates), first, last, len(c.Current))
 	return c, nil
 }
 
@@ -333,7 +333,7 @@ func (c *Constituents) applyChanges(d *sql.DB) error {
 		return err
 	}
 	if len(changes) == 0 {
-		logx.Infof("Composición: el CSV llega a %s y no hay cambios posteriores en Wikipedia", csvLast)
+		gologx.Infof("Composición: el CSV llega a %s y no hay cambios posteriores en Wikipedia", csvLast)
 		return nil
 	}
 	members := map[string]bool{}
@@ -356,7 +356,7 @@ func (c *Constituents) applyChanges(d *sql.DB) error {
 				if members[removed] {
 					delete(members, removed)
 				} else {
-					logx.Debugf("%s: baja %s no estaba en la lista", day, removed)
+					gologx.Debugf("%s: baja %s no estaba en la lista", day, removed)
 				}
 			}
 			if added != "" {
@@ -366,7 +366,7 @@ func (c *Constituents) applyChanges(d *sql.DB) error {
 		c.dates = append(c.dates, day)
 		c.lists = append(c.lists, sortedMembers(members))
 	}
-	logx.Infof("Composición: CSV hasta %s + %d cambios de Wikipedia hasta %s (%d tickers)",
+	gologx.Infof("Composición: CSV hasta %s + %d cambios de Wikipedia hasta %s (%d tickers)",
 		csvLast, len(changes), c.dates[len(c.dates)-1], len(members))
 	if len(c.Current) > 0 {
 		cur := map[string]bool{}
@@ -386,8 +386,8 @@ func (c *Constituents) applyChanges(d *sql.DB) error {
 		}
 		sort.Strings(missing)
 		sort.Strings(extra)
-		logx.Infof("Verificación vs. lista actual de Wikipedia: faltan %d, sobran %d", len(missing), len(extra))
-		logx.Debugf("Faltan: %v | Sobran: %v", missing, extra)
+		gologx.Infof("Verificación vs. lista actual de Wikipedia: faltan %d, sobran %d", len(missing), len(extra))
+		gologx.Debugf("Faltan: %v | Sobran: %v", missing, extra)
 	}
 	return nil
 }

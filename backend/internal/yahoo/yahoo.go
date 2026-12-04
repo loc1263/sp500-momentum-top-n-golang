@@ -11,8 +11,8 @@ import (
 
 	"github.com/loc1263/gohoo"
 
+	"github.com/loc1263/gologx"
 	"topwx/internal/errs"
-	"topwx/internal/logx"
 )
 
 const (
@@ -37,7 +37,7 @@ func New(userAgent string, extra ...gohoo.Option) (*Client, error) {
 		},
 		OnRetry: func(attempt int, err error, delay time.Duration) {
 			if gohoo.IsRateLimit(err) {
-				logx.Warnf(errs.NetRateRetry.Msg("Yahoo limitó las solicitudes; reintento en %s"), delay.Round(time.Second))
+				gologx.Warnf(errs.NetRateRetry.Msg("Yahoo limitó las solicitudes; reintento en %s"), delay.Round(time.Second))
 			}
 		},
 	}

@@ -13,10 +13,10 @@ import (
 
 	"github.com/loc1263/gohoo"
 
+	"github.com/loc1263/gologx"
 	"topwx/internal/dateutil"
 	"topwx/internal/db"
 	"topwx/internal/errs"
-	"topwx/internal/logx"
 	"topwx/internal/market"
 	"topwx/internal/repo"
 	"topwx/internal/yahoo"
@@ -29,14 +29,15 @@ const HistoryDays = market.OHLCVDays
 // quedó al día (p. ej. base creada antes de este cambio) lo baja aparte.
 func EnsureOHLCV(ctx context.Context, dl *market.Downloader, d *sql.DB, tickers []string, batchSize int) error {
 	if db.FetchedToday(d, market.OHLCVFetchedKey) {
-		logx.Infof("OHLCV: ya descargado hoy junto con los precios")
+		gologx.Infof("OHLCV: ya descargado hoy junto con los precios")
 		return nil
 	}
 	today := dateutil.Today()
 	start, end := today.AddDate(0, 0, -HistoryDays), today.AddDate(0, 0, 1)
-	logx.Infof("Descargando OHLCV de %d tickers (%s a %s) en lotes de %d...", len(tickers), dateutil.Day(start), dateutil.Day(end), batchSize)
+	gologx.Infof("Descargando OHLCV de %d tickers (%s a %s) en lotes de %d...", len(tickers), dateutil.Day(start), dateutil.Day(end), batchSize)
 	var rows []repo.OHLCVRow
 	var missing []string
+	var failed [][]string
 	nBatches := (len(tickers) + batchSize - 1) / batchSize
 	for i := 0; i < len(tickers); i += batchSize {
 		batch := tickers[i:min(i+batchSize, len(tickers))]
@@ -72,20 +73,21 @@ func EnsureOHLCV(ctx context.Context, dl *market.Downloader, d *sql.DB, tickers 
 				got++
 				rows = append(rows, r.Value...)
 			case r.Err != nil && yahoo.Classify(r.Err) == yahoo.KindRateLimit:
-				logx.Errorf(errs.NetRateLimit.Msg("Yahoo siguió limitando a %s tras %d reintentos; queda sin datos"), batch[k], yahoo.RateLimitRetries)
+				gologx.Errorf(errs.NetRateLimit.Msg("Yahoo siguió limitando a %s tras %d reintentos; queda sin datos"), batch[k], yahoo.RateLimitRetries)
 				missing = append(missing, batch[k])
 			case r.Err != nil && yahoo.Classify(r.Err) == yahoo.KindOther:
-				logx.Warnf(errs.NetYahoo.Msg("%s: %v"), batch[k], r.Err)
+				failed = append(failed, []string{batch[k], r.Err.Error()})
 				missing = append(missing, batch[k])
 			default:
-				logx.Debugf("%s: sin OHLCV (%v)", batch[k], r.Err)
+				gologx.Debugf("%s: sin OHLCV (%v)", batch[k], r.Err)
 				missing = append(missing, batch[k])
 			}
 		}
-		logx.Infof("Lote %d/%d: %d tickers con datos", i/batchSize+1, nBatches, got)
+		gologx.Infof("Lote %d/%d: %d tickers con datos", i/batchSize+1, nBatches, got)
 	}
+	gologx.WarnTable([]string{"Ticker", "Error"}, failed, errs.NetYahoo.Msg("%d tickers con error de Yahoo"), len(failed))
 	if len(rows) == 0 {
-		logx.Warnf("%s", errs.DatNoOHLCV.Msg("No se pudo descargar ningún OHLCV; se usa lo guardado"))
+		gologx.Warnf("%s", errs.DatNoOHLCV.Msg("No se pudo descargar ningún OHLCV; se usa lo guardado"))
 		return nil
 	}
 	if err := repo.ReplaceOHLCV(d, rows); err != nil {
@@ -95,10 +97,10 @@ func EnsureOHLCV(ctx context.Context, dl *market.Downloader, d *sql.DB, tickers 
 		return err
 	}
 	if len(missing) > 0 {
-		logx.Warnf(errs.DatNoOHLCV.Msg("Sin OHLCV para %d tickers (quedan fuera del score técnico)"), len(missing))
+		gologx.Warnf(errs.DatNoOHLCV.Msg("Sin OHLCV para %d tickers (quedan fuera del score técnico)"), len(missing))
 		sort.Strings(missing)
-		logx.Debugf("Sin OHLCV: %v", missing)
+		gologx.Debugf("Sin OHLCV: %v", missing)
 	}
-	logx.Infof("OHLCV guardado: %d filas", len(rows))
+	gologx.Infof("OHLCV guardado: %d filas", len(rows))
 	return nil
 }

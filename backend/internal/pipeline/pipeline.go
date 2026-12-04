@@ -26,9 +26,9 @@ import (
 	"strings"
 	"time"
 
+	"github.com/loc1263/gologx"
+	"github.com/loc1263/gologx/ui"
 	"topwx/internal/config"
-	"topwx/internal/logx"
-	"topwx/internal/ui"
 )
 
 const sectionWidth = 78
@@ -178,25 +178,25 @@ func Main(args []string) int {
 	}
 	cfg, _, err := config.Load(o.Config)
 	if err != nil {
-		logx.Eprintln(logx.Paint(err.Error(), logx.Error))
+		gologx.Eprintln(gologx.Paint(err.Error(), gologx.Error))
 		return 1
 	}
 	self, err := os.Executable()
 	if err != nil {
-		logx.Eprintln(err)
+		gologx.Eprintln(err)
 		return 1
 	}
 	steps := BuildSteps(cfg, o, self)
-	if err := logx.SetupConsole(cfg.Output.ConsoleLog, cfg.Output.LogDir, cfg.Output.LogDays); err != nil {
-		logx.Eprintln(err)
+	if err := gologx.Open(cfg.Output.LogOptions(false)); err != nil {
+		gologx.Eprintln(err)
 		return 1
 	}
-	defer logx.Close()
-	fmt.Fprintf(logx.Tee(os.Stdout), "Pipeline: %d pasos\n\n", len(steps))
+	defer gologx.Close()
+	fmt.Fprintf(gologx.Tee(os.Stdout), "Pipeline: %d pasos\n\n", len(steps))
 
 	dir, err := os.MkdirTemp("", "topwx-pipeline-")
 	if err != nil {
-		logx.Eprintln(err)
+		gologx.Eprintln(err)
 		return 1
 	}
 	defer os.RemoveAll(dir)
@@ -207,37 +207,37 @@ func Main(args []string) int {
 	start := time.Now()
 	for i, s := range steps {
 		if i > 0 {
-			fmt.Fprintln(logx.Tee(os.Stdout))
+			fmt.Fprintln(gologx.Tee(os.Stdout))
 		}
-		ui.Section(logx.Tee(os.Stdout), on, fmt.Sprintf("[%d/%d] %s", i+1, len(steps), s.Name), sectionWidth)
-		fmt.Fprintln(logx.Tee(os.Stdout))
+		ui.Section(gologx.Tee(os.Stdout), on, fmt.Sprintf("[%d/%d] %s", i+1, len(steps), s.Name), sectionWidth)
+		fmt.Fprintln(gologx.Tee(os.Stdout))
 		t0 := time.Now()
 		c := exec.Command(s.Cmd[0], s.Cmd[1:]...)
 		c.Stdout, c.Stderr, c.Stdin = os.Stdout, os.Stderr, os.Stdin
-		c.Env = append(os.Environ(), logx.SummaryFileEnv+"="+summaryFile, logx.StepEnv+"="+s.Name)
+		c.Env = append(os.Environ(), gologx.SummaryFileEnv()+"="+summaryFile, gologx.StepEnv()+"="+s.Name)
 		rc := 0
 		if err := c.Run(); err != nil {
 			rc = 1
 			if ee, ok := err.(*exec.ExitError); ok {
 				rc = ee.ExitCode()
 			} else {
-				logx.Eprintln(err)
+				gologx.Eprintln(err)
 			}
 		}
 		results = append(results, result{s.Name, rc, time.Since(t0), s.Optional})
 		if rc != 0 && s.Optional {
-			logx.Eprintln(logx.Paint(fmt.Sprintf("\nFALLÓ el paso opcional «%s» (código %d). El pipeline sigue sin él.", s.Name, rc), logx.Warning))
+			gologx.Eprintln(gologx.Paint(fmt.Sprintf("\nFALLÓ el paso opcional «%s» (código %d). El pipeline sigue sin él.", s.Name, rc), gologx.Warning))
 			continue
 		}
 		if rc != 0 {
-			logx.Eprintln(logx.Paint(fmt.Sprintf("\nFALLÓ el paso «%s» (código %d). Se corta el pipeline.", s.Name, rc), logx.Error))
+			gologx.Eprintln(gologx.Paint(fmt.Sprintf("\nFALLÓ el paso «%s» (código %d). Se corta el pipeline.", s.Name, rc), gologx.Error))
 			break
 		}
 	}
 
-	fmt.Fprintln(logx.Tee(os.Stdout))
-	ui.Section(logx.Tee(os.Stdout), on, "RESUMEN", sectionWidth)
-	fmt.Fprintln(logx.Tee(os.Stdout))
+	fmt.Fprintln(gologx.Tee(os.Stdout))
+	ui.Section(gologx.Tee(os.Stdout), on, "RESUMEN", sectionWidth)
+	fmt.Fprintln(gologx.Tee(os.Stdout))
 	failed := false
 	var rows [][]string
 	for _, r := range results {
@@ -253,12 +253,13 @@ func Main(args []string) int {
 	for _, s := range steps[len(results):] {
 		rows = append(rows, []string{s.Name, "omitido", "-"})
 	}
-	ui.Table(logx.Tee(os.Stdout), on, []string{"Paso", "Estado", "Segundos"}, rows, 2, stateTone)
-	logx.EndBlock()
-	fmt.Fprintf(logx.Tee(os.Stdout), "Total: %s\n", minutesSeconds(time.Since(start)))
-	if items := logx.MergeSummaries(summaryFile); len(items) > 0 {
-		for _, l := range logx.FormatSummary(items, filepath.Join(cfg.Output.LogDir, cfg.Output.LogFile)) {
-			logx.Eprintln(l)
+	ui.Table(gologx.Tee(os.Stdout), on, []string{"Paso", "Estado", "Segundos"}, rows, 2, stateTone)
+	gologx.EndBlock()
+	fmt.Fprintf(gologx.Tee(os.Stdout), "Total: %s\n", minutesSeconds(time.Since(start)))
+	if items := gologx.MergeSummaries(summaryFile); len(items) > 0 {
+		gologx.StartBlock()
+		for _, l := range gologx.FormatSummary(items, filepath.Join(cfg.Output.LogDir, cfg.Output.LogFile)) {
+			gologx.Eprintln(l)
 		}
 	}
 	if failed {

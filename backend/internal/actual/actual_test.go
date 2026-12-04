@@ -14,10 +14,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/loc1263/gologx"
 	"topwx/internal/config"
 	"topwx/internal/dateutil"
 	"topwx/internal/db"
-	"topwx/internal/logx"
 	"topwx/internal/market"
 	"topwx/internal/model"
 	"topwx/internal/repo"
@@ -72,8 +72,8 @@ func TestComputeTopDropsIncompleteTickers(t *testing.T) {
 		p.Px[i*p.Cols()+j] = math.NaN()
 	}
 	var buf strings.Builder
-	logx.SetConsole(&buf, logx.Info)
-	defer logx.SetConsole(nil, logx.Info)
+	gologx.SetConsole(&buf, gologx.Info)
+	defer gologx.SetConsole(nil, gologx.Info)
 	top, window := topNames(t, p, 4, 2, nil)
 	if names(top) != "T10,T09" || window.Has("T11") {
 		t.Fatalf("top=%v", top)

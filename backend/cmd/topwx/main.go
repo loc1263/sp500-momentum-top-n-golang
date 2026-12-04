@@ -17,9 +17,9 @@ import (
 
 	_ "time/tzdata"
 
-	"topwx/internal/logx"
+	"github.com/loc1263/gologx"
+	"github.com/loc1263/gologx/ui"
 	"topwx/internal/pipeline"
-	"topwx/internal/ui"
 )
 
 // command es un comando de la línea de comandos. pipeline no está aquí: corre cada paso en su propio proceso y devuelve un código de salida.
@@ -82,12 +82,12 @@ func main() {
 	if path := os.Getenv("TOPWX_CPUPROFILE"); path != "" {
 		if f, err := os.Create(path); err == nil {
 			if pprof.StartCPUProfile(f) == nil {
-				code := logx.RunCLI(runIt)
+				code := gologx.RunCLI(runIt)
 				pprof.StopCPUProfile()
 				f.Close()
 				os.Exit(code)
 			}
 		}
 	}
-	os.Exit(logx.RunCLI(runIt))
+	os.Exit(gologx.RunCLI(runIt))
 }
