@@ -6,6 +6,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import PageGate from '../components/PageGate.vue';
 import { usePage } from '../composables/usePage.js';
+import { htmlLimpio } from '../lib/sanitize.js';
 import { PRESETS, colorSector, fecha, filasBarras, filasPeriodo, filasSenal, indiceDesde, lista, refBarras, restar, svgBarras } from '../lib/sector.js';
 
 const { page, state } = usePage('sector');
@@ -79,7 +80,7 @@ const elegir = (n) => (desde.value = restar(D.value, n));
       <section class="sx-card">
         <h3>Señal de rotación mensual</h3>
         <p class="note">Con datos al cierre de {{ D.senal.cierre }} ({{ D.senal.estrategia }}). Entran a la cartera los {{ D.senal.top }} mejores (barras de color); el siguiente queda fuera (barra gris).</p>
-        <div ref="caja" class="sx-chart" v-html="gSenal"></div>
+        <div ref="caja" class="sx-chart" v-html="htmlLimpio(gSenal)"></div>
         <p class="sx-posicion">Posición actual {{ lista(D.senal.actual) }}: <span :class="['sx-estado', D.senal.rotar ? 'rotar' : 'ok']">{{ D.senal.rotar ? `ROTAR a ${lista(D.senal.nueva)}` : 'MANTENER' }}</span></p>
         <p class="note">Próxima revisión: a partir del {{ fecha(D.senal.revision, true) }}, cuando haya cerrado {{ D.senal.revision_mes }}.</p>
       </section>
@@ -100,13 +101,13 @@ const elegir = (n) => (desde.value = restar(D.value, n));
           <span><i class="sx-b1"></i>Hoy</span><span><i class="sx-b2"></i>Hace 20 días</span><span><i class="sx-t"></i>Hace 5 días</span>
           <span v-if="D.bench"><i class="sx-p"></i>{{ D.bench.tk }} (hoy)</span>
         </p>
-        <div class="sx-chart" v-html="gBarras"></div>
+        <div class="sx-chart" v-html="htmlLimpio(gBarras)"></div>
       </section>
 
       <section class="sx-card">
         <h3>Última semana</h3>
         <p class="note">Retorno acumulado de cada sector desde el cierre del {{ fecha(D.fechas[ult - 5], true) }} (5 días hábiles). La línea punteada es {{ bm }} en el mismo período.</p>
-        <div class="sx-chart" v-html="gSemana"></div>
+        <div class="sx-chart" v-html="htmlLimpio(gSemana)"></div>
       </section>
 
       <section class="sx-card">
@@ -118,7 +119,7 @@ const elegir = (n) => (desde.value = restar(D.value, n));
             <button v-for="[t, n] in PRESETS" :key="t" type="button" :class="{ active: marcado(n) }" :aria-pressed="String(marcado(n))" @click="elegir(n)">{{ t }}</button>
           </div>
         </div>
-        <div class="sx-chart" v-html="gDesde"></div>
+        <div class="sx-chart" v-html="htmlLimpio(gDesde)"></div>
       </section>
 
       <div class="sx-leyenda" role="group" aria-label="Sectores visibles en los gráficos de la última semana y desde una fecha">

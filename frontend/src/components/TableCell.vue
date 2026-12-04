@@ -1,8 +1,9 @@
-<!-- Celda de tabla (cellView de Go o celda compacta de tablas/*.json). El HTML de las celdas lo escapa Go, por eso va con v-html. -->
+<!-- Celda de tabla (cellView de Go o celda compacta de tablas/*.json). Go escapa el HTML de las celdas y htmlLimpio lo sanea de nuevo antes del v-html. -->
 <!-- Autor: Luis Oyanader C + Claude -->
 <!-- Fecha: 2026-12-01 -->
 <script setup>
 import { computed } from 'vue';
+import { htmlLimpio } from '../lib/sanitize.js';
 
 // etiqueta y tarjeta ('t' título, 'p' principal) solo los usa la vista de tarjetas en móvil.
 const props = defineProps({
@@ -24,7 +25,7 @@ const attrs = computed(() => ({
 </script>
 
 <template>
-  <td v-if="cell.html && !cell.href" v-bind="attrs" v-html="cell.html"></td>
+  <td v-if="cell.html && !cell.href" v-bind="attrs" v-html="htmlLimpio(cell.html)"></td>
   <td v-else v-bind="attrs">
     <a
       v-if="cell.href"

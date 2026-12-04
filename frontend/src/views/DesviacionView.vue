@@ -8,6 +8,7 @@ import PageGate from '../components/PageGate.vue';
 import Pager from '../components/Pager.vue';
 import { useColumnasEstables } from '../composables/useColumnasEstables.js';
 import { usePage } from '../composables/usePage.js';
+import { htmlLimpio } from '../lib/sanitize.js';
 import { BANDAS, PAG, claseBanda, claseCelda, claveZ, columnas, datosCaja, filtrar, fmt, ordenar, svgCanal, textoNumerico, zbar } from '../lib/desviacion.js';
 import { fetchJSON } from '../lib/fetch-json.js';
 
@@ -173,7 +174,7 @@ const seniales = (r) => [r.z <= -3 ? `10a ${fmt(r.z)}` : '', r.z5 <= -3 ? `5a ${
                 <div><span>Banda -3σ</span><b>{{ datosCaja(filaSel, h).m3 > 0 ? fmt(datosCaja(filaSel, h).m3) : '—' }}</b></div>
                 <div><span>Banda -4σ</span><b>{{ datosCaja(filaSel, h).m4 > 0 ? fmt(datosCaja(filaSel, h).m4) : '—' }}</b></div>
               </div>
-              <div v-if="serie" v-html="svgCanal(serie, filaSel.ticker, h)"></div>
+              <div v-if="serie" v-html="htmlLimpio(svgCanal(serie, filaSel.ticker, h))"></div>
               <p v-else class="muted">No se pudo cargar el gráfico.</p>
               <p class="dv-leyenda muted"><span><i class="l-precio"></i>Precio</span><span><i class="l-reg"></i>Regresión</span><span><i class="l-ambar"></i>-1σ / -2σ</span><span><i class="l-rojo"></i>-3σ / -4σ</span><span><i class="l-verde"></i>+1σ / +2σ</span><span><i class="l-azul"></i>+3σ / +4σ</span></p>
             </div>

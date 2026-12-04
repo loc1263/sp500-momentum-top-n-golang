@@ -5,6 +5,7 @@
 import Hint from '../components/Hint.vue';
 import { useEmpresa } from '../composables/useEmpresa.js';
 import { usePage } from '../composables/usePage.js';
+import { htmlLimpio } from '../lib/sanitize.js';
 
 const { page } = usePage('empresa');
 const { c, loaded, fy, year } = useEmpresa(() => page.value?.SiteName ?? document.title.split(' · ')[0]);
@@ -71,7 +72,7 @@ const { c, loaded, fy, year } = useEmpresa(() => page.value?.SiteName ?? documen
                 <span :class="['pill', m.Pill.Level]">{{ m.Pill.Text }}</span>
               </div>
               <div class="mval">{{ m.Value }}</div>
-              <div v-if="m.Spark" v-html="m.Spark"></div>
+              <div v-if="m.Spark" v-html="htmlLimpio(m.Spark)"></div>
               <p v-if="m.Note" class="note muted">{{ m.Note }}</p>
             </article>
           </div>
@@ -83,7 +84,7 @@ const { c, loaded, fy, year } = useEmpresa(() => page.value?.SiteName ?? documen
                 <span class="mval">{{ m.Value }}</span>
                 <span :class="['pill', m.Pill.Level]">{{ m.Pill.Text }}</span>
               </div>
-              <div v-if="m.Spark" v-html="m.Spark"></div>
+              <div v-if="m.Spark" v-html="htmlLimpio(m.Spark)"></div>
               <div v-if="m.HasRange" class="rng" role="img" :aria-label="'De ' + m.Lo + ' a ' + m.Hi">
                 <div class="track"><span class="dot" :style="'left:' + m.Left + '%'"></span></div>
                 <div class="lbls"><span>{{ m.Lo }}</span><span>{{ m.Hi }}</span></div>
@@ -105,14 +106,14 @@ const { c, loaded, fy, year } = useEmpresa(() => page.value?.SiteName ?? documen
         <section class="flow-card" aria-labelledby="flow-income">
           <h4 id="flow-income">{{ '¿Cómo gana dinero ' + c.Name + '?' }}</h4>
           <p class="muted intro">Recorre cada dólar de ingresos por el estado de resultados: costo de ventas, gastos operativos e impuestos, hasta lo que queda como utilidad.</p>
-          <div v-if="year.Income" class="sankey" v-html="year.Income"></div>
+          <div v-if="year.Income" class="sankey" v-html="htmlLimpio(year.Income)"></div>
           <p v-else class="muted">{{ year.IncomeNote }}</p>
         </section>
 
         <section class="flow-card" aria-labelledby="flow-cash">
           <h4 id="flow-cash">{{ '¿A dónde va la caja de ' + c.Name + '?' }}</h4>
           <p class="muted intro">Parte de la utilidad neta y los ajustes sin efectivo, pasa por el flujo operativo y llega a CapEx, flujo libre, recompras, dividendos, pago de deuda y caja retenida.</p>
-          <div v-if="year.Cash" class="sankey" v-html="year.Cash"></div>
+          <div v-if="year.Cash" class="sankey" v-html="htmlLimpio(year.Cash)"></div>
           <p v-else class="muted">{{ year.CashNote }}</p>
         </section>
 
