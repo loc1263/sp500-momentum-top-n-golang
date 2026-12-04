@@ -9,6 +9,7 @@ package config
 import (
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -37,6 +38,29 @@ func TestCheckIndexSize(t *testing.T) {
 		if err := CheckIndexSize(n, "x"); err == nil {
 			t.Errorf("%d debía rechazarse", n)
 		}
+	}
+}
+
+func TestCheckIndexChange(t *testing.T) {
+	lista := func(desde, n int) []string {
+		out := make([]string, n)
+		for i := range out {
+			out[i] = "S" + strconv.Itoa(desde+i)
+		}
+		return out
+	}
+	prev := lista(0, 500)
+	if err := CheckIndexChange(prev, lista(5, 500), "x"); err != nil {
+		t.Errorf("5 altas y 5 bajas son una rotación normal: %v", err)
+	}
+	if err := CheckIndexChange(prev, lista(40, 500), "x"); err == nil {
+		t.Error("40 altas y 40 bajas (16 %) debían rechazarse")
+	}
+	if err := CheckIndexChange(lista(0, 20), lista(100, 500), "x"); err != nil {
+		t.Errorf("una lista previa parcial no sirve de referencia: %v", err)
+	}
+	if err := CheckIndexChange(nil, lista(0, 500), "x"); err != nil {
+		t.Errorf("sin lista previa no hay con qué comparar: %v", err)
 	}
 }
 

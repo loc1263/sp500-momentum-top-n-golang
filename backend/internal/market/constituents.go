@@ -154,6 +154,11 @@ func DownloadCurrent(d *sql.DB, s config.Data) error {
 	if err := config.CheckIndexSize(len(tickers), "La lista actual de Wikipedia"); err != nil {
 		return err
 	}
+	if prev, err := repo.Current(d); err == nil {
+		if err := config.CheckIndexChange(prev, tickers, "La lista actual de Wikipedia"); err != nil {
+			return err
+		}
+	}
 	if err := repo.ReplaceCurrent(d, tickers); err != nil {
 		return err
 	}

@@ -10,6 +10,7 @@ import (
 	"encoding/csv"
 	"fmt"
 	"net/http"
+	"os"
 	"regexp"
 	"strings"
 	"time"
@@ -94,7 +95,32 @@ func empresas(ctx context.Context, cfg config.Config, o Opciones) ([]Empresa, er
 	if err := config.CheckIndexSize(len(todas), "El CSV de empresas"); err != nil {
 		return nil, err
 	}
+	if previas, err := empresasGuardadas(o.Ruta(cfg, FileEmpresas)); err == nil {
+		if err := config.CheckIndexChange(simbolos(previas), simbolos(todas), "El CSV de empresas"); err != nil {
+			return nil, err
+		}
+	}
 	return elegir(todas, o), nil
+}
+
+// empresasGuardadas lee la lista que dejó la corrida anterior; error si no existe o no se puede leer.
+func empresasGuardadas(ruta string) ([]Empresa, error) {
+	f, err := os.Open(ruta)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	filas, err := csv.NewReader(f).ReadAll()
+	if err != nil || len(filas) == 0 {
+		return nil, err
+	}
+	var out []Empresa
+	for _, fila := range filas[1:] {
+		if len(fila) > 0 {
+			out = append(out, Empresa{Simbolo: fila[0]})
+		}
+	}
+	return out, nil
 }
 
 func elegir(todas []Empresa, o Opciones) []Empresa {

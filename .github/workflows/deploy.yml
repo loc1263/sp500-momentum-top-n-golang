@@ -20,8 +20,11 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 360
+    # Solo lectura: este job ejecuta código de terceros (npm ci, tests, build). El commit del historial lo hace el job «historial».
     permissions:
-      contents: write # commit del historial
+      contents: read
+    outputs:
+      historial: ${{ steps.historial.outputs.cambio }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
@@ -59,18 +62,24 @@ jobs:
           go build -o bin/topwx ./cmd/topwx
           ./bin/topwx pipeline
 
-      - name: Guardar historial en git
+      - name: Detectar cambios en el historial
+        id: historial
         run: |
-          git add backend/history/history.json
-          if git diff --cached --quiet; then
+          if [ -n "$(git status --porcelain -- backend/history/history.json)" ]; then
+            echo "cambio=si" >> "$GITHUB_OUTPUT"
+          else
             echo "Sin cambios en el historial."
-            exit 0
+            echo "cambio=no" >> "$GITHUB_OUTPUT"
           fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Actualiza historial ($(date -u +%F))"
-          git pull --rebase origin "${GITHUB_REF_NAME}"
-          git push origin "HEAD:${GITHUB_REF_NAME}"
+
+      - name: Pasar el historial al job que lo guarda
+        if: steps.historial.outputs.cambio == 'si'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: historial
+          path: backend/history/history.json
+          retention-days: 1
+          if-no-files-found: error
 
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
@@ -93,8 +102,39 @@ jobs:
         with:
           path: frontend/dist
 
-  deploy:
+  # Único job con permiso de escritura: solo copia el history.json que dejó el pipeline y lo sube a git; no ejecuta código del proyecto.
+  historial:
     needs: build
+    if: needs.build.outputs.historial == 'si'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # commit del historial
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: historial
+          path: backend/history
+
+      - name: Guardar historial en git
+        run: |
+          git add backend/history/history.json
+          if git diff --cached --quiet; then
+            echo "Sin cambios en el historial."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Actualiza historial ($(date -u +%F))"
+          git pull --rebase origin "${GITHUB_REF_NAME}"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
+
+  # Si el historial no pudo guardarse (job «historial» fallido), no se publica; si no hubo cambios (job omitido), se publica igual.
+  deploy:
+    needs: [build, historial]
+    if: ${{ !cancelled() && needs.build.result == 'success' && contains(fromJSON('["success","skipped"]'), needs.historial.result) }}
     runs-on: ubuntu-latest
     permissions:
       pages: write

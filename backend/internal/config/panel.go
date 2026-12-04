@@ -153,6 +153,35 @@ func CheckIndexSize(n int, fuente string) error {
 	return nil
 }
 
+// IndexMaxChange es la fracción máxima de la lista anterior que puede cambiar entre dos corridas (altas más bajas): el índice rota unas
+// 20 empresas al año, así que un cambio mayor indica una fuente alterada o rota.
+const IndexMaxChange = 0.10
+
+// CheckIndexChange compara la lista nueva con la guardada en la corrida anterior. Solo juzga si la anterior es una lista completa
+// (tamaño plausible): una corrida parcial (--symbols, --limit) deja menos símbolos y no sirve de referencia.
+func CheckIndexChange(prev, cur []string, fuente string) error {
+	if CheckIndexSize(len(prev), "") != nil {
+		return nil
+	}
+	antes := make(map[string]bool, len(prev))
+	for _, s := range prev {
+		antes[s] = true
+	}
+	cambios := 0
+	for _, s := range cur {
+		if antes[s] {
+			delete(antes, s)
+		} else {
+			cambios++
+		}
+	}
+	cambios += len(antes)
+	if max := int(float64(len(prev)) * IndexMaxChange); cambios > max {
+		return fmt.Errorf("%s cambió en %d símbolos respecto de la corrida anterior (máximo %d), se descarta", fuente, cambios, max)
+	}
+	return nil
+}
+
 // Tipos de métrica: flow es un acumulado en un lapso (resultados, flujo de caja) y stock un valor en una fecha (balance).
 const (
 	KindFlow  = "flow"

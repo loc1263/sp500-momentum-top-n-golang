@@ -10,6 +10,7 @@ import (
 	"context"
 	"encoding/json"
 	"math"
+	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
@@ -545,5 +546,19 @@ func TestSinContactoDeLaSECFallaAntesDeDescargarNada(t *testing.T) {
 		if err == nil || !strings.Contains(err.Error(), "TOP-PAN-001") {
 			t.Errorf("%v: err = %v", etapas, err)
 		}
+	}
+}
+
+func TestEmpresasGuardadasLeeLoQueEscribeGuardarEmpresas(t *testing.T) {
+	ruta := filepath.Join(t.TempDir(), "sp500_empresas.csv")
+	if err := guardarEmpresas(ruta, []Empresa{{Simbolo: "AAPL", Nombre: "Apple"}, {Simbolo: "BRK.B", Nombre: "Berkshire"}}); err != nil {
+		t.Fatal(err)
+	}
+	got, err := empresasGuardadas(ruta)
+	if err != nil || !reflect.DeepEqual(simbolos(got), []string{"AAPL", "BRK.B"}) {
+		t.Errorf("got = %v err = %v", got, err)
+	}
+	if _, err := empresasGuardadas(filepath.Join(t.TempDir(), "no.csv")); err == nil {
+		t.Error("un archivo inexistente debía dar error")
 	}
 }
