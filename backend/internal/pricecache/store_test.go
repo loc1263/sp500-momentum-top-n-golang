@@ -6,6 +6,9 @@
 package pricecache
 
 import (
+	"bytes"
+	"compress/gzip"
+	"os"
 	"path/filepath"
 	"testing"
 	"time"
@@ -138,6 +141,23 @@ func TestChartRoundTrip(t *testing.T) {
 	}
 	if _, ok := loadChart(filepath.Join(t.TempDir(), "no-existe.json.gz")); ok {
 		t.Error("un archivo inexistente no es una caché válida")
+	}
+}
+
+func TestLoadChartRejectsOversizedPayload(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "x.json.gz")
+	f, err := os.Create(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	zw := gzip.NewWriter(f)
+	zw.Write([]byte(`{"dates":["`))
+	zw.Write(bytes.Repeat([]byte("a"), maxChartBytes+1))
+	zw.Write([]byte(`"]}`))
+	zw.Close()
+	f.Close()
+	if _, ok := loadChart(path); ok {
+		t.Error("un archivo que se descomprime por encima del tope no es una caché válida")
 	}
 }
 

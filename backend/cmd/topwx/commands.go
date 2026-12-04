@@ -227,6 +227,9 @@ func runPanel(ctx context.Context, args []string) error {
 	if simbolos != "" {
 		for _, s := range strings.Split(simbolos, ",") {
 			if s = strings.ToUpper(strings.TrimSpace(s)); s != "" {
+				if !panel.SimboloValido(s) {
+					return fmt.Errorf("símbolo no válido: %q", s)
+				}
 				o.Simbolos = append(o.Simbolos, s)
 			}
 		}

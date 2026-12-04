@@ -201,6 +201,12 @@ func defaultPanel() Panel {
 func (p *problems) validatePanel(c Panel) {
 	p.filled("panel", "output_dir", c.OutputDir)
 	p.filled("panel", "constituents_url", c.ConstituentsURL)
+	p.https("panel", "constituents_url", c.ConstituentsURL)
+	p.https("panel.sec", "tickers_url", c.Sec.TickersURL)
+	p.https("panel.sec", "facts_url", c.Sec.FactsURL)
+	p.https("panel.portfolios", "submissions_url", c.Portfolios.SubmissionsURL)
+	p.https("panel.portfolios", "index_url", c.Portfolios.IndexURL)
+	p.https("panel.portfolios", "file_url", c.Portfolios.FileURL)
 	p.atLeast0("panel", "max_failed", float64(c.MaxFailed))
 	if c.Prices.Years < 1 {
 		p.add("panel.prices", "years", "debe ser al menos 1", c.Prices.Years)

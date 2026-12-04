@@ -9,6 +9,7 @@ package pricecache
 import (
 	"compress/gzip"
 	"encoding/json"
+	"io"
 	"maps"
 	"math"
 	"os"
@@ -40,6 +41,9 @@ type Chart struct {
 	Fetched time.Time          `json:"fetched"`
 }
 
+// maxChartBytes acota lo que se descomprime de un archivo de precios: un .json.gz alterado no debe agotar la memoria.
+const maxChartBytes = 64 << 20
+
 var unsafeName = regexp.MustCompile(`[^A-Za-z0-9.\-]`)
 
 func chartPath(dir, ticker string) string {
@@ -58,7 +62,7 @@ func loadChart(path string) (Chart, bool) {
 	}
 	defer zr.Close()
 	var c Chart
-	if err := json.NewDecoder(zr).Decode(&c); err != nil || len(c.Dates) == 0 || len(c.Dates) != len(c.Close) || len(c.Dates) != len(c.Adj) {
+	if err := json.NewDecoder(io.LimitReader(zr, maxChartBytes)).Decode(&c); err != nil || len(c.Dates) == 0 || len(c.Dates) != len(c.Close) || len(c.Dates) != len(c.Adj) {
 		return Chart{}, false
 	}
 	return c, true

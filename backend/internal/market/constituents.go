@@ -33,6 +33,9 @@ func ParseTickers(s string) []string {
 	return out
 }
 
+// maxBody es el tope de lo que se lee de una descarga de texto (CSV y HTML).
+const maxBody = 64 << 20
+
 func GetText(url, userAgent string, timeout time.Duration) (string, error) {
 	req, err := http.NewRequest(http.MethodGet, url, nil)
 	if err != nil {
@@ -44,9 +47,12 @@ func GetText(url, userAgent string, timeout time.Duration) (string, error) {
 		return "", err
 	}
 	defer resp.Body.Close()
-	body, err := io.ReadAll(resp.Body)
+	body, err := io.ReadAll(io.LimitReader(resp.Body, maxBody+1))
 	if err != nil {
 		return "", err
+	}
+	if len(body) > maxBody {
+		return "", fmt.Errorf("la respuesta de %s supera %d MB", url, maxBody>>20)
 	}
 	gologx.Debugf("GET %s -> HTTP %d, %d bytes", url, resp.StatusCode, len(body))
 	if resp.StatusCode >= 400 {

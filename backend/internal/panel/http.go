@@ -18,6 +18,18 @@ import (
 	"github.com/loc1263/gologx"
 )
 
+// maxCuerpo es el tope de lo que se lee de una respuesta; los companyfacts más grandes pesan decenas de MB.
+const maxCuerpo = 256 << 20
+
+// leerAcotado lee todo r y falla si supera max bytes.
+func leerAcotado(r io.Reader, max int64) ([]byte, error) {
+	b, err := io.ReadAll(io.LimitReader(r, max+1))
+	if err == nil && int64(len(b)) > max {
+		err = fmt.Errorf("la respuesta supera %d MB", max>>20)
+	}
+	return b, err
+}
+
 type clienteSEC struct {
 	http       *http.Client
 	userAgent  string
@@ -98,7 +110,7 @@ func (c *clienteSEC) json(ctx context.Context, url string, v any) error {
 			return err
 		}
 		defer resp.Body.Close()
-		return json.NewDecoder(resp.Body).Decode(v)
+		return json.NewDecoder(io.LimitReader(resp.Body, maxCuerpo)).Decode(v)
 	})
 }
 
@@ -111,7 +123,7 @@ func (c *clienteSEC) texto(ctx context.Context, url string) (string, error) {
 			return err
 		}
 		defer resp.Body.Close()
-		b, err := io.ReadAll(resp.Body)
+		b, err := leerAcotado(resp.Body, maxCuerpo)
 		s = string(b)
 		return err
 	})

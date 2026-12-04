@@ -38,6 +38,9 @@ func TestValidateRules(t *testing.T) {
 		"[quant] sector_max":                func(c *Config) { c.Quant.SectorMax = 0 },
 		"[desviacion] years":                func(c *Config) { c.Desviacion.Years = 0 },
 		"[sector] top":                      func(c *Config) { c.Sector.Top = 12 },
+		"[data] historical_url":             func(c *Config) { c.Data.HistoricalURL = "http://ejemplo.org/a.csv" },
+		"[panel] constituents_url":          func(c *Config) { c.Panel.ConstituentsURL = "http://ejemplo.org/a.csv" },
+		"[panel.sec] facts_url":             func(c *Config) { c.Panel.Sec.FactsURL = "ftp://ejemplo.org/{cik}.json" },
 		"[sector] years":                    func(c *Config) { c.Sector.Years = 1 },
 		"[universe] sweep_min_cap_billions": func(c *Config) { c.Universe.SweepMinCapBillions = []float64{0, -5} },
 	}

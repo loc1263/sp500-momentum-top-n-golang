@@ -9,13 +9,19 @@ import (
 	"context"
 	"encoding/csv"
 	"fmt"
-	"io"
 	"net/http"
+	"regexp"
 	"strings"
 	"time"
 
 	"topwx/internal/config"
 )
+
+// reSimbolo acota los símbolos que se aceptan: el símbolo da nombre a archivos de salida, así que no puede traer separadores de ruta.
+var reSimbolo = regexp.MustCompile(`^[A-Z0-9][A-Z0-9.\-]{0,11}$`)
+
+// SimboloValido indica si s es un símbolo bursátil aceptable (BRK.B, BF-B).
+func SimboloValido(s string) bool { return reSimbolo.MatchString(s) }
 
 type Empresa struct {
 	Simbolo, Nombre, Sector, Subindustria string
@@ -53,7 +59,11 @@ func leerEmpresas(texto string) ([]Empresa, error) {
 	}
 	var out []Empresa
 	for _, f := range filas[1:] {
-		out = append(out, Empresa{campo(f, "Symbol"), campo(f, "Security"), campo(f, "GICS Sector"), campo(f, "GICS Sub-Industry")})
+		e := Empresa{campo(f, "Symbol"), campo(f, "Security"), campo(f, "GICS Sector"), campo(f, "GICS Sub-Industry")}
+		if !SimboloValido(e.Simbolo) {
+			return nil, fmt.Errorf("símbolo no válido en el CSV de empresas: %q", e.Simbolo)
+		}
+		out = append(out, e)
 	}
 	return out, nil
 }
@@ -73,7 +83,7 @@ func empresas(ctx context.Context, cfg config.Config, o Opciones) ([]Empresa, er
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("HTTP %d en %s", resp.StatusCode, cfg.Panel.ConstituentsURL)
 	}
-	cuerpo, err := io.ReadAll(resp.Body)
+	cuerpo, err := leerAcotado(resp.Body, maxCuerpo)
 	if err != nil {
 		return nil, err
 	}

@@ -104,7 +104,7 @@ const recorte = (t) => `“${t.slice(0, 260)}${t.length > 260 ? '…' : ''}”`;
             <h3>Evidencia</h3>
             <p v-for="(e, i) in detalle.evidencias" :key="i">
               <b>{{ e.de }} {{ e.flecha ? '→' : '–' }} {{ e.a }}</b> ({{ e.tipo }}, {{ e.fuente }}{{ e.confianza == null ? '' : ', confianza ' + e.confianza }})
-              <template v-if="e.doc"> · <a :href="safeUrl(e.doc.url)" target="_blank" rel="noopener">{{ e.doc.doc }} {{ e.doc.form }} {{ e.doc.fecha }}</a><br>{{ recorte(e.doc.frase) }}</template>
+              <template v-if="e.doc"> · <a :href="safeUrl(e.doc.url)" target="_blank" rel="noopener noreferrer">{{ e.doc.doc }} {{ e.doc.form }} {{ e.doc.fecha }}</a><br>{{ recorte(e.doc.frase) }}</template>
               <template v-else> · sin documento de respaldo</template>
             </p>
           </template>

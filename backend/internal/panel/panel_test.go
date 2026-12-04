@@ -65,6 +65,33 @@ func TestLeerEmpresasPorNombreDeColumna(t *testing.T) {
 	}
 }
 
+func TestSimboloValido(t *testing.T) {
+	for _, s := range []string{"AAPL", "BRK.B", "BF-B", "A"} {
+		if !SimboloValido(s) {
+			t.Errorf("%q debía ser válido", s)
+		}
+	}
+	for _, s := range []string{"", "../x", "a/b", `a\b`, "aapl", ".A", "TOOLONGSYMBOL1", "A B"} {
+		if SimboloValido(s) {
+			t.Errorf("%q debía rechazarse", s)
+		}
+	}
+	if _, err := leerEmpresas(`Symbol,Security,GICS Sector,GICS Sub-Industry
+../../x,Mala,S,SI
+`); err == nil {
+		t.Error("un símbolo con separadores de ruta debía fallar")
+	}
+}
+
+func TestLeerAcotado(t *testing.T) {
+	if b, err := leerAcotado(strings.NewReader("abc"), 3); err != nil || string(b) != "abc" {
+		t.Errorf("b = %q err = %v", b, err)
+	}
+	if _, err := leerAcotado(strings.NewReader("abcd"), 3); err == nil {
+		t.Error("más del tope: debía fallar")
+	}
+}
+
 func TestElegirEmpresas(t *testing.T) {
 	todas := []Empresa{{Simbolo: "A", Sector: "S1"}, {Simbolo: "B", Sector: "S2"}}
 	got := elegir(todas, Opciones{Simbolos: []string{"B", "ZZZ"}})

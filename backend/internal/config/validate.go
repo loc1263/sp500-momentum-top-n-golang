@@ -45,12 +45,22 @@ func (p *problems) filled(section, key, v string) {
 	}
 }
 
+// https exige que una URL de descarga, si se indica, use https: así un config.toml alterado no baja datos en claro.
+func (p *problems) https(section, key, v string) {
+	if v = strings.TrimSpace(v); v != "" && !strings.HasPrefix(strings.ToLower(v), "https://") {
+		p.add(section, key, "debe empezar con https://", v)
+	}
+}
+
 // Validate revisa los valores de toda la configuración y devuelve un único error con todo lo que está mal.
 func (c Config) Validate() error {
 	var p problems
 	d := c.Data
 	p.positive("data", "history_years", d.HistoryYears)
 	p.filled("data", "db_path", d.DBPath)
+	p.https("data", "historical_url", d.HistoricalURL)
+	p.https("data", "wikipedia_url", d.WikipediaURL)
+	p.https("data", "wikipedia_changes_url", d.WikipediaChangesURL)
 	p.positive("data", "http_timeout", float64(d.HTTPTimeout))
 	p.positive("data", "historical_timeout", float64(d.HistoricalTimeout))
 	p.positive("data", "batch_size", float64(d.BatchSize))
