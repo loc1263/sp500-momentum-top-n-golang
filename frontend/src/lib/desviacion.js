@@ -17,10 +17,13 @@ export const claseBanda = (b) => (b.startsWith('≤ -4') || b.startsWith('-3σ a
 // Clave del z de referencia: en ETF (índices exponenciales) el ranking usa el z logarítmico.
 export const claveZ = (etf) => (etf ? 'z_log' : 'z');
 
-// Filas que cumplen los filtros de la tabla; sig es '', 'c10', 'c5' o 'any'.
+// Horizontes del canal en años; el de 10 es el completo y los demás usan solo las últimas sesiones con su propia regresión.
+export const HORIZONTES = [10, 5, 3, 1];
+
+// Filas que cumplen los filtros de la tabla; sig es '', 'c10', 'c5', 'c3', 'c1' o 'any'.
 export function filtrar(rows, f) {
   const q = (f.q || '').trim().toLowerCase();
-  const sig = (r) => (f.sig === 'c10' ? r.z <= -3 : f.sig === 'c5' ? r.z5 <= -3 : f.sig === 'any' ? r.z <= -3 || r.z5 <= -3 : true);
+  const sig = (r) => (f.sig === 'any' ? HORIZONTES.some((h) => datosCaja(r, h).z <= -3) : /^c\d+$/.test(f.sig) ? datosCaja(r, Number(f.sig.slice(1))).z <= -3 : true);
   return rows.filter(
     (r) =>
       (!q || r.ticker.toLowerCase().includes(q) || r.name.toLowerCase().includes(q)) &&
@@ -28,7 +31,9 @@ export function filtrar(rows, f) {
       (!f.banda || r.banda === f.banda) &&
       sig(r) &&
       (!f.alcista10 || !r.bajista) &&
-      (!f.alcista5 || r.slope5_yr_pct >= 0),
+      (!f.alcista5 || r.slope5_yr_pct >= 0) &&
+      (!f.alcista3 || r.slope3_yr_pct >= 0) &&
+      (!f.alcista1 || r.slope1_yr_pct >= 0),
   );
 }
 
@@ -43,11 +48,12 @@ export function ordenar(rows, key, dir) {
   });
 }
 
-// Tramo de la serie que corresponde al canal de h años (10 = completo, 5 = últimas sesiones con su propia regresión).
+// Tramo de la serie que corresponde al canal de h años (10 = completo, el resto = últimas sesiones con su propia regresión).
 export function recortar(s, h) {
-  if (h !== 5) return s;
-  const i0 = s.x.findIndex((x) => x >= s.s5);
-  return { x: s.x.slice(i0).map((x) => x - s.s5), c: s.c.slice(i0), d: s.d.slice(i0), a: s.a5, b: s.b5, sd: s.sd5 };
+  if (h === 10) return s;
+  const ini = s[`s${h}`];
+  const i0 = s.x.findIndex((x) => x >= ini);
+  return { x: s.x.slice(i0).map((x) => x - ini), c: s.c.slice(i0), d: s.d.slice(i0), a: s[`a${h}`], b: s[`b${h}`], sd: s[`sd${h}`] };
 }
 
 // SVG del canal: franjas de color entre bandas, líneas a -4σ…+4σ, regresión central y precio.
@@ -97,7 +103,7 @@ export function columnas(etf, moneda) {
   const cols = [
     ['rank', '#', 0], ['ticker', 'Ticker', 1], ['name', etf ? 'Nombre' : 'Empresa', 1], ['sector', etf ? 'Categoría' : 'Sector', 1],
     ['mcap_bn', moneda === 'CLP' ? 'Mkt cap (mil MM $)' : 'Mkt cap (MM)', 0], ['close', 'Precio', 0],
-    ['z', 'z 10a', 0], ['z5', 'z 5a', 0], ['z_log', 'z log', 0], ['banda', 'Banda', 1],
+    ['z', 'z 10a', 0], ['z5', 'z 5a', 0], ['z3', 'z 3a', 0], ['z1', 'z 1a', 0], ['z_log', 'z log', 0], ['banda', 'Banda', 1],
     ['m3', '-3σ', 0], ['dist_m3_pct', 'Dist. -3σ %', 0], ['m4', '-4σ', 0], ['dist_m4_pct', 'Dist. -4σ %', 0], ['slope_yr_pct', 'Tend. %/año', 0],
   ];
   return etf ? cols.filter((c) => c[0] !== 'mcap_bn') : cols;
@@ -107,7 +113,7 @@ export function columnas(etf, moneda) {
 export function claseCelda(r, [k, , texto]) {
   const v = r[k];
   let cls = texto ? '' : 'r';
-  if (['z', 'z5', 'z_log'].includes(k) && v <= -3) cls += ' neg';
+  if (['z', 'z5', 'z3', 'z1', 'z_log'].includes(k) && v <= -3) cls += ' neg';
   else if (k === 'z' && v >= 3) cls += ' pos';
   if (k === 'ticker') cls += ' strong';
   if (k === 'name') cls += ' name';
@@ -118,15 +124,17 @@ export function claseCelda(r, [k, , texto]) {
 // Texto de las celdas numéricas (las de texto, banda, z y rank se pintan aparte).
 export const textoNumerico = (r, k) => fmt(r[k], k === 'mcap_bn' || k.includes('pct') || k === 'slope_yr_pct' ? 1 : 2);
 
-// Datos de la caja de un canal de h años (10 o 5) para una fila.
+// Datos de la caja de un canal de h años (10, 5, 3 o 1) para una fila.
 export function datosCaja(r, h) {
+  if (h === 10) return { z: r.z, banda: r.banda, pendiente: r.slope_yr_pct, m3: r.m3, m4: r.m4, bajista: r.bajista, corta: r.historia_corta };
+  const sufijo = String(h);
   return {
-    z: h === 5 ? r.z5 : r.z,
-    banda: h === 5 ? r.banda5 : r.banda,
-    pendiente: h === 5 ? r.slope5_yr_pct : r.slope_yr_pct,
-    m3: h === 5 ? r.m3_5 : r.m3,
-    m4: h === 5 ? r.m4_5 : r.m4,
-    bajista: h === 10 ? r.bajista : r.slope5_yr_pct < 0,
-    corta: h === 10 && r.historia_corta,
+    z: r[`z${sufijo}`],
+    banda: r[`banda${sufijo}`],
+    pendiente: r[`slope${sufijo}_yr_pct`],
+    m3: r[`m3_${sufijo}`],
+    m4: r[`m4_${sufijo}`],
+    bajista: r[`slope${sufijo}_yr_pct`] < 0,
+    corta: false,
   };
 }

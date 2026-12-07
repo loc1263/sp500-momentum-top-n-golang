@@ -103,5 +103,8 @@ describe('desviacion.js', () => {
     const r = { z: 1, z5: 2, banda: 'a', banda5: 'b', slope_yr_pct: 3, slope5_yr_pct: -4, m3: 10, m3_5: 11, m4: 5, m4_5: 6, bajista: false, historia_corta: true };
     expect(datosCaja(r, 10)).toEqual({ z: 1, banda: 'a', pendiente: 3, m3: 10, m4: 5, bajista: false, corta: true });
     expect(datosCaja(r, 5)).toEqual({ z: 2, banda: 'b', pendiente: -4, m3: 11, m4: 6, bajista: true, corta: false });
+    const r3 = { z3: -3.2, banda3: 'c', slope3_yr_pct: 7, m3_3: 21, m4_3: 16, z1: 0.5, banda1: 'd', slope1_yr_pct: -1, m3_1: 31, m4_1: 26 };
+    expect(datosCaja(r3, 3)).toEqual({ z: -3.2, banda: 'c', pendiente: 7, m3: 21, m4: 16, bajista: false, corta: false });
+    expect(datosCaja(r3, 1)).toEqual({ z: 0.5, banda: 'd', pendiente: -1, m3: 31, m4: 26, bajista: true, corta: false });
   });
 });

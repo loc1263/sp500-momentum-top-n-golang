@@ -9,7 +9,7 @@ import Pager from '../components/Pager.vue';
 import { useColumnasEstables } from '../composables/useColumnasEstables.js';
 import { usePage } from '../composables/usePage.js';
 import { htmlLimpio } from '../lib/sanitize.js';
-import { BANDAS, PAG, claseBanda, claseCelda, claveZ, columnas, datosCaja, filtrar, fmt, ordenar, svgCanal, textoNumerico, zbar } from '../lib/desviacion.js';
+import { BANDAS, PAG, claseBanda, claseCelda, claveZ, columnas, datosCaja, filtrar, fmt, HORIZONTES, ordenar, svgCanal, textoNumerico, zbar } from '../lib/desviacion.js';
 import { fetchJSON } from '../lib/fetch-json.js';
 
 const { page, state: estadoPagina } = usePage('desviacion');
@@ -21,7 +21,7 @@ const sel = ref('');
 const serie = shallowRef(null);
 const orden = reactive({ k: 'z', dir: 1 });
 const pg = ref(0);
-const f = reactive({ q: '', sector: '', banda: '', sig: '', alcista10: false, alcista5: false });
+const f = reactive({ q: '', sector: '', banda: '', sig: '', alcista10: false, alcista5: false, alcista3: false, alcista1: false });
 const tabla = ref(null);
 const detalle = ref(null);
 useColumnasEstables(tabla, () => U.value?.id);
@@ -41,11 +41,15 @@ const zk = computed(() => claveZ(etf.value));
 const barata = computed(() => U.value.rows.reduce((a, b) => (b[zk.value] < a[zk.value] ? b : a), U.value.rows[0]));
 const c10 = computed(() => U.value.rows.filter((r) => r.z <= -3));
 const c5 = computed(() => U.value.rows.filter((r) => r.z5 <= -3));
-const cualquiera = computed(() => U.value.rows.filter((r) => r.z <= -3 || r.z5 <= -3));
+const c3 = computed(() => U.value.rows.filter((r) => r.z3 <= -3));
+const c1 = computed(() => U.value.rows.filter((r) => r.z1 <= -3));
+const cualquiera = computed(() => U.value.rows.filter((r) => HORIZONTES.some((h) => datosCaja(r, h).z <= -3)));
 const tarjetas = computed(() => [
   ['', 'Universo analizado', U.value.rows.length, `${noun.value} con historia suficiente`],
   ['c10', '-3σ a 10 años', c10.value.length, `${noun.value} tocando la banda inferior`],
   ['c5', '-3σ a 5 años', c5.value.length, `${noun.value} tocando la banda inferior`],
+  ['c3', '-3σ a 3 años', c3.value.length, `${noun.value} tocando la banda inferior`],
+  ['c1', '-3σ a 1 año', c1.value.length, `${noun.value} tocando la banda inferior`],
   ['barata', 'Más barata hoy', barata.value.ticker, `${etf.value ? 'z log' : 'z'} ${fmt(barata.value[zk.value])} a 10 años`],
 ]);
 
@@ -85,7 +89,7 @@ async function cargar(id) {
   U.value = datos;
   Object.assign(orden, { k: claveZ(datos.etf), dir: 1 });
   pg.value = 0;
-  Object.assign(f, { q: '', sector: '', banda: '', sig: '', alcista10: false, alcista5: false });
+  Object.assign(f, { q: '', sector: '', banda: '', sig: '', alcista10: false, alcista5: false, alcista3: false, alcista1: false });
   sel.value = '';
   serie.value = null;
   mostrar(cualquiera.value.length ? cualquiera.value[0].ticker : barata.value.ticker, false);
@@ -122,7 +126,7 @@ function ir(go) {
   nextTick(() => tabla.value?.scrollIntoView?.({ block: 'start' }));
 }
 
-const seniales = (r) => [r.z <= -3 ? `10a ${fmt(r.z)}` : '', r.z5 <= -3 ? `5a ${fmt(r.z5)}` : ''].filter(Boolean).join(' · ');
+const seniales = (r) => HORIZONTES.map((h) => (datosCaja(r, h).z <= -3 ? `${h}a ${fmt(datosCaja(r, h).z)}` : '')).filter(Boolean).join(' · ');
 </script>
 
 <template>
@@ -151,20 +155,20 @@ const seniales = (r) => [r.z <= -3 ? `10a ${fmt(r.z)}` : '', r.z5 <= -3 ? `5a ${
         </div>
 
         <h3 class="dv-h">Señales de compra · tocan -3σ o -4σ</h3>
-        <p class="muted">Instrumentos cuyo precio de hoy está en -3σ o más abajo en el canal de 10 o de 5 años. Haga clic para ver sus gráficos.</p>
+        <p class="muted">Instrumentos cuyo precio de hoy está en -3σ o más abajo en el canal de 10, 5, 3 o 1 año. Haga clic para ver sus gráficos.</p>
         <div id="dv-chips" class="dv-chips">
           <template v-if="cualquiera.length">
             <button v-for="r in cualquiera" :key="r.ticker" type="button" :class="['dv-chip', { on: r.ticker === sel }]" :data-t="r.ticker" @click="mostrar(r.ticker)"><b>{{ r.ticker }}</b><small>{{ seniales(r) }}</small></button>
           </template>
-          <p v-else class="muted">Hoy {{ etf ? 'ningún ETF' : 'ninguna acción' }} toca -3σ en el canal de 10 ni de 5 años.</p>
+          <p v-else class="muted">Hoy {{ etf ? 'ningún ETF' : 'ninguna acción' }} toca -3σ en ningún canal (10, 5, 3 y 1 año).</p>
         </div>
 
         <h3 class="dv-h">Instrumento seleccionado</h3>
         <div id="dv-detalle" ref="detalle">
           <div v-if="filaSel" class="dv-par">
-            <div v-for="h in [10, 5]" :key="h" class="dv-caja">
+            <div v-for="h in HORIZONTES" :key="h" class="dv-caja">
               <div class="dv-caja-top">
-                <div><div class="dv-cap">Canal de {{ h }} años</div><strong class="dv-tk">{{ filaSel.ticker }}</strong> <span>{{ filaSel.name }}</span></div>
+                <div><div class="dv-cap">Canal de {{ h }} {{ h === 1 ? 'año' : 'años' }}</div><strong class="dv-tk">{{ filaSel.ticker }}</strong> <span>{{ filaSel.name }}</span></div>
                 <span :class="['pill', claseBanda(datosCaja(filaSel, h).banda)]">{{ datosCaja(filaSel, h).banda }}</span>
               </div>
               <p class="muted dv-meta">{{ filaSel.sector }} · Tendencia {{ fmt(datosCaja(filaSel, h).pendiente, 1) }}% anual<template v-if="datosCaja(filaSel, h).bajista"> · <b class="dv-dn">▼ bajista</b></template><template v-if="datosCaja(filaSel, h).corta"> · historia corta ({{ filaSel.sesiones }} sesiones)</template></p>
@@ -194,11 +198,15 @@ const seniales = (r) => [r.z <= -3 ? `10a ${fmt(r.z)}` : '', r.z5 <= -3 ? `5a ${
               <option value="">Todas las señales</option>
               <option value="c10">-3σ a 10 años</option>
               <option value="c5">-3σ a 5 años</option>
-              <option value="any">-3σ a 10 o 5 años</option>
+              <option value="c3">-3σ a 3 años</option>
+              <option value="c1">-3σ a 1 año</option>
+              <option value="any">-3σ a cualquier plazo</option>
             </select>
           </label>
           <label class="dv-ck"><input id="dv-fd" v-model="f.alcista10" type="checkbox"> Solo alcista 10 años</label>
           <label class="dv-ck"><input id="dv-fd5" v-model="f.alcista5" type="checkbox"> Solo alcista 5 años</label>
+          <label class="dv-ck"><input id="dv-fd3" v-model="f.alcista3" type="checkbox"> Solo alcista 3 años</label>
+          <label class="dv-ck"><input id="dv-fd1" v-model="f.alcista1" type="checkbox"> Solo alcista 1 año</label>
         </div>
         <div class="wrap">
           <table id="dv-tabla" ref="tabla">
@@ -212,7 +220,7 @@ const seniales = (r) => [r.z <= -3 ? `10a ${fmt(r.z)}` : '', r.z5 <= -3 ? `5a ${
                 <tr v-for="r in visibles" :key="r.ticker" :data-t="r.ticker" :class="r.ticker === sel ? 'marked' : null" @click="mostrar(r.ticker)">
                   <td v-for="c in cols" :key="c[0]" :class="claseCelda(r, c)">
                     <span v-if="c[0] === 'banda'" :class="['pill', claseBanda(r.banda)]">{{ r.banda }}</span>
-                    <span v-else-if="c[0] === 'z' || c[0] === 'z5'" class="dv-zc">{{ fmt(r[c[0]]) }}<span class="dv-zb"><i :style="`${zbar(r[c[0]]).lado}:50%;width:${zbar(r[c[0]]).ancho}%;background:${zbar(r[c[0]]).color}`"></i></span></span>
+                    <span v-else-if="['z', 'z5', 'z3', 'z1'].includes(c[0])" class="dv-zc">{{ fmt(r[c[0]]) }}<span class="dv-zb"><i :style="`${zbar(r[c[0]]).lado}:50%;width:${zbar(r[c[0]]).ancho}%;background:${zbar(r[c[0]]).color}`"></i></span></span>
                     <template v-else-if="c[2]">{{ r[c[0]] }}</template>
                     <template v-else-if="c[0] === 'rank'">{{ r.rank }}</template>
                     <template v-else>{{ textoNumerico(r, c[0]) }}</template>
@@ -232,7 +240,7 @@ const seniales = (r) => [r.z <= -3 ? `10a ${fmt(r.z)}` : '', r.z5 <= -3 ? `5a ${
           <p v-if="U.etf" id="dv-nota-etf"><b>ETF:</b> los índices crecen de forma exponencial, por eso el ranking se ordena por <b>z log</b> y la banda lineal puede engañar. Las señales -3σ son raras en índices amplios. Bonos y materias primas pueden pasar años sin tendencia o cambiar de régimen, así que su canal es menos fiable. La lista es la misma de «ETFs por gestora» (iShares, Vanguard, SPDR, Invesco y Schwab, los que tienen historia suficiente) y se renueva con cada corrida; incluye ETF apalancados e inversos, cuyo precio decae por el rebalanceo diario y no sigue una tendencia estable, así que su canal no es interpretable.</p>
           <p>Regresión lineal del cierre ajustado de las últimas 2500 sesiones (≈10 años), con bandas a ±1, ±2, ±3 y ±4 desviaciones estándar de los residuos (como el indicador de TradingView, escala lineal). <b>z</b> = (precio − línea) / σ.</p>
           <p><b>Dist. -3σ / -4σ %</b>: cuánto debe moverse el precio para tocar la banda; negativo = tiene que caer, positivo = ya está por debajo de la banda; «—» = la banda cae bajo 0.</p>
-          <p><b>z 5a</b> es el mismo cálculo con solo los últimos 5 años (≈1250 sesiones), con su propia regresión y bandas. <b>z log</b> repite el cálculo en escala logarítmica, más justo para acciones que crecieron mucho.</p>
+          <p><b>z 5a</b>, <b>z 3a</b> y <b>z 1a</b> son el mismo cálculo con solo los últimos 5, 3 y 1 años (≈1250, 750 y 250 sesiones), cada uno con su propia regresión y bandas. <b>z log</b> repite el cálculo en escala logarítmica, más justo para acciones que crecieron mucho.</p>
           <p>La marca <span class="dv-dn">▼</span> junto al ticker señala una regresión con pendiente negativa: estar en -3σ puede reflejar una caída estructural y no solo un precio bajo. Las acciones con menos de 500 sesiones no se incluyen; las de menos de 2500 usan lo disponible.</p>
           <p><b>Aviso:</b> esta sección es solo informativa y educativa. No constituye asesoría financiera ni recomendación de compra o venta. Depende de datos de terceros (Yahoo Finance) y el desempeño pasado no garantiza resultados futuros.</p>
         </details>

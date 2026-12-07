@@ -725,7 +725,7 @@ report, cleanup, pipeline...) está en [`backend/README.md`](backend/README.md).
 | `src/views/*.vue` | Una vista por página |
 | `src/components/` | Tablas (`DataTable`, `TableCell`, `SortHeader`, `Pager`, `Hint`) |
 | `src/composables/` | `usePage` (JSON de página), `useTheme`, `useEmpresa`, `useColumnasEstables` (el ancho de cada columna solo crece, así no se corren al paginar o filtrar) |
-| `src/lib/desviacion.js` | Desviación estándar: baja el universo elegido, arma resumen, señales y ranking, y dibuja en SVG el canal de 10 y 5 años de cada instrumento |
+| `src/lib/desviacion.js` | Desviación estándar: baja el universo elegido, arma resumen, señales y ranking, y dibuja en SVG el canal de 10, 5, 3 y 1 año de cada instrumento |
 | `src/lib/sector.js` | Sectores (con `SectorView.vue`): filas de cada gráfico, fechas y SVG de barras horizontales con marcas de hace 5 y 20 días y línea del SPY |
 | `src/lib/panel.js`, `panel-graficos.js` | Panel SP500: formatos es-AR, columnas de las tablas, orden, CSV y especificaciones de los gráficos de Plotly (con los colores del tema) |
 | `src/components/PlotlyChart.vue`, `PanelTable.vue`, `PanelCards.vue`, `PanelSeccion.vue` | Panel SP500: gráfico de Plotly (la biblioteca se baja solo al acercarse a un gráfico), tabla ordenable con descarga a CSV, tarjetas de indicadores y secciones |

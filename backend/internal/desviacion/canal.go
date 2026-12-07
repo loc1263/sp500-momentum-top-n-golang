@@ -8,9 +8,11 @@ package desviacion
 import "math"
 
 const (
-	// SesionesLargo y SesionesCorto son las ventanas del canal de ~10 y ~5 años.
+	// SesionesLargo, SesionesCorto, Sesiones3 y Sesiones1 son las ventanas del canal de ~10, ~5, ~3 y ~1 años.
 	SesionesLargo = 2500
 	SesionesCorto = 1250
+	Sesiones3     = 750
+	Sesiones1     = 250
 	// MinSesiones deja fuera a los instrumentos con muy poca historia.
 	MinSesiones = 500
 	// paso submuestrea la serie del gráfico: un punto por semana.
@@ -38,6 +40,16 @@ type Fila struct {
 	M35         float64  `json:"m3_5"`
 	M45         float64  `json:"m4_5"`
 	Slope5YrPct float64  `json:"slope5_yr_pct"`
+	Z3          float64  `json:"z3"`
+	Banda3      string   `json:"banda3"`
+	M33         float64  `json:"m3_3"`
+	M43         float64  `json:"m4_3"`
+	Slope3YrPct float64  `json:"slope3_yr_pct"`
+	Z1          float64  `json:"z1"`
+	Banda1      string   `json:"banda1"`
+	M31         float64  `json:"m3_1"`
+	M41         float64  `json:"m4_1"`
+	Slope1YrPct float64  `json:"slope1_yr_pct"`
 	ZLog        float64  `json:"z_log"`
 	SlopeYrPct  float64  `json:"slope_yr_pct"`
 	Bajista     bool     `json:"bajista"`
@@ -58,6 +70,14 @@ type Serie struct {
 	A5  float64   `json:"a5"`
 	B5  float64   `json:"b5"`
 	SD5 float64   `json:"sd5"`
+	S3  int       `json:"s3"`
+	A3  float64   `json:"a3"`
+	B3  float64   `json:"b3"`
+	SD3 float64   `json:"sd3"`
+	S1  int       `json:"s1"`
+	A1  float64   `json:"a1"`
+	B1  float64   `json:"b1"`
+	SD1 float64   `json:"sd1"`
 }
 
 // Regresion ajusta y = a + b·x (x = 0..n-1) en forma cerrada; sd usa ddof=1 como el indicador.
@@ -107,7 +127,7 @@ func Banda(z float64) string {
 
 // Valida indica si todos los números de la fila son finitos; un precio plano (σ = 0) o no positivo (log) da NaN o infinito, que JSON no admite.
 func (f Fila) Valida() bool {
-	for _, v := range []float64{f.Close, f.Mid, f.SD, f.Z, f.M3, f.M4, f.Z5, f.M35, f.M45, f.Slope5YrPct, f.ZLog, f.SlopeYrPct} {
+	for _, v := range []float64{f.Close, f.Mid, f.SD, f.Z, f.M3, f.M4, f.Z5, f.M35, f.M45, f.Slope5YrPct, f.Z3, f.M33, f.M43, f.Slope3YrPct, f.Z1, f.M31, f.M41, f.Slope1YrPct, f.ZLog, f.SlopeYrPct} {
 		if math.IsNaN(v) || math.IsInf(v, 0) {
 			return false
 		}
@@ -145,13 +165,24 @@ func Calcular(e Empresa, fechas []string, px []float64, n int) (Fila, *Serie) {
 	a5, b5, sd5 := Regresion(y[n-m5:])
 	mid5 := a5 + b5*float64(m5-1)
 	z5 := (last - mid5) / sd5
+	m3y := min(Sesiones3, n)
+	a3, b3, sd3 := Regresion(y[n-m3y:])
+	mid3 := a3 + b3*float64(m3y-1)
+	z3 := (last - mid3) / sd3
+	m1y := min(Sesiones1, n)
+	a1, b1, sd1 := Regresion(y[n-m1y:])
+	mid1 := a1 + b1*float64(m1y-1)
+	z1 := (last - mid1) / sd1
 
 	f := Fila{
 		Ticker: e.Ticker, Name: e.Name, Sector: e.Sector,
 		Close: redondear(last, 2), Mid: redondear(mid, 2), SD: redondear(sd, 2), Z: redondear(z, 2), Banda: Banda(z),
 		M3: redondear(m3, 2), M4: redondear(m4, 2),
 		Z5: redondear(z5, 2), Banda5: Banda(z5), M35: redondear(mid5-3*sd5, 2), M45: redondear(mid5-4*sd5, 2),
-		Slope5YrPct: redondear(b5*252/mid5*100, 1), ZLog: redondear(zl, 2), SlopeYrPct: redondear(b*252/mid*100, 1),
+		Slope5YrPct: redondear(b5*252/mid5*100, 1),
+		Z3:          redondear(z3, 2), Banda3: Banda(z3), M33: redondear(mid3-3*sd3, 2), M43: redondear(mid3-4*sd3, 2), Slope3YrPct: redondear(b3*252/mid3*100, 1),
+		Z1: redondear(z1, 2), Banda1: Banda(z1), M31: redondear(mid1-3*sd1, 2), M41: redondear(mid1-4*sd1, 2), Slope1YrPct: redondear(b1*252/mid1*100, 1),
+		ZLog: redondear(zl, 2), SlopeYrPct: redondear(b*252/mid*100, 1),
 		Bajista: b < 0, Sesiones: n, HistCorta: n < SesionesLargo, LastDate: fechas[n-1],
 	}
 	if !math.IsNaN(e.MCap) {
@@ -172,7 +203,9 @@ func Calcular(e Empresa, fechas []string, px []float64, n int) (Fila, *Serie) {
 		k = append(k, n-1)
 	}
 	sr := &Serie{X: k, A: redondear(a, 4), B: redondear(b, 6), SD: redondear(sd, 4),
-		S5: n - m5, A5: redondear(a5, 4), B5: redondear(b5, 6), SD5: redondear(sd5, 4)}
+		S5: n - m5, A5: redondear(a5, 4), B5: redondear(b5, 6), SD5: redondear(sd5, 4),
+		S3: n - m3y, A3: redondear(a3, 4), B3: redondear(b3, 6), SD3: redondear(sd3, 4),
+		S1: n - m1y, A1: redondear(a1, 4), B1: redondear(b1, 6), SD1: redondear(sd1, 4)}
 	for _, i := range k {
 		sr.D = append(sr.D, fechas[i])
 		sr.C = append(sr.C, redondear(y[i], 2))

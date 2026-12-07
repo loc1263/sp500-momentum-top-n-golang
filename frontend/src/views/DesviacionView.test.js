@@ -13,8 +13,8 @@ vi.mock('../lib/fetch-json.js', () => ({ fetchJSON }));
 import DesviacionView from './DesviacionView.vue';
 
 const fila = (ticker, z, extra = {}) => ({
-  rank: 1, ticker, name: `${ticker} Corp`, sector: 'Tech', banda: '-1σ a +1σ', banda5: '-1σ a +1σ', z, z5: 0, z_log: z, close: 100, mcap_bn: 50, m3: 80, m4: 60, m3_5: 85, m4_5: 70,
-  dist_m3_pct: -5, dist_m4_pct: -10, slope_yr_pct: 4, slope5_yr_pct: 3, bajista: false, historia_corta: false, sesiones: 2500, ...extra,
+  rank: 1, ticker, name: `${ticker} Corp`, sector: 'Tech', banda: '-1σ a +1σ', banda5: '-1σ a +1σ', z, z5: 0, z3: 0, z1: 0, banda3: '-1σ a +1σ', banda1: '-1σ a +1σ', z_log: z, close: 100, mcap_bn: 50, m3: 80, m4: 60, m3_5: 85, m4_5: 70, m3_3: 85, m4_3: 70, m3_1: 85, m4_1: 70,
+  dist_m3_pct: -5, dist_m4_pct: -10, slope_yr_pct: 4, slope5_yr_pct: 3, slope3_yr_pct: 3, slope1_yr_pct: 3, bajista: false, historia_corta: false, sesiones: 2500, ...extra,
 });
 const serie = { x: [0, 5, 10, 15, 20], c: [10, 11, 12, 13, 14], d: ['2020-01-01', '2020-02-01', '2020-03-01', '2020-04-01', '2020-05-01'], a: 10, b: 0.2, sd: 1, s5: 10, a5: 12, b5: 0.1, sd5: 0.5 };
 const universos = [{ ID: 'sp', Label: 'S&P 500', Selected: true }, { ID: 'etf', Label: 'ETF' }];
@@ -47,10 +47,10 @@ describe('DesviacionView', () => {
   it('carga el universo marcado, el sello, los KPI y selecciona la primera señal', async () => {
     const w = await montar();
     expect(w.find('#dv-sello').text()).toContain('3 acciones');
-    expect(w.findAll('.dv-kpi').map((k) => k.find('.dv-n').text())).toEqual(['3', '1', '0', 'AAA']);
+    expect(w.findAll('.dv-kpi').map((k) => k.find('.dv-n').text())).toEqual(['3', '1', '0', '0', '0', 'AAA']);
     expect(w.findAll('.dv-chip').map((c) => c.attributes('data-t'))).toEqual(['AAA']);
     expect(pedidos).toContain('desviacion/sp/series/AAA.json');
-    expect(w.findAll('.dv-caja')).toHaveLength(2);
+    expect(w.findAll('.dv-caja')).toHaveLength(4);
     expect(w.find('.dv-caja svg').exists()).toBe(true);
     expect(w.find('.dv-meta').text()).toContain('▼ bajista');
   });
