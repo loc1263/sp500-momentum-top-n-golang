@@ -360,7 +360,19 @@
 {"run_at":"2026-12-10T10:42:31","as_of":"2026-12-09","months":3,"min_cap_billions":200,"rank":1,"ticker":"PANW","return_lookback":0.34677540922712957,"price":455.8699951171875,"market_cap":373253419426.06165},
 {"run_at":"2026-12-10T10:42:31","as_of":"2026-12-09","months":3,"min_cap_billions":200,"rank":2,"ticker":"AMGN","return_lookback":0.2672981400479344,"price":481.9200134277344,"market_cap":260676072524.0158},
 {"run_at":"2026-12-10T10:42:31","as_of":"2026-12-09","months":3,"min_cap_billions":200,"rank":3,"ticker":"DIS","return_lookback":0.2584577447835583,"price":133.1699981689453,"market_cap":227458307760.06427},
-{"run_at":"2026-12-10T10:42:31","as_of":"2026-12-09","months":3,"min_cap_billions":200,"rank":4,"ticker":"LLY","return_lookback":0.2550296485865702,"price":1407.68994140625,"market_cap":1253892820496.2983}
+{"run_at":"2026-12-10T10:42:31","as_of":"2026-12-09","months":3,"min_cap_billions":200,"rank":4,"ticker":"LLY","return_lookback":0.2550296485865702,"price":1407.68994140625,"market_cap":1253892820496.2983},
+{"run_at":"2026-12-11T11:43:51","as_of":"2026-12-10","months":3,"min_cap_billions":null,"rank":1,"ticker":"MRNA","return_lookback":0.6579842670301841,"price":238.6999969482422,"market_cap":96583025497.69478},
+{"run_at":"2026-12-11T11:43:51","as_of":"2026-12-10","months":3,"min_cap_billions":null,"rank":2,"ticker":"SN","return_lookback":0.5350124200657247,"price":246.8300018310547,"market_cap":34781186049.846664},
+{"run_at":"2026-12-11T11:43:51","as_of":"2026-12-10","months":3,"min_cap_billions":null,"rank":3,"ticker":"PTC","return_lookback":0.5000764222887997,"price":196.17999267578125,"market_cap":21311651356.067017},
+{"run_at":"2026-12-11T11:43:51","as_of":"2026-12-10","months":3,"min_cap_billions":null,"rank":4,"ticker":"IDXX","return_lookback":0.4020012081260078,"price":707.5900268554688,"market_cap":55748375367.19208},
+{"run_at":"2026-12-11T11:44:12","as_of":"2026-12-10","months":3,"min_cap_billions":10,"rank":1,"ticker":"MRNA","return_lookback":0.6579842670301841,"price":238.6999969482422,"market_cap":96583025497.69478},
+{"run_at":"2026-12-11T11:44:12","as_of":"2026-12-10","months":3,"min_cap_billions":10,"rank":2,"ticker":"SN","return_lookback":0.5350124200657247,"price":246.8300018310547,"market_cap":34781186049.846664},
+{"run_at":"2026-12-11T11:44:12","as_of":"2026-12-10","months":3,"min_cap_billions":10,"rank":3,"ticker":"PTC","return_lookback":0.5000764222887997,"price":196.17999267578125,"market_cap":21311651356.067017},
+{"run_at":"2026-12-11T11:44:12","as_of":"2026-12-10","months":3,"min_cap_billions":10,"rank":4,"ticker":"IDXX","return_lookback":0.4020012081260078,"price":707.5900268554688,"market_cap":55748375367.19208},
+{"run_at":"2026-12-11T11:44:32","as_of":"2026-12-10","months":3,"min_cap_billions":200,"rank":1,"ticker":"PANW","return_lookback":0.3280508187599167,"price":439.1199951171875,"market_cap":359538994606.81165},
+{"run_at":"2026-12-11T11:44:32","as_of":"2026-12-10","months":3,"min_cap_billions":200,"rank":2,"ticker":"AMGN","return_lookback":0.2571731553212515,"price":471.6700134277344,"market_cap":255131729751.5158},
+{"run_at":"2026-12-11T11:44:32","as_of":"2026-12-10","months":3,"min_cap_billions":200,"rank":3,"ticker":"DIS","return_lookback":0.24270295513543805,"price":132.41000366210938,"market_cap":226160214594.87146},
+{"run_at":"2026-12-11T11:44:32","as_of":"2026-12-10","months":3,"min_cap_billions":200,"rank":4,"ticker":"LLY","return_lookback":0.2294010068207697,"price":1369.97998046875,"market_cap":1220302860172.016}
 ],
 "actual_alternates": [
 {"run_at":"2026-10-25T02:02:49","as_of":"2026-10-23","months":4,"min_cap_billions":null,"rank":5,"ticker":"PLTR","return_lookback":0.8341568579951784,"price":196.75,"market_cap":452665347480.75},
@@ -722,7 +734,19 @@
 {"run_at":"2026-12-10T10:42:31","as_of":"2026-12-09","months":3,"min_cap_billions":200,"rank":5,"ticker":"PG","return_lookback":0.24290856678866124,"price":176.52999877929688,"market_cap":409158255404.46484},
 {"run_at":"2026-12-10T10:42:31","as_of":"2026-12-09","months":3,"min_cap_billions":200,"rank":6,"ticker":"COST","return_lookback":0.23370160343880952,"price":1081.25,"market_cap":479133608606.25},
 {"run_at":"2026-12-10T10:42:31","as_of":"2026-12-09","months":3,"min_cap_billions":200,"rank":7,"ticker":"IBM","return_lookback":0.22019837940257703,"price":283.5899963378906,"market_cap":268026805628.81424},
-{"run_at":"2026-12-10T10:42:31","as_of":"2026-12-09","months":3,"min_cap_billions":200,"rank":8,"ticker":"V","return_lookback":0.19967853141895375,"price":439.7200012207031,"market_cap":758285364204.8699}
+{"run_at":"2026-12-10T10:42:31","as_of":"2026-12-09","months":3,"min_cap_billions":200,"rank":8,"ticker":"V","return_lookback":0.19967853141895375,"price":439.7200012207031,"market_cap":758285364204.8699},
+{"run_at":"2026-12-11T11:43:51","as_of":"2026-12-10","months":3,"min_cap_billions":null,"rank":5,"ticker":"BIIB","return_lookback":0.38802676552591486,"price":301.4100036621094,"market_cap":44554493955.763824},
+{"run_at":"2026-12-11T11:43:51","as_of":"2026-12-10","months":3,"min_cap_billions":null,"rank":6,"ticker":"APP","return_lookback":0.35316090467910155,"price":438.3699951171875,"market_cap":132062467989.01367},
+{"run_at":"2026-12-11T11:43:51","as_of":"2026-12-10","months":3,"min_cap_billions":null,"rank":7,"ticker":"CBOE","return_lookback":0.3325406901362349,"price":373.5799865722656,"market_cap":38975687790.38132},
+{"run_at":"2026-12-11T11:43:51","as_of":"2026-12-10","months":3,"min_cap_billions":null,"rank":8,"ticker":"PANW","return_lookback":0.3280508187599167,"price":439.1199951171875,"market_cap":359538994606.81165},
+{"run_at":"2026-12-11T11:44:12","as_of":"2026-12-10","months":3,"min_cap_billions":10,"rank":5,"ticker":"BIIB","return_lookback":0.38802676552591486,"price":301.4100036621094,"market_cap":44554493955.763824},
+{"run_at":"2026-12-11T11:44:12","as_of":"2026-12-10","months":3,"min_cap_billions":10,"rank":6,"ticker":"APP","return_lookback":0.35316090467910155,"price":438.3699951171875,"market_cap":132062467989.01367},
+{"run_at":"2026-12-11T11:44:12","as_of":"2026-12-10","months":3,"min_cap_billions":10,"rank":7,"ticker":"CBOE","return_lookback":0.3325406901362349,"price":373.5799865722656,"market_cap":38975687790.38132},
+{"run_at":"2026-12-11T11:44:12","as_of":"2026-12-10","months":3,"min_cap_billions":10,"rank":8,"ticker":"PANW","return_lookback":0.3280508187599167,"price":439.1199951171875,"market_cap":359538994606.81165},
+{"run_at":"2026-12-11T11:44:32","as_of":"2026-12-10","months":3,"min_cap_billions":200,"rank":5,"ticker":"COST","return_lookback":0.21345254913727607,"price":1066.3199462890625,"market_cap":472517663624.78723},
+{"run_at":"2026-12-11T11:44:32","as_of":"2026-12-10","months":3,"min_cap_billions":200,"rank":6,"ticker":"PG","return_lookback":0.20382797105966666,"price":173.72999572753906,"market_cap":402668455530.7521},
+{"run_at":"2026-12-11T11:44:32","as_of":"2026-12-10","months":3,"min_cap_billions":200,"rank":7,"ticker":"GILD","return_lookback":0.18524939243538552,"price":169.38999938964844,"market_cap":210100957068.4174},
+{"run_at":"2026-12-11T11:44:32","as_of":"2026-12-10","months":3,"min_cap_billions":200,"rank":8,"ticker":"MA","return_lookback":0.16717727221617418,"price":663.3400268554688,"market_cap":573561669904.832}
 ],
 "etf_scores": [
 {"run_at":"2026-10-27T01:00:19","as_of":"2026-10-23","rank":1,"ticker":"VDE","score":1.78197840248134,"vol":0.21993136037592076,"max_dd":-0.15042103668082563,"sma_dist":0.18797175573876013,"returns":{"12":0.6016068069388196,"3":0.18010908355962663,"6":0.20860494078693126}},
