@@ -12,6 +12,8 @@ import (
 
 const xlsxFile = "evaluador.xlsx"
 
+const xlsxNote = "Información de la página https://loc1263.github.io/sp500-momentum-top-n-golang/evaluador.html"
+
 // xlsxFormats es el formato de número de cada unidad de métrica. Los porcentajes ya vienen en puntos (18,2 = 18,2 %), por eso el «%» es texto.
 var xlsxFormats = map[string]string{"pct": `0.0"%"`, "x": `0.00"×"`, "years": `0.0" años"`, "money": "#,##0", "num": "0.00"}
 
@@ -160,5 +162,6 @@ func evaluatorXLSX(p evaluator.Payload) ([]byte, error) {
 		}
 		rows = append(rows, row)
 	}
+	rows = append(rows, nil, []xlsx.Cell{{Value: xlsxNote}})
 	return xlsx.Write(xlsx.Sheet{Name: "Empresas", Widths: widths, Rows: rows, FreezeCols: 2})
 }

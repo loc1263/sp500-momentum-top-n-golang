@@ -42,7 +42,7 @@ const xlsx = `${import.meta.env.BASE_URL}evaluador.xlsx`;
           <label class="grow">Buscar
             <input v-model="s.search" type="search" data-search placeholder="Ticker o nombre">
           </label>
-          <a class="btn" :href="xlsx" :download="`evaluador-${page.Body.Date}.xlsx`" title="Todas las empresas y todas sus métricas en Excel, con color por nivel y sin aplicar los filtros">Exportar Excel</a>
+          <a class="btn" :href="xlsx" :download="`Evaluador-Analisis-Fundamental-${page.Body.Date.replaceAll('-', '')}.xlsx`" title="Todas las empresas y todas sus métricas en Excel, con color por nivel y sin aplicar los filtros">Exportar Excel</a>
         </div>
         <p class="muted">Haga clic en una empresa para ver su análisis. El veredicto resume las categorías: «Bien» si el promedio es alto y ninguna es una alerta, «Alerta» si es bajo.
           La columna «Sólida y barata» es aparte: marca las empresas con Rentabilidad y Caja en «Bien» y poca deuda frente a lo que generan (sólida) y con P/E, EV/EBITDA y EV/FCF sin ninguno caro (barata). Es un filtro para revisar, no una recomendación; los bancos no califican como sólidos porque no tienen sección de deuda.</p>
