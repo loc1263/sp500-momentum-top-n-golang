@@ -433,7 +433,9 @@ min_stability_quarters = 6
 
 # Valores que probablemente reflejan una utilidad extraordinaria o un dato a revisar; se marcan en las tablas.
 [panel.alerts]
-pe_min = 3.0
+pe_min = 5.0
+# P/E positivo por debajo de este valor con FCF yield negativo: el múltiplo bajo no es una ganga, suele ser una utilidad no recurrente.
+pe_low_fcf_negative = 10.0
 fcf_yield_max = 0.25
 revenue_growth_max = 1.0
 roe_max = 1.0
@@ -450,6 +452,9 @@ risk_free_fixed = 0.0
 trading_days_year = 252
 # Mínimo de sesiones para calcular estadísticas anuales de una acción.
 min_sessions = 252
+# Fracción de las sesiones del conjunto que debe tener una acción para mostrar CAGR, Sharpe y Calmar: con menos historia el CAGR se calcula
+# sobre otra ventana que el del resto y no es comparable.
+min_history_share = 0.9
 # Un movimiento diario mayor a este umbral se informa como alerta de datos (puede ser real).
 daily_alert_threshold = 0.40
 extremes_count = 15

@@ -28,7 +28,7 @@ const gCorrelacion = computed(() => correlacionSectores(B.value.correlacion));
         <p>
           Retorno y volatilidad se calculan con el precio ajustado por dividendos y splits (retornos diarios, {{ B.parametros.dias_bolsa_anio }} sesiones por año). <b>CAGR</b>: retorno anualizado
           en la ventana disponible. <b>Sharpe</b> = (CAGR − tasa libre de riesgo) / volatilidad, con tasa libre de riesgo {{ libre }} ({{ B.referencia.fuente_tasa }}). <b>Beta</b> y <b>correlación</b>:
-          frente a {{ B.referencia.nombre }}. Las acciones con menos de {{ B.parametros.min_sesiones }} sesiones no tienen métricas anuales.
+          frente a {{ B.referencia.nombre }}. Las acciones con menos de {{ B.parametros.min_sesiones }} sesiones no tienen métricas anuales. Las que no cubren casi toda la ventana (p. ej. una salida a bolsa reciente) tampoco muestran CAGR, Sharpe ni Calmar: su ventana sería distinta a la del resto.
         </p>
         <div class="best">
           <b>Sesgo de supervivencia.</b> El universo son las empresas que hoy están en el S&amp;P 500; las que salieron del índice en estos años no están, por lo que los retornos históricos

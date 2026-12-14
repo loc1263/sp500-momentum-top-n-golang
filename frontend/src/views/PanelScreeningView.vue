@@ -44,12 +44,18 @@ const grafico = computed(() => dispersionCalidadValor(B.value.puntos, B.value.se
         <PanelTable :columnas="columnasScreening" :filas="B.top" :tarjetas="tarjetas" descargable="screening-top.csv" />
       </PanelSeccion>
 
+      <PanelSeccion v-if="B.revisar.length" titulo="Por revisar" nota="Tendrían lugar en el Top, pero algún dato es extremo. Se comprueban antes de incluirlas.">
+        <PanelTable :columnas="columnasScreening" :filas="B.revisar" :tarjetas="tarjetas" />
+      </PanelSeccion>
+
       <PanelSeccion v-for="s in B.por_sector" :key="s.sector" :titulo="`${s.sector} · top ${s.filas.length} de ${s.total}`">
         <PanelTable :columnas="columnasScreening" :filas="s.filas" :tarjetas="tarjetas" />
       </PanelSeccion>
 
-      <PanelSeccion v-if="B.sin_puntaje.length" :titulo="`Sin puntaje (${B.sin_puntaje.length})`" nota="Faltan datos de valor o de calidad.">
-        <p>{{ B.sin_puntaje.join(', ') }}</p>
+      <PanelSeccion v-if="B.sin_puntaje.length" :titulo="`Sin puntaje (${B.sin_puntaje.length})`" nota="Sin capitalización, valor o calidad calculables.">
+        <ul>
+          <li v-for="e in B.sin_puntaje" :key="e.simbolo"><b>{{ e.simbolo }}</b>: {{ e.motivo }}</li>
+        </ul>
       </PanelSeccion>
     </div>
   </PageGate>

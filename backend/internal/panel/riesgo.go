@@ -225,6 +225,10 @@ func estadisticasRiesgo(d *datos, fechas []string, r config.PanelRisk) ([]*estRi
 		if e.sesiones < r.MinSessions {
 			e.retorno1A, e.retorno3A, e.cagr, e.vol, e.vol1A, e.sharpe, e.calmar, e.beta, e.corrMercado = nan, nan, nan, nan, nan, nan, nan, nan, nan
 		}
+		// El CAGR de una acción con historia más corta que la del conjunto cubre otra ventana y distorsiona Sharpe y Calmar.
+		if float64(e.sesiones) < r.MinHistoryShare*float64(len(fechas)) {
+			e.cagr, e.sharpe, e.calmar = nan, nan, nan
+		}
 		out = append(out, e)
 	}
 	return out, ref, ret

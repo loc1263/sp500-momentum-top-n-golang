@@ -112,7 +112,7 @@ func TestPanelArmaLasPaginasYLosArchivosDeDatos(t *testing.T) {
 	wantAll(t, "panel", page(t, out, "panel"), `"Page":"panel"`, `"fecha_datos":"2026-12-03"`, `"Href":"panel.html","Active":true`, `"simbolo":"AAA"`)
 	// Screening: solo las empresas con puntaje, ordenadas, el top general recortado y el top de cada sector.
 	scr := page(t, out, "panel-screening")
-	wantAll(t, "screening", scr, `"con_puntaje":3`, `"sin_puntaje":["CCC"]`, `"sector":"Salud","total":3`)
+	wantAll(t, "screening", scr, `"con_puntaje":3`, `"sin_puntaje":[{"simbolo":"CCC"`, `"sector":"Salud","total":3`)
 	if strings.Index(scr, `"simbolo":"AAA"`) > strings.Index(scr, `"simbolo":"BBB"`) {
 		t.Error("el ranking debe ir de mayor a menor puntaje")
 	}
@@ -189,5 +189,17 @@ func TestMedianaPtr(t *testing.T) {
 	}
 	if medianaPtr([]*float64{nil}) != nil || medianaPtr(nil) != nil {
 		t.Error("sin datos no hay mediana")
+	}
+}
+
+func TestRankingLimpioSeparaLosDatosExtremos(t *testing.T) {
+	e := func(s string, alertas ...string) panel.EmpresaJSON { return panel.EmpresaJSON{Simbolo: s, Alertas: alertas} }
+	con := []panel.EmpresaJSON{e("AAA", "ROE > 100%"), e("BBB"), e("CCC", "precio desactualizado"), e("DDD", "P/E < 5x"), e("EEE")}
+	top, revisar := rankingLimpio(con, 2)
+	if len(top) != 2 || top[0].Simbolo != "BBB" || top[1].Simbolo != "CCC" {
+		t.Errorf("top = %v", top)
+	}
+	if len(revisar) != 1 || revisar[0].Simbolo != "AAA" {
+		t.Errorf("revisar = %v", revisar)
 	}
 }

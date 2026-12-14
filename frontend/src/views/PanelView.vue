@@ -27,8 +27,8 @@ const accesos = [
       <PanelSeccion titulo="Resumen">
         <PanelCards
           :items="[
-            { etiqueta: 'Empresas', valor: String(page.Body.empresas), nota: 'del índice, con datos completos' },
-            { etiqueta: 'Con puntaje', valor: String(page.Body.con_puntaje), nota: 'calidad y valor calculables' },
+            { etiqueta: 'Empresas', valor: String(page.Body.empresas), nota: 'del índice S&P 500' },
+            { etiqueta: 'Con puntaje', valor: String(page.Body.con_puntaje), nota: `calidad y valor calculables; ${page.Body.empresas - page.Body.con_puntaje} sin puntaje` },
             { etiqueta: 'Sectores', valor: String(page.Body.sectores), nota: 'clasificación GICS' },
             { etiqueta: 'Sesiones', valor: String(page.Body.sesiones), nota: `${page.Body.desde} a ${page.Body.fecha_datos}` },
           ]"
@@ -44,9 +44,21 @@ const accesos = [
         </div>
       </PanelSeccion>
 
-      <PanelSeccion titulo="Mejor puntaje" nota="Las 10 empresas con mejor combinación de calidad y valor frente a su sector.">
+      <PanelSeccion titulo="Mejor puntaje" nota="Las 10 empresas con mejor combinación de calidad y valor frente a su sector, sin contar las de datos extremos.">
         <PanelTable :columnas="columnasScreening" :filas="page.Body.top" :ordenable="false" />
       </PanelSeccion>
+
+      <PanelSeccion v-if="page.Body.revisar.length" titulo="Por revisar" nota="Tendrían lugar en el ranking, pero algún dato es extremo (ROE, crecimiento, FCF o P/E fuera de lo habitual). Se comprueban antes de incluirlas.">
+        <PanelTable :columnas="columnasScreening" :filas="page.Body.revisar" :ordenable="false" />
+      </PanelSeccion>
+
+      <PanelSeccion v-if="page.Body.sin_puntaje.length" :titulo="`Sin puntaje (${page.Body.sin_puntaje.length})`">
+        <ul>
+          <li v-for="e in page.Body.sin_puntaje" :key="e.simbolo"><b>{{ e.simbolo }}</b>: {{ e.motivo }}</li>
+        </ul>
+      </PanelSeccion>
+
+      <p class="muted">Precios: Yahoo Finance. Fundamentales: SEC (formularios 10-K y 10-Q). Sectores: clasificación GICS.</p>
     </div>
   </PageGate>
 </template>

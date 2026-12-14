@@ -77,14 +77,35 @@ func TestRangosConEmpates(t *testing.T) {
 	}
 }
 
+func TestAlertaPEBajoConFCFNegativo(t *testing.T) {
+	a := config.Default().Panel.Alerts
+	f := &filaScreening{n: map[string]float64{"PE": 6.4, "FCFYield": -0.006}, fechaPrecio: d(2026, 12, 3)}
+	if got := alertasDe(f, d(2026, 12, 3), a); !reflect.DeepEqual(got, []string{"P/E bajo con FCF negativo"}) {
+		t.Errorf("got %v", got)
+	}
+	f.n["FCFYield"] = 0.05
+	if got := alertasDe(f, d(2026, 12, 3), a); len(got) != 0 {
+		t.Errorf("got %v", got)
+	}
+}
+
+func TestDatosDudosos(t *testing.T) {
+	if DatosDudosos([]string{"acciones: promedio diluido", "precio desactualizado"}) || DatosDudosos(nil) {
+		t.Error("los avisos de acciones y de precio no hacen dudosa a la empresa")
+	}
+	if !DatosDudosos([]string{"precio desactualizado", "ROE > 100%"}) {
+		t.Error("un valor extremo sí")
+	}
+}
+
 func TestAlertasDeUnaEmpresa(t *testing.T) {
 	f := &filaScreening{n: map[string]float64{"PE": 2, "FCFYield": 0.3, "Crec_Ingresos_TTM": 1.5, "ROE": 0.5}, acciones: accionesDiluido, fechaPrecio: d(2026, 12, 2)}
 	got := alertasDe(f, d(2026, 12, 3), config.Default().Panel.Alerts)
-	want := []string{"P/E < 3x", "FCF yield > 25%", "crec. ingresos > 100%", "acciones: promedio diluido", "precio desactualizado"}
+	want := []string{"P/E < 5x", "FCF yield > 25%", "crec. ingresos > 100%", "acciones: promedio diluido", "precio desactualizado"}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("got %v", got)
 	}
-	if textoAlertas(want[:2]) != "P/E < 3x · FCF yield > 25%" {
+	if textoAlertas(want[:2]) != "P/E < 5x · FCF yield > 25%" {
 		t.Error("separador de alertas")
 	}
 }
@@ -413,5 +434,21 @@ func TestLosJSONNuncaLlevanNaN(t *testing.T) {
 	// round() de Python redondea el valor binario exacto: 2.675 es en realidad 2.67499999...
 	if got := *fp(2.675, 2); got != 2.67 {
 		t.Errorf("got %v", got)
+	}
+}
+
+func TestCAGRSinHistoriaCompletaNoSeMuestra(t *testing.T) {
+	d, fechas := datosReferencia(nil)
+	for i := 0; i < 20; i++ {
+		d.ajustado["B"][i] = nan
+	}
+	r := config.Default().Panel.Risk
+	r.MinSessions, r.MinHistoryShare = 5, 0.9
+	est, _, _ := estadisticasRiesgo(d, fechas, r)
+	for _, e := range est {
+		largo := e.Simbolo == "A"
+		if largo == esNaN(e.cagr) || largo == esNaN(e.sharpe) {
+			t.Errorf("%s: cagr = %v, sharpe = %v", e.Simbolo, e.cagr, e.sharpe)
+		}
 	}
 }

@@ -194,6 +194,15 @@ type panelResumen struct {
 	Sectores   int                  `json:"sectores"`
 	Sesiones   int                  `json:"sesiones"`
 	Top        []panelFilaScreening `json:"top"`
+	// Revisar son las empresas que estarían en el Top pero tienen datos extremos; quedan fuera del ranking hasta comprobarlas.
+	Revisar    []panelFilaScreening `json:"revisar"`
+	SinPuntaje []panelSinPuntaje    `json:"sin_puntaje"`
+}
+
+// panelSinPuntaje es una empresa del índice sin puntaje y el motivo.
+type panelSinPuntaje struct {
+	Simbolo string `json:"simbolo"`
+	Motivo  string `json:"motivo"`
 }
 
 type panelPuntoCalidadValor struct {
@@ -218,7 +227,8 @@ type panelScreening struct {
 	Puntos     []panelPuntoCalidadValor `json:"puntos"`
 	Top        []panelFilaScreening     `json:"top"`
 	PorSector  []panelSectorTop         `json:"por_sector"`
-	SinPuntaje []string                 `json:"sin_puntaje"`
+	SinPuntaje []panelSinPuntaje        `json:"sin_puntaje"`
+	Revisar    []panelFilaScreening     `json:"revisar"`
 }
 
 type panelPuntoRiesgo struct {
@@ -292,18 +302,53 @@ func cmpPtr(a, b *float64) float64 {
 	return x - y
 }
 
-func (p *panelData) resumen() panelResumen {
-	var top []panel.EmpresaJSON
+// sinPuntaje lista las empresas sin puntaje con la causa: sin capitalización, sin valor o sin calidad.
+func (p *panelData) sinPuntaje() []panelSinPuntaje {
+	out := []panelSinPuntaje{}
 	for _, e := range p.Empresas {
 		if e.Puntaje != nil {
+			continue
+		}
+		motivo := "faltan datos de valor y de calidad"
+		switch {
+		case e.Capitalizacion == nil:
+			motivo = "sin capitalización (varias clases de acciones o acciones inconsistentes)"
+		case e.Valor == nil:
+			motivo = "sin valor: faltan múltiplos válidos"
+		case e.Calidad == nil:
+			motivo = "sin calidad: faltan fundamentales"
+		}
+		out = append(out, panelSinPuntaje{e.Simbolo, motivo})
+	}
+	return out
+}
+
+// rankingLimpio devuelve las n primeras empresas sin datos extremos y, aparte, las de datos extremos que estaban por delante de la última.
+func rankingLimpio(con []panel.EmpresaJSON, n int) (top, revisar []panel.EmpresaJSON) {
+	for _, e := range con {
+		if len(top) == n {
+			break
+		}
+		if panel.DatosDudosos(e.Alertas) {
+			revisar = append(revisar, e)
+		} else {
 			top = append(top, e)
 		}
 	}
-	sort.SliceStable(top, func(i, j int) bool { return *top[i].Puntaje > *top[j].Puntaje })
-	if len(top) > 10 {
-		top = top[:10]
+	return top, revisar
+}
+
+func (p *panelData) resumen() panelResumen {
+	var con []panel.EmpresaJSON
+	for _, e := range p.Empresas {
+		if e.Puntaje != nil {
+			con = append(con, e)
+		}
 	}
-	r := panelResumen{FechaDatos: p.Meta.FechaDatos, Empresas: p.Meta.Empresas, ConPuntaje: p.Meta.ConPuntaje, Sectores: len(p.Meta.Sectores), Sesiones: len(p.Meta.Fechas), Top: filasScreening(top)}
+	sort.SliceStable(con, func(i, j int) bool { return *con[i].Puntaje > *con[j].Puntaje })
+	top, revisar := rankingLimpio(con, 10)
+	r := panelResumen{FechaDatos: p.Meta.FechaDatos, Empresas: p.Meta.Empresas, ConPuntaje: p.Meta.ConPuntaje, Sectores: len(p.Meta.Sectores), Sesiones: len(p.Meta.Fechas),
+		Top: filasScreening(top), Revisar: filasScreening(revisar), SinPuntaje: p.sinPuntaje()}
 	if len(p.Meta.Fechas) > 0 {
 		r.Desde = p.Meta.Fechas[0]
 	}
@@ -312,27 +357,21 @@ func (p *panelData) resumen() panelResumen {
 
 func (p *panelData) screening() panelScreening {
 	con := []panel.EmpresaJSON{}
-	var sin []string
 	for _, e := range p.Empresas {
 		if e.Puntaje != nil {
 			con = append(con, e)
-		} else {
-			sin = append(sin, e.Simbolo)
 		}
 	}
 	sort.SliceStable(con, func(i, j int) bool { return *con[i].Puntaje > *con[j].Puntaje })
-	s := panelScreening{Parametros: parametros(p.Meta), Sectores: p.Meta.Sectores, FechaDatos: p.Meta.FechaDatos, ConPuntaje: len(con), SinPuntaje: sin}
-	if s.SinPuntaje == nil {
-		s.SinPuntaje = []string{}
-	}
+	s := panelScreening{Parametros: parametros(p.Meta), Sectores: p.Meta.Sectores, FechaDatos: p.Meta.FechaDatos, ConPuntaje: len(con), SinPuntaje: p.sinPuntaje()}
 	s.Puntos = []panelPuntoCalidadValor{}
 	for _, e := range con {
 		if e.Calidad != nil && e.Valor != nil {
 			s.Puntos = append(s.Puntos, panelPuntoCalidadValor{e.Simbolo, e.Nombre, e.Sector, e.Valor, e.Calidad})
 		}
 	}
-	top := con[:min(p.Meta.Parametros.TopGeneral, len(con))]
-	s.Top = filasScreening(top)
+	top, revisar := rankingLimpio(con, p.Meta.Parametros.TopGeneral)
+	s.Top, s.Revisar = filasScreening(top), filasScreening(revisar)
 	s.PorSector = []panelSectorTop{}
 	for _, sector := range p.Meta.Sectores {
 		var d []panel.EmpresaJSON

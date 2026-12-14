@@ -26,11 +26,11 @@ const fila = (simbolo, extra = {}) => ({ rank: 1, simbolo, nombre: `${simbolo} I
 const parametros = { peso_calidad: 0.5, peso_valor: 0.5, grupos_calidad: ['Rentabilidad'], grupos_valor: ['Múltiplos'], tasa_libre_riesgo: 0.0425, dias_bolsa_anio: 252, min_sesiones: 252, umbral_alerta_diaria: 0.4, top_general: 2, top_por_sector: 1, cantidad_extremos: 2 };
 
 const cuerpos = {
-  'data/panel.json': { fecha_datos: '2026-12-03', desde: '2021-12-06', empresas: 500, con_puntaje: 491, sectores: 11, sesiones: 1250, top: [fila('AAA'), fila('BBB')] },
+  'data/panel.json': { fecha_datos: '2026-12-03', desde: '2021-12-06', empresas: 500, con_puntaje: 491, sectores: 11, sesiones: 1250, top: [fila('AAA'), fila('BBB')], revisar: [fila('SND')], sin_puntaje: [{ simbolo: 'V', motivo: 'sin valor: faltan múltiplos válidos' }] },
   'data/panel-screening.json': {
     parametros, sectores: ['Tech'], fecha_datos: '2026-12-03', con_puntaje: 2,
     puntos: [{ simbolo: 'AAA', nombre: 'AAA Inc', sector: 'Tech', valor: 60, calidad: 80 }], top: [fila('AAA'), fila('BBB')],
-    por_sector: [{ sector: 'Tech', total: 75, filas: [fila('AAA')] }], sin_puntaje: ['CCC', 'DDD'],
+    por_sector: [{ sector: 'Tech', total: 75, filas: [fila('AAA')] }], sin_puntaje: [{ simbolo: 'CCC', motivo: 'sin capitalización' }, { simbolo: 'DDD', motivo: 'sin valor' }], revisar: [],
   },
   'data/panel-riesgo.json': {
     parametros, sectores: ['Tech'], fecha_datos: '2026-12-03', empresas: 500, referencia: { nombre: 'S&P 500 (^GSPC)', tasa_libre: 0.0425, fuente_tasa: '^IRX, promedio del período' },
@@ -147,7 +147,8 @@ describe('vistas del Panel SP500', () => {
     expect(w.text()).toContain('Top 2 global');
     expect(w.text()).toContain('Tech · top 1 de 75');
     expect(w.text()).toContain('Sin puntaje (2)');
-    expect(w.text()).toContain('CCC, DDD');
+    expect(w.text()).toContain('CCC: sin capitalización');
+    expect(w.text()).toContain('DDD: sin valor');
     expect(plotly.react).toHaveBeenCalledTimes(1);
     expect(plotly.react.mock.calls[0][1][0].name).toBe('Tech');
   });

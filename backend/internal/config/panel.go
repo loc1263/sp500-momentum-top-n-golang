@@ -58,6 +58,7 @@ type PanelAlerts struct {
 	FCFYieldMax      float64 `toml:"fcf_yield_max" json:"fcf_yield_max"`
 	RevenueGrowthMax float64 `toml:"revenue_growth_max" json:"revenue_growth_max"`
 	ROEMax           float64 `toml:"roe_max" json:"roe_max"`
+	PELowFCFNeg      float64 `toml:"pe_low_fcf_negative" json:"pe_low_fcf_negative"`
 }
 
 type PanelRisk struct {
@@ -67,6 +68,7 @@ type PanelRisk struct {
 	RiskFreeFixed       float64 `toml:"risk_free_fixed" json:"risk_free_fixed"`
 	TradingDaysYear     int     `toml:"trading_days_year" json:"trading_days_year"`
 	MinSessions         int     `toml:"min_sessions" json:"min_sessions"`
+	MinHistoryShare     float64 `toml:"min_history_share" json:"min_history_share"`
 	DailyAlertThreshold float64 `toml:"daily_alert_threshold" json:"daily_alert_threshold"`
 	ExtremesCount       int     `toml:"extremes_count" json:"extremes_count"`
 }

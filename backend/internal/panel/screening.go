@@ -207,6 +207,9 @@ func alertasDe(f *filaScreening, maxFecha time.Time, a config.PanelAlerts) []str
 	if pe > 0 && pe < a.PEMin {
 		out = append(out, fmt.Sprintf("P/E < %gx", a.PEMin))
 	}
+	if pe > 0 && pe < a.PELowFCFNeg && f.n["FCFYield"] < 0 {
+		out = append(out, "P/E bajo con FCF negativo")
+	}
 	if f.n["FCFYield"] > a.FCFYieldMax {
 		out = append(out, "FCF yield > "+porcentaje(a.FCFYieldMax))
 	}
@@ -226,6 +229,16 @@ func alertasDe(f *filaScreening, maxFecha time.Time, a config.PanelAlerts) []str
 		out = append(out, "precio desactualizado")
 	}
 	return out
+}
+
+// DatosDudosos indica si alguna alerta es un valor extremo (y no un aviso de acciones o de precio): esa empresa no debe encabezar un ranking.
+func DatosDudosos(alertas []string) bool {
+	for _, a := range alertas {
+		if !alertasInformativas[a] && a != "precio desactualizado" {
+			return true
+		}
+	}
+	return false
 }
 
 func textoAlertas(a []string) string { return strings.Join(a, " · ") }
