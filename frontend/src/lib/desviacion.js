@@ -20,10 +20,19 @@ export const claveZ = (etf) => (etf ? 'z_log' : 'z');
 // Horizontes del canal en años; el de 10 es el completo y los demás usan solo las últimas sesiones con su propia regresión.
 export const HORIZONTES = [10, 5, 3, 1];
 
+// Sesiones que pide cada horizonte (las mismas del backend); con menos historia el canal se recorta y su z repite el de otro horizonte.
+const SESIONES = { 10: 2500, 5: 1250, 3: 750, 1: 250 };
+
+// Un instrumento sin historia suficiente para el horizonte h no cuenta como señal en ese horizonte.
+export const historiaCorta = (r, h) => r.sesiones < SESIONES[h];
+
+// Señal -3σ válida: z en la banda inferior y con la historia que pide el horizonte.
+export const senal = (r, h) => !historiaCorta(r, h) && datosCaja(r, h).z <= -3;
+
 // Filas que cumplen los filtros de la tabla; sig es '', 'c10', 'c5', 'c3', 'c1' o 'any'.
 export function filtrar(rows, f) {
   const q = (f.q || '').trim().toLowerCase();
-  const sig = (r) => (f.sig === 'any' ? HORIZONTES.some((h) => datosCaja(r, h).z <= -3) : /^c\d+$/.test(f.sig) ? datosCaja(r, Number(f.sig.slice(1))).z <= -3 : true);
+  const sig = (r) => (f.sig === 'any' ? HORIZONTES.some((h) => senal(r, h)) : /^c\d+$/.test(f.sig) ? senal(r, Number(f.sig.slice(1))) : true);
   return rows.filter(
     (r) =>
       (!q || r.ticker.toLowerCase().includes(q) || r.name.toLowerCase().includes(q)) &&
@@ -126,7 +135,7 @@ export const textoNumerico = (r, k) => fmt(r[k], k === 'mcap_bn' || k.includes('
 
 // Datos de la caja de un canal de h años (10, 5, 3 o 1) para una fila.
 export function datosCaja(r, h) {
-  if (h === 10) return { z: r.z, banda: r.banda, pendiente: r.slope_yr_pct, m3: r.m3, m4: r.m4, bajista: r.bajista, corta: r.historia_corta };
+  if (h === 10) return { z: r.z, banda: r.banda, pendiente: r.slope_yr_pct, m3: r.m3, m4: r.m4, bajista: r.bajista, corta: historiaCorta(r, 10) };
   const sufijo = String(h);
   return {
     z: r[`z${sufijo}`],
@@ -135,6 +144,6 @@ export function datosCaja(r, h) {
     m3: r[`m3_${sufijo}`],
     m4: r[`m4_${sufijo}`],
     bajista: r[`slope${sufijo}_yr_pct`] < 0,
-    corta: false,
+    corta: historiaCorta(r, h),
   };
 }

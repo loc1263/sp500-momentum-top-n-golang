@@ -4,7 +4,7 @@
 // Fecha: 2026-12-01
 
 import { describe, expect, it } from 'vitest';
-import { claseBanda, claseCelda, claveZ, columnas, datosCaja, filtrar, fmt, ordenar, recortar, svgCanal, textoNumerico, zbar } from './desviacion.js';
+import { claseBanda, claseCelda, claveZ, columnas, datosCaja, filtrar, fmt, historiaCorta, ordenar, senal, recortar, svgCanal, textoNumerico, zbar } from './desviacion.js';
 
 const fila = (o) => ({ ticker: 'AAA', name: 'Alfa', sector: 'Tech', banda: '-1σ a +1σ', z: 0, z5: 0, bajista: false, slope5_yr_pct: 1, ...o });
 const rows = [
@@ -33,6 +33,16 @@ describe('desviacion.js', () => {
     expect(t({ sig: 'any' })).toEqual(['AAA', 'BBB']);
     expect(t({ alcista10: true })).toEqual(['AAA', 'CCC']);
     expect(t({ alcista5: true })).toEqual(['AAA', 'BBB']);
+  });
+
+  it('no cuenta como señal el horizonte que la historia no alcanza', () => {
+    const corta = fila({ ticker: 'GEV', z: -3.7, z5: -3.7, z3: -3.7, z1: -3.7, sesiones: 681 });
+    expect(historiaCorta(corta, 10)).toBe(true);
+    expect(historiaCorta(corta, 1)).toBe(false);
+    expect([senal(corta, 10), senal(corta, 5), senal(corta, 3), senal(corta, 1)]).toEqual([false, false, false, true]);
+    expect(filtrar([corta], { sig: 'c10' })).toEqual([]);
+    expect(filtrar([corta], { sig: 'any' })).toHaveLength(1);
+    expect(datosCaja(corta, 5).corta).toBe(true);
   });
 
   it('ordena dejando los nulos al final en ambos sentidos', () => {
@@ -100,7 +110,7 @@ describe('desviacion.js', () => {
   });
 
   it('datosCaja elige los datos del canal de 10 o de 5 años', () => {
-    const r = { z: 1, z5: 2, banda: 'a', banda5: 'b', slope_yr_pct: 3, slope5_yr_pct: -4, m3: 10, m3_5: 11, m4: 5, m4_5: 6, bajista: false, historia_corta: true };
+    const r = { z: 1, z5: 2, banda: 'a', banda5: 'b', slope_yr_pct: 3, slope5_yr_pct: -4, m3: 10, m3_5: 11, m4: 5, m4_5: 6, bajista: false, sesiones: 2000 };
     expect(datosCaja(r, 10)).toEqual({ z: 1, banda: 'a', pendiente: 3, m3: 10, m4: 5, bajista: false, corta: true });
     expect(datosCaja(r, 5)).toEqual({ z: 2, banda: 'b', pendiente: -4, m3: 11, m4: 6, bajista: true, corta: false });
     const r3 = { z3: -3.2, banda3: 'c', slope3_yr_pct: 7, m3_3: 21, m4_3: 16, z1: 0.5, banda1: 'd', slope1_yr_pct: -1, m3_1: 31, m4_1: 26 };

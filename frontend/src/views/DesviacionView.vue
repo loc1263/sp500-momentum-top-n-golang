@@ -9,7 +9,7 @@ import Pager from '../components/Pager.vue';
 import { useColumnasEstables } from '../composables/useColumnasEstables.js';
 import { usePage } from '../composables/usePage.js';
 import { htmlLimpio } from '../lib/sanitize.js';
-import { BANDAS, PAG, claseBanda, claseCelda, claveZ, columnas, datosCaja, filtrar, fmt, HORIZONTES, ordenar, svgCanal, textoNumerico, zbar } from '../lib/desviacion.js';
+import { BANDAS, PAG, claseBanda, claseCelda, claveZ, columnas, datosCaja, filtrar, fmt, historiaCorta, HORIZONTES, ordenar, senal, svgCanal, textoNumerico, zbar } from '../lib/desviacion.js';
 import { fetchJSON } from '../lib/fetch-json.js';
 
 const { page, state: estadoPagina } = usePage('desviacion');
@@ -38,14 +38,19 @@ const visibles = computed(() => filas.value.slice(pagina.value * PAG, (pagina.va
 const filaSel = computed(() => U.value?.rows.find((x) => x.ticker === sel.value));
 
 const zk = computed(() => claveZ(etf.value));
-const barata = computed(() => U.value.rows.reduce((a, b) => (b[zk.value] < a[zk.value] ? b : a), U.value.rows[0]));
-const c10 = computed(() => U.value.rows.filter((r) => r.z <= -3));
-const c5 = computed(() => U.value.rows.filter((r) => r.z5 <= -3));
-const c3 = computed(() => U.value.rows.filter((r) => r.z3 <= -3));
-const c1 = computed(() => U.value.rows.filter((r) => r.z1 <= -3));
-const cualquiera = computed(() => U.value.rows.filter((r) => HORIZONTES.some((h) => datosCaja(r, h).z <= -3)));
+const completas = computed(() => {
+  const ok = U.value.rows.filter((r) => !historiaCorta(r, 10));
+  return ok.length ? ok : U.value.rows;
+});
+const barata = computed(() => completas.value.reduce((a, b) => (b[zk.value] < a[zk.value] ? b : a), completas.value[0]));
+const cortas = computed(() => U.value.rows.filter((r) => historiaCorta(r, 10)).length);
+const c10 = computed(() => U.value.rows.filter((r) => senal(r, 10)));
+const c5 = computed(() => U.value.rows.filter((r) => senal(r, 5)));
+const c3 = computed(() => U.value.rows.filter((r) => senal(r, 3)));
+const c1 = computed(() => U.value.rows.filter((r) => senal(r, 1)));
+const cualquiera = computed(() => U.value.rows.filter((r) => HORIZONTES.some((h) => senal(r, h))));
 const tarjetas = computed(() => [
-  ['', 'Universo analizado', U.value.rows.length, `${noun.value} con historia suficiente`],
+  ['', 'Universo analizado', U.value.rows.length, `${noun.value} con historia suficiente${cortas.value ? `; ${cortas.value} con historia corta no cuentan en los horizontes que no alcanzan` : ''}`],
   ['c10', '-3σ a 10 años', c10.value.length, `${noun.value} tocando la banda inferior`],
   ['c5', '-3σ a 5 años', c5.value.length, `${noun.value} tocando la banda inferior`],
   ['c3', '-3σ a 3 años', c3.value.length, `${noun.value} tocando la banda inferior`],
