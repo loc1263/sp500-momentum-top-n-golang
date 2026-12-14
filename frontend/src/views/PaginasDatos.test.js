@@ -126,7 +126,7 @@ describe('EvaluadorView', () => {
     expect(w.findAll('tbody tr[data-row]').map((t) => t.text())).toEqual(['Beta']);
     expect(w.find('th.cat').attributes('title')).toBe('Rentabilidad');
     expect(w.find('th.cat .hint').attributes('title')).toBe('ROE y márgenes');
-    expect(w.find('a.btn').attributes('download')).toBe('evaluador-2026-12-03.xlsx');
+    expect(w.find('a.btn').attributes('download')).toBe('Evaluador-Analisis-Fundamental-20261203.xlsx');
   });
 
   it('cambiar de mercado y marcar «Sólida» filtra las filas', async () => {
