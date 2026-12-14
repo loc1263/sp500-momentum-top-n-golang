@@ -617,7 +617,7 @@
   "t": "suministra",
   "o_cik": 2488,
   "d_cik": 1709048,
-  "p": 1,
+  "p": -2,
   "informes": 3,
   "bilateral": false,
   "fuertes": 0,
@@ -655,8 +655,8 @@
   "t": "compite",
   "o_cik": 2488,
   "d_cik": 1645590,
-  "p": 2,
-  "informes": 2,
+  "p": 1,
+  "informes": 1,
   "bilateral": false,
   "fuertes": 0,
   "ultima": "2024-12-19",
@@ -666,14 +666,6 @@
     "form": "10-K",
     "fecha": "2024-12-19",
     "url": "https://www.sec.gov/Archives/edgar/data/1645590/000164559024000139/hpe-20241031.htm",
-    "frase": "In some instances, our single-source suppliers (e.g., Intel and AMD as suppliers of certain x86 processors) are also the single-source suppliers for the entire market; disruptions with these suppliers would result in industry-wide dislocations and therefore would not disproportionately disadvantage us relative to our competitors.",
-    "fuerte": false
-   },
-   {
-    "doc": "HPE",
-    "form": "10-K",
-    "fecha": "2023-12-22",
-    "url": "https://www.sec.gov/Archives/edgar/data/1645590/000164559023000117/hpe-20231031.htm",
     "frase": "In some instances, our single-source suppliers (e.g., Intel and AMD as suppliers of certain x86 processors) are also the single-source suppliers for the entire market; disruptions with these suppliers would result in industry-wide dislocations and therefore would not disproportionately disadvantage us relative to our competitors.",
     "fuerte": false
    }
@@ -747,7 +739,7 @@
   "t": "suministra",
   "o_cik": 2488,
   "d_cik": 50863,
-  "p": -1,
+  "p": -4,
   "informes": 3,
   "bilateral": false,
   "fuertes": 0,
@@ -1097,10 +1089,10 @@
   "t": "suministra",
   "o_cik": 1047127,
   "d_cik": 1730168,
-  "p": 5,
-  "informes": 3,
+  "p": 4,
+  "informes": 2,
   "bilateral": false,
-  "fuertes": 3,
+  "fuertes": 2,
   "ultima": "2025-12-18",
   "ev": [
    {
@@ -1116,14 +1108,6 @@
     "form": "10-K",
     "fecha": "2024-12-20",
     "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016824000139/avgo-20241103.htm",
-    "frase": "We use third-party contract manufacturers for a significant majority of our assembly and test operations, including TSMC, Advanced Semiconductor Engineering, Inc., Foxconn Technology Group, Amkor Technology, Inc. and Siliconware Precision Industries Co., Ltd.",
-    "fuerte": true
-   },
-   {
-    "doc": "AVGO",
-    "form": "10-K",
-    "fecha": "2023-12-14",
-    "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016823000096/avgo-20231029.htm",
     "frase": "We use third-party contract manufacturers for a significant majority of our assembly and test operations, including TSMC, Advanced Semiconductor Engineering, Inc., Foxconn Technology Group, Amkor Technology, Inc. and Siliconware Precision Industries Co., Ltd.",
     "fuerte": true
    }
@@ -1755,8 +1739,16 @@
   "informes": 3,
   "bilateral": false,
   "fuertes": 3,
-  "ultima": "2025-12-18",
+  "ultima": "2026-12-14",
   "ev": [
+   {
+    "doc": "HPE",
+    "form": "10-K",
+    "fecha": "2026-12-14",
+    "url": "https://www.sec.gov/Archives/edgar/data/1645590/000164559026000100/hpe-20261031.htm",
+    "frase": "Our primary competitors are technology vendors, such as Cisco Systems, Inc., Arista Networks Inc, Nokia Corporation, Huawei Technologies Co.",
+    "fuerte": true
+   },
    {
     "doc": "HPE",
     "form": "10-K",
@@ -1771,14 +1763,6 @@
     "fecha": "2024-12-19",
     "url": "https://www.sec.gov/Archives/edgar/data/1645590/000164559024000139/hpe-20241031.htm",
     "frase": "Our primary competitors are technology vendors, such as Cisco Systems, Inc., Extreme Networks, Inc., Arista Networks Inc, Palo Alto Networks, Fortinet, Juniper Networks, Ruckus Networks, and Ubiquiti and networking-as-a-service vendors such as Nile and Meter.",
-    "fuerte": true
-   },
-   {
-    "doc": "HPE",
-    "form": "10-K",
-    "fecha": "2023-12-22",
-    "url": "https://www.sec.gov/Archives/edgar/data/1645590/000164559023000117/hpe-20231031.htm",
-    "frase": "Our primary competitors are technology vendors, such as Cisco Systems, Inc., Extreme Networks, Inc., Arista Networks Inc, Palo Alto Networks, Fortinet, and Juniper Networks, Inc.",
     "fuerte": true
    }
   ]
@@ -2405,7 +2389,7 @@
   "t": "suministra",
   "o_cik": 937966,
   "d_cik": 1046179,
-  "p": 5,
+  "p": 1,
   "informes": 2,
   "bilateral": false,
   "fuertes": 2,
@@ -2433,44 +2417,6 @@
     "fecha": "2024-02-14",
     "url": "https://www.sec.gov/Archives/edgar/data/937966/000093796624000008/asml-20231231.htm",
     "frase": "In 2012, we issued shares to three key customers – Intel, TSMC and Samsung – as part of the customer co- investment program (CCIP) to accelerate ASML’s development of EUV.",
-    "fuerte": true
-   }
-  ]
- },
- {
-  "o": "AVGO",
-  "d": "AAPL",
-  "t": "suministra",
-  "o_cik": 1730168,
-  "d_cik": 320193,
-  "p": 2,
-  "informes": 1,
-  "bilateral": false,
-  "fuertes": 1,
-  "ultima": "2023-12-14",
-  "ev": [
-   {
-    "doc": "AVGO",
-    "form": "10-K",
-    "fecha": "2023-12-14",
-    "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016823000096/avgo-20231029.htm",
-    "frase": "We believe aggregate sales to Apple Inc., through all channels, accounted for approximately 20% of our net revenue for each of fiscal years 2023 and 2022.",
-    "fuerte": true
-   },
-   {
-    "doc": "AVGO",
-    "form": "10-K",
-    "fecha": "2023-12-14",
-    "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016823000096/avgo-20231029.htm",
-    "frase": "We believe aggregate sales, through all channels, to Apple and our top five end customers, accounted for approximately 20% and 35% of our net revenue for fiscal year 2023, respectively.",
-    "fuerte": true
-   },
-   {
-    "doc": "AVGO",
-    "form": "10-K",
-    "fecha": "2023-12-14",
-    "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016823000096/avgo-20231029.htm",
-    "frase": "We believe aggregate sales to Apple Inc., through all channels, accounted for approximately 20% of our net revenue for each of fiscal years 2023 and 2022.",
     "fuerte": true
    }
   ]
@@ -2543,12 +2489,20 @@
   "t": "compite",
   "o_cik": 1730168,
   "d_cik": 936395,
-  "p": 2,
-  "informes": 1,
+  "p": 4,
+  "informes": 2,
   "bilateral": false,
-  "fuertes": 1,
-  "ultima": "2025-12-12",
+  "fuertes": 2,
+  "ultima": "2026-12-11",
   "ev": [
+   {
+    "doc": "CIEN",
+    "form": "10-K",
+    "fecha": "2026-12-11",
+    "url": "https://www.sec.gov/Archives/edgar/data/936395/000162828026078523/cien-20261031.htm",
+    "frase": "As we expand our interconnects offering for applications inside and around the data center, we expect to increasingly compete with additional companies, including Marvell Technology, Credo Technology Group, and Broadcom, as well as other suppliers of optical and electrical interconnect products and components.",
+    "fuerte": true
+   },
    {
     "doc": "CIEN",
     "form": "10-K",
@@ -2649,7 +2603,7 @@
   "t": "suministra",
   "o_cik": 1730168,
   "d_cik": 1571996,
-  "p": 1,
+  "p": 0,
   "informes": 1,
   "bilateral": false,
   "fuertes": 0,
@@ -2723,7 +2677,7 @@
   "t": "suministra",
   "o_cik": 1730168,
   "d_cik": 1137789,
-  "p": 4,
+  "p": 1,
   "informes": 3,
   "bilateral": false,
   "fuertes": 0,
@@ -2761,8 +2715,8 @@
   "t": "compite",
   "o_cik": 1730168,
   "d_cik": 1046179,
-  "p": 3,
-  "informes": 3,
+  "p": 2,
+  "informes": 2,
   "bilateral": false,
   "fuertes": 0,
   "ultima": "2025-12-18",
@@ -2782,14 +2736,6 @@
     "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016824000139/avgo-20241103.htm",
     "frase": "However, TSMC also fabricates wafers for other companies, including some of our competitors, and could choose or be required to prioritize capacity for other customers or reduce or eliminate deliveries to us on short notice.",
     "fuerte": false
-   },
-   {
-    "doc": "AVGO",
-    "form": "10-K",
-    "fecha": "2023-12-14",
-    "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016823000096/avgo-20231029.htm",
-    "frase": "However, TSMC also fabricates wafers for other companies, including some of our competitors, and could choose or be required to prioritize capacity for other customers or reduce or eliminate deliveries to us on short notice.",
-    "fuerte": false
    }
   ]
  },
@@ -2799,7 +2745,7 @@
   "t": "suministra",
   "o_cik": 1664703,
   "d_cik": 4904,
-  "p": 3,
+  "p": 1,
   "informes": 2,
   "bilateral": false,
   "fuertes": 0,
@@ -2989,10 +2935,10 @@
   "t": "compite",
   "o_cik": 813672,
   "d_cik": 883241,
-  "p": 8,
-  "informes": 3,
+  "p": 7,
+  "informes": 2,
   "bilateral": true,
-  "fuertes": 3,
+  "fuertes": 2,
   "ultima": "2026-02-19",
   "ev": [
    {
@@ -3014,14 +2960,6 @@
    {
     "doc": "SNPS",
     "form": "10-K",
-    "fecha": "2023-12-12",
-    "url": "https://www.sec.gov/Archives/edgar/data/883241/000088324123000019/snps-20231031.htm",
-    "frase": "Our competitors include EDA vendors that offer varying ranges of products and services, such as Cadence Design Systems, Inc. and Siemens EDA.",
-    "fuerte": true
-   },
-   {
-    "doc": "SNPS",
-    "form": "10-K",
     "fecha": "2024-12-19",
     "url": "https://www.sec.gov/Archives/edgar/data/883241/000088324124000024/snps-20241031.htm",
     "frase": "Within our Design IP segment, Synopsys competes against numerous other IP providers, including Cadence Design Systems, Inc., and our customers' internally developed IP.",
@@ -3034,14 +2972,6 @@
     "url": "https://www.sec.gov/Archives/edgar/data/883241/000088324124000024/snps-20241031.htm",
     "frase": "In our Design Automation segment, we compete against EDA vendors that offer a variety of products and services, such as Cadence Design Systems, Inc. and Siemens EDA.",
     "fuerte": false
-   },
-   {
-    "doc": "SNPS",
-    "form": "10-K",
-    "fecha": "2023-12-12",
-    "url": "https://www.sec.gov/Archives/edgar/data/883241/000088324123000019/snps-20231031.htm",
-    "frase": "Within our Design IP segment, Synopsys competes against numerous other IP providers, including Cadence Design Systems, Inc., and our customers' internally developed IP.",
-    "fuerte": false
    }
   ]
  },
@@ -3051,12 +2981,20 @@
   "t": "compite",
   "o_cik": 936395,
   "d_cik": 1807794,
-  "p": 2,
-  "informes": 1,
+  "p": 4,
+  "informes": 2,
   "bilateral": false,
-  "fuertes": 1,
-  "ultima": "2025-12-12",
+  "fuertes": 2,
+  "ultima": "2026-12-11",
   "ev": [
+   {
+    "doc": "CIEN",
+    "form": "10-K",
+    "fecha": "2026-12-11",
+    "url": "https://www.sec.gov/Archives/edgar/data/936395/000162828026078523/cien-20261031.htm",
+    "frase": "As we expand our interconnects offering for applications inside and around the data center, we expect to increasingly compete with additional companies, including Marvell Technology, Credo Technology Group, and Broadcom, as well as other suppliers of optical and electrical interconnect products and components.",
+    "fuerte": true
+   },
    {
     "doc": "CIEN",
     "form": "10-K",
@@ -3077,8 +3015,16 @@
   "informes": 3,
   "bilateral": false,
   "fuertes": 3,
-  "ultima": "2025-12-12",
+  "ultima": "2026-12-11",
   "ev": [
+   {
+    "doc": "CIEN",
+    "form": "10-K",
+    "fecha": "2026-12-11",
+    "url": "https://www.sec.gov/Archives/edgar/data/936395/000162828026078523/cien-20261031.htm",
+    "frase": "Our competitors include Nokia, Huawei, Cisco, Hewlett Packard Enterprise, and ZTE.",
+    "fuerte": true
+   },
    {
     "doc": "CIEN",
     "form": "10-K",
@@ -3098,10 +3044,10 @@
    {
     "doc": "CIEN",
     "form": "10-K",
-    "fecha": "2023-12-15",
-    "url": "https://www.sec.gov/Archives/edgar/data/936395/000093639523000044/cien-20231028.htm",
-    "frase": "Our competitors include Nokia, Huawei (as defined below), Cisco, Juniper Networks, and ZTE.",
-    "fuerte": true
+    "fecha": "2026-12-11",
+    "url": "https://www.sec.gov/Archives/edgar/data/936395/000162828026078523/cien-20261031.htm",
+    "frase": "Competitors for our Blue Planet Automation Software include Cisco, Nokia, Amdocs, ServiceNow, Netcracker, and Ericsson.",
+    "fuerte": false
    },
    {
     "doc": "CIEN",
@@ -3118,14 +3064,6 @@
     "url": "https://www.sec.gov/Archives/edgar/data/936395/000093639524000044/cien-20241102.htm",
     "frase": "Competitors for our Blue Planet Automation Software include Cisco, Nokia, Amdocs, ServiceNow, Netcracker, and Ericsson.",
     "fuerte": false
-   },
-   {
-    "doc": "CIEN",
-    "form": "10-K",
-    "fecha": "2023-12-15",
-    "url": "https://www.sec.gov/Archives/edgar/data/936395/000093639523000044/cien-20231028.htm",
-    "frase": "As a result, some of our competitors, both large and small, have chosen to rely upon component and module technology developed by and procured from third-party providers, including NTT Electronics, Marvell Technology Group and Cisco.",
-    "fuerte": false
    }
   ]
  },
@@ -3135,12 +3073,20 @@
   "t": "compite",
   "o_cik": 936395,
   "d_cik": 1645590,
-  "p": 2,
-  "informes": 1,
+  "p": 4,
+  "informes": 2,
   "bilateral": false,
-  "fuertes": 1,
-  "ultima": "2025-12-12",
+  "fuertes": 2,
+  "ultima": "2026-12-11",
   "ev": [
+   {
+    "doc": "CIEN",
+    "form": "10-K",
+    "fecha": "2026-12-11",
+    "url": "https://www.sec.gov/Archives/edgar/data/936395/000162828026078523/cien-20261031.htm",
+    "frase": "Our competitors include Nokia, Huawei, Cisco, Hewlett Packard Enterprise, and ZTE.",
+    "fuerte": true
+   },
    {
     "doc": "CIEN",
     "form": "10-K",
@@ -3160,9 +3106,17 @@
   "p": 5,
   "informes": 3,
   "bilateral": false,
-  "fuertes": 2,
-  "ultima": "2025-12-12",
+  "fuertes": 3,
+  "ultima": "2026-12-11",
   "ev": [
+   {
+    "doc": "CIEN",
+    "form": "10-K",
+    "fecha": "2026-12-11",
+    "url": "https://www.sec.gov/Archives/edgar/data/936395/000162828026078523/cien-20261031.htm",
+    "frase": "As we expand our interconnects offering for applications inside and around the data center, we expect to increasingly compete with additional companies, including Marvell Technology, Credo Technology Group, and Broadcom, as well as other suppliers of optical and electrical interconnect products and components.",
+    "fuerte": true
+   },
    {
     "doc": "CIEN",
     "form": "10-K",
@@ -3178,14 +3132,6 @@
     "url": "https://www.sec.gov/Archives/edgar/data/936395/000093639524000044/cien-20241102.htm",
     "frase": "These competitors include Infinera, Ribbon Communications, Marvell Technology Group, and Adtran.",
     "fuerte": true
-   },
-   {
-    "doc": "CIEN",
-    "form": "10-K",
-    "fecha": "2023-12-15",
-    "url": "https://www.sec.gov/Archives/edgar/data/936395/000093639523000044/cien-20231028.htm",
-    "frase": "As a result, some of our competitors, both large and small, have chosen to rely upon component and module technology developed by and procured from third-party providers, including NTT Electronics, Marvell Technology Group and Cisco.",
-    "fuerte": false
    }
   ]
  },
@@ -3195,12 +3141,20 @@
   "t": "compite",
   "o_cik": 936395,
   "d_cik": 1373715,
-  "p": 2,
-  "informes": 2,
+  "p": 3,
+  "informes": 3,
   "bilateral": false,
   "fuertes": 0,
-  "ultima": "2025-12-12",
+  "ultima": "2026-12-11",
   "ev": [
+   {
+    "doc": "CIEN",
+    "form": "10-K",
+    "fecha": "2026-12-11",
+    "url": "https://www.sec.gov/Archives/edgar/data/936395/000162828026078523/cien-20261031.htm",
+    "frase": "Competitors for our Blue Planet Automation Software include Cisco, Nokia, Amdocs, ServiceNow, Netcracker, and Ericsson.",
+    "fuerte": false
+   },
    {
     "doc": "CIEN",
     "form": "10-K",
@@ -3625,7 +3579,7 @@
   "t": "suministra",
   "o_cik": 26172,
   "d_cik": 1144879,
-  "p": 1,
+  "p": 0,
   "informes": 1,
   "bilateral": false,
   "fuertes": 0,
@@ -4117,7 +4071,7 @@
   "t": "suministra",
   "o_cik": 1769628,
   "d_cik": 1839341,
-  "p": 8,
+  "p": 3,
   "informes": 3,
   "bilateral": false,
   "fuertes": 2,
@@ -4325,8 +4279,24 @@
   "informes": 3,
   "bilateral": false,
   "fuertes": 3,
-  "ultima": "2025-12-18",
+  "ultima": "2026-12-14",
   "ev": [
+   {
+    "doc": "HPE",
+    "form": "10-K",
+    "fecha": "2026-12-14",
+    "url": "https://www.sec.gov/Archives/edgar/data/1645590/000164559026000100/hpe-20261031.htm",
+    "frase": "Our primary competitors are technology vendors, such as Cisco Systems, Inc., Arista Networks Inc, Nokia Corporation, Huawei Technologies Co.",
+    "fuerte": true
+   },
+   {
+    "doc": "HPE",
+    "form": "10-K",
+    "fecha": "2026-12-14",
+    "url": "https://www.sec.gov/Archives/edgar/data/1645590/000164559026000100/hpe-20261031.htm",
+    "frase": "The market for AI and enterprise data center infrastructure is characterized by data-intensive, high-performance supercomputing, analytics, and exascale compute solutions, which are characterized by rapid and ongoing technological innovation. •Our primary competitors in data center infrastructure are technology vendors, such as Dell Technologies Inc., Super Micro Computer, Inc., Cisco Systems, Inc., and Lenovo Group Ltd.",
+    "fuerte": true
+   },
    {
     "doc": "HPE",
     "form": "10-K",
@@ -4357,22 +4327,6 @@
     "fecha": "2024-12-19",
     "url": "https://www.sec.gov/Archives/edgar/data/1645590/000164559024000139/hpe-20241031.htm",
     "frase": "Our primary competitors are technology vendors, such as Cisco Systems, Inc., Extreme Networks, Inc., Arista Networks Inc, Palo Alto Networks, Fortinet, Juniper Networks, Ruckus Networks, and Ubiquiti and networking-as-a-service vendors such as Nile and Meter.",
-    "fuerte": true
-   },
-   {
-    "doc": "HPE",
-    "form": "10-K",
-    "fecha": "2024-12-19",
-    "url": "https://www.sec.gov/Archives/edgar/data/1645590/000164559024000139/hpe-20241031.htm",
-    "frase": "In our financing business, our primary competitors are captive financing companies, such as IBM Global Financing, Dell Financial Services, and Cisco Capital, as well as banks and other financial institutions.",
-    "fuerte": true
-   },
-   {
-    "doc": "HPE",
-    "form": "10-K",
-    "fecha": "2023-12-22",
-    "url": "https://www.sec.gov/Archives/edgar/data/1645590/000164559023000117/hpe-20231031.htm",
-    "frase": "Our primary competitors are technology vendors, such as Cisco Systems, Inc., Extreme Networks, Inc., Arista Networks Inc, Palo Alto Networks, Fortinet, and Juniper Networks, Inc.",
     "fuerte": true
    }
   ]
@@ -4553,8 +4507,24 @@
   "informes": 3,
   "bilateral": false,
   "fuertes": 3,
-  "ultima": "2025-12-18",
+  "ultima": "2026-12-14",
   "ev": [
+   {
+    "doc": "HPE",
+    "form": "10-K",
+    "fecha": "2026-12-14",
+    "url": "https://www.sec.gov/Archives/edgar/data/1645590/000164559026000100/hpe-20261031.htm",
+    "frase": "The market for AI and enterprise data center infrastructure is characterized by data-intensive, high-performance supercomputing, analytics, and exascale compute solutions, which are characterized by rapid and ongoing technological innovation. •Our primary competitors in data center infrastructure are technology vendors, such as Dell Technologies Inc., Super Micro Computer, Inc., Cisco Systems, Inc., and Lenovo Group Ltd.",
+    "fuerte": true
+   },
+   {
+    "doc": "HPE",
+    "form": "10-K",
+    "fecha": "2026-12-14",
+    "url": "https://www.sec.gov/Archives/edgar/data/1645590/000164559026000100/hpe-20261031.htm",
+    "frase": "Our primary competitors in high-performance infrastructure include technology vendors that can design and build solutions that deliver performance scalability and the connectivity necessary to handle super-compute and exascale workloads, such as Dell Technologies Inc., Super Micro Computer, Inc., Lenovo Group Ltd., Fujitsu Network Communications, Inc., and Atos Information Technology Incorporated.",
+    "fuerte": true
+   },
    {
     "doc": "HPE",
     "form": "10-K",
@@ -4586,22 +4556,6 @@
     "url": "https://www.sec.gov/Archives/edgar/data/1645590/000164559024000139/hpe-20241031.htm",
     "frase": "Our primary competitors in high performance infrastructure include technology vendors that can design and build solutions that deliver performance scalability and connectivity necessary to handle super-compute and AI workloads, including Dell Technologies Inc., Super Micro Computer, Inc., Lenovo Group Ltd., Fujitsu Network Communications, Inc., and Atos Information Technology Incorporated.",
     "fuerte": true
-   },
-   {
-    "doc": "HPE",
-    "form": "10-K",
-    "fecha": "2024-12-19",
-    "url": "https://www.sec.gov/Archives/edgar/data/1645590/000164559024000139/hpe-20241031.htm",
-    "frase": "In our financing business, our primary competitors are captive financing companies, such as IBM Global Financing, Dell Financial Services, and Cisco Capital, as well as banks and other financial institutions.",
-    "fuerte": true
-   },
-   {
-    "doc": "HPE",
-    "form": "10-K",
-    "fecha": "2023-12-22",
-    "url": "https://www.sec.gov/Archives/edgar/data/1645590/000164559023000117/hpe-20231031.htm",
-    "frase": "Our primary competitors are compute technology vendors that can design and build solutions that deliver performance scalability and connectivity necessary to handle super-compute and AI workloads, including Dell Technologies Inc., Super Micro Computer, Inc,, Lenovo Group Ltd., IBM, Fujitsu Network Communications, Inc., and Atos Information Technology Incorporated.",
-    "fuerte": true
    }
   ]
  },
@@ -4611,7 +4565,7 @@
   "t": "suministra",
   "o_cik": 1571996,
   "d_cik": 50863,
-  "p": 3,
+  "p": 1,
   "informes": 2,
   "bilateral": false,
   "fuertes": 0,
@@ -5493,7 +5447,7 @@
   "t": "suministra",
   "o_cik": 1709048,
   "d_cik": 1097864,
-  "p": 2,
+  "p": 0,
   "informes": 2,
   "bilateral": false,
   "fuertes": 0,
@@ -5893,10 +5847,10 @@
   "t": "compite",
   "o_cik": 1645590,
   "d_cik": 51143,
-  "p": 5,
-  "informes": 3,
+  "p": 3,
+  "informes": 2,
   "bilateral": false,
-  "fuertes": 2,
+  "fuertes": 1,
   "ultima": "2025-12-18",
   "ev": [
    {
@@ -5904,22 +5858,6 @@
     "form": "10-K",
     "fecha": "2024-12-19",
     "url": "https://www.sec.gov/Archives/edgar/data/1645590/000164559024000139/hpe-20241031.htm",
-    "frase": "In our financing business, our primary competitors are captive financing companies, such as IBM Global Financing, Dell Financial Services, and Cisco Capital, as well as banks and other financial institutions.",
-    "fuerte": true
-   },
-   {
-    "doc": "HPE",
-    "form": "10-K",
-    "fecha": "2023-12-22",
-    "url": "https://www.sec.gov/Archives/edgar/data/1645590/000164559023000117/hpe-20231031.htm",
-    "frase": "Our primary competitors are compute technology vendors that can design and build solutions that deliver performance scalability and connectivity necessary to handle super-compute and AI workloads, including Dell Technologies Inc., Super Micro Computer, Inc,, Lenovo Group Ltd., IBM, Fujitsu Network Communications, Inc., and Atos Information Technology Incorporated.",
-    "fuerte": true
-   },
-   {
-    "doc": "HPE",
-    "form": "10-K",
-    "fecha": "2023-12-22",
-    "url": "https://www.sec.gov/Archives/edgar/data/1645590/000164559023000117/hpe-20231031.htm",
     "frase": "In our financing business, our primary competitors are captive financing companies, such as IBM Global Financing, Dell Financial Services, and Cisco Capital, as well as banks and other financial institutions.",
     "fuerte": true
    },
@@ -5939,8 +5877,8 @@
   "t": "compite",
   "o_cik": 1645590,
   "d_cik": 50863,
-  "p": 2,
-  "informes": 2,
+  "p": 1,
+  "informes": 1,
   "bilateral": false,
   "fuertes": 0,
   "ultima": "2024-12-19",
@@ -5952,14 +5890,6 @@
     "url": "https://www.sec.gov/Archives/edgar/data/1645590/000164559024000139/hpe-20241031.htm",
     "frase": "In some instances, our single-source suppliers (e.g., Intel and AMD as suppliers of certain x86 processors) are also the single-source suppliers for the entire market; disruptions with these suppliers would result in industry-wide dislocations and therefore would not disproportionately disadvantage us relative to our competitors.",
     "fuerte": false
-   },
-   {
-    "doc": "HPE",
-    "form": "10-K",
-    "fecha": "2023-12-22",
-    "url": "https://www.sec.gov/Archives/edgar/data/1645590/000164559023000117/hpe-20231031.htm",
-    "frase": "In some instances, our single-source suppliers (e.g., Intel and AMD as suppliers of certain x86 processors) are also the single-source suppliers for the entire market; disruptions with these suppliers would result in industry-wide dislocations and therefore would not disproportionately disadvantage us relative to our competitors.",
-    "fuerte": false
    }
   ]
  },
@@ -5969,7 +5899,7 @@
   "t": "suministra",
   "o_cik": 1645590,
   "d_cik": 50863,
-  "p": 1,
+  "p": 0,
   "informes": 1,
   "bilateral": false,
   "fuertes": 0,
@@ -6003,44 +5933,22 @@
  },
  {
   "o": "HPE",
-  "d": "ORCL",
-  "t": "compite",
-  "o_cik": 1645590,
-  "d_cik": 1341439,
-  "p": 1,
-  "informes": 1,
-  "bilateral": false,
-  "fuertes": 0,
-  "ultima": "2023-12-22",
-  "ev": [
-   {
-    "doc": "HPE",
-    "form": "10-K",
-    "fecha": "2023-12-22",
-    "url": "https://www.sec.gov/Archives/edgar/data/1645590/000164559023000117/hpe-20231031.htm",
-    "frase": "On March 22, 2016, Oracle filed a complaint against HPE in the United States District Court for the Northern District of California, alleging copyright infringement, interference with contract, intentional interference with prospective economic relations, and unfair competition.",
-    "fuerte": false
-   }
-  ]
- },
- {
-  "o": "HPE",
-  "d": "ORCL",
+  "d": "NVDA",
   "t": "suministra",
   "o_cik": 1645590,
-  "d_cik": 1341439,
+  "d_cik": 1045810,
   "p": 1,
   "informes": 1,
   "bilateral": false,
   "fuertes": 0,
-  "ultima": "2023-12-22",
+  "ultima": "2026-12-14",
   "ev": [
    {
     "doc": "HPE",
     "form": "10-K",
-    "fecha": "2023-12-22",
-    "url": "https://www.sec.gov/Archives/edgar/data/1645590/000164559023000117/hpe-20231031.htm",
-    "frase": "Oracle contends that in connection with HPE's use of Terix as a subcontractor for certain customers of HPE's multivendor support business, Oracle’s copyrights were infringed, and HPE is liable for vicarious and contributory infringement and related claims.",
+    "fecha": "2026-12-14",
+    "url": "https://www.sec.gov/Archives/edgar/data/1645590/000164559026000100/hpe-20261031.htm",
+    "frase": "With HPE Data Fabric Software and HPE Alletra Storage MP X10000, our unstructured data storage system and the first storage system certified by NVIDIA across both file and object storage, we are helping customers harness the value of their data using AI.",
     "fuerte": false
    }
   ]
@@ -6055,8 +5963,24 @@
   "informes": 3,
   "bilateral": false,
   "fuertes": 3,
-  "ultima": "2025-12-18",
+  "ultima": "2026-12-14",
   "ev": [
+   {
+    "doc": "HPE",
+    "form": "10-K",
+    "fecha": "2026-12-14",
+    "url": "https://www.sec.gov/Archives/edgar/data/1645590/000164559026000100/hpe-20261031.htm",
+    "frase": "The market for AI and enterprise data center infrastructure is characterized by data-intensive, high-performance supercomputing, analytics, and exascale compute solutions, which are characterized by rapid and ongoing technological innovation. •Our primary competitors in data center infrastructure are technology vendors, such as Dell Technologies Inc., Super Micro Computer, Inc., Cisco Systems, Inc., and Lenovo Group Ltd.",
+    "fuerte": true
+   },
+   {
+    "doc": "HPE",
+    "form": "10-K",
+    "fecha": "2026-12-14",
+    "url": "https://www.sec.gov/Archives/edgar/data/1645590/000164559026000100/hpe-20261031.htm",
+    "frase": "Our primary competitors in high-performance infrastructure include technology vendors that can design and build solutions that deliver performance scalability and the connectivity necessary to handle super-compute and exascale workloads, such as Dell Technologies Inc., Super Micro Computer, Inc., Lenovo Group Ltd., Fujitsu Network Communications, Inc., and Atos Information Technology Incorporated.",
+    "fuerte": true
+   },
    {
     "doc": "HPE",
     "form": "10-K",
@@ -6087,14 +6011,6 @@
     "fecha": "2024-12-19",
     "url": "https://www.sec.gov/Archives/edgar/data/1645590/000164559024000139/hpe-20241031.htm",
     "frase": "Our primary competitors in high performance infrastructure include technology vendors that can design and build solutions that deliver performance scalability and connectivity necessary to handle super-compute and AI workloads, including Dell Technologies Inc., Super Micro Computer, Inc., Lenovo Group Ltd., Fujitsu Network Communications, Inc., and Atos Information Technology Incorporated.",
-    "fuerte": true
-   },
-   {
-    "doc": "HPE",
-    "form": "10-K",
-    "fecha": "2023-12-22",
-    "url": "https://www.sec.gov/Archives/edgar/data/1645590/000164559023000117/hpe-20231031.htm",
-    "frase": "Our primary competitors are compute technology vendors that can design and build solutions that deliver performance scalability and connectivity necessary to handle super-compute and AI workloads, including Dell Technologies Inc., Super Micro Computer, Inc,, Lenovo Group Ltd., IBM, Fujitsu Network Communications, Inc., and Atos Information Technology Incorporated.",
     "fuerte": true
    }
   ]
@@ -6747,7 +6663,7 @@
   "t": "suministra",
   "o_cik": 50863,
   "d_cik": 1046179,
-  "p": 1,
+  "p": -2,
   "informes": 3,
   "bilateral": false,
   "fuertes": 0,
@@ -6785,7 +6701,7 @@
   "t": "suministra",
   "o_cik": 1878848,
   "d_cik": 1045810,
-  "p": 3,
+  "p": 0,
   "informes": 3,
   "bilateral": false,
   "fuertes": 0,
@@ -7591,7 +7507,7 @@
   "t": "suministra",
   "o_cik": 1513845,
   "d_cik": 1045810,
-  "p": -2,
+  "p": -3,
   "informes": 1,
   "bilateral": false,
   "fuertes": 0,
@@ -7941,7 +7857,7 @@
   "t": "suministra",
   "o_cik": 1045810,
   "d_cik": 820318,
-  "p": -1,
+  "p": -2,
   "informes": 1,
   "bilateral": false,
   "fuertes": 0,
@@ -7979,7 +7895,7 @@
   "t": "suministra",
   "o_cik": 1045810,
   "d_cik": 1769628,
-  "p": 3,
+  "p": 1,
   "informes": 1,
   "bilateral": false,
   "fuertes": 1,
@@ -8457,7 +8373,7 @@
   "t": "suministra",
   "o_cik": 804328,
   "d_cik": 1973239,
-  "p": -1,
+  "p": -3,
   "informes": 2,
   "bilateral": false,
   "fuertes": 0,
@@ -8561,8 +8477,8 @@
   "t": "suministra",
   "o_cik": 883241,
   "d_cik": 789019,
-  "p": 3,
-  "informes": 3,
+  "p": 2,
+  "informes": 2,
   "bilateral": false,
   "fuertes": 0,
   "ultima": "2025-12-22",
@@ -8581,14 +8497,6 @@
     "fecha": "2024-12-19",
     "url": "https://www.sec.gov/Archives/edgar/data/883241/000088324124000024/snps-20241031.htm",
     "frase": "While many of our solutions have been used in cloud-based environments for years, such as in a customer’s own server and/or cloud environment, in fiscal 2022 we launched a Synopsys Cloud offering that provides customers additional options for accessing our EDA products in their own cloud environments and in the industry’s first EDA Software-as-a-Service solution developed in partnership with Microsoft Azure.",
-    "fuerte": false
-   },
-   {
-    "doc": "SNPS",
-    "form": "10-K",
-    "fecha": "2023-12-12",
-    "url": "https://www.sec.gov/Archives/edgar/data/883241/000088324123000019/snps-20231031.htm",
-    "frase": "While many of our solutions have been used in cloud-based environments for years, such as in a customer’s own server and/or cloud environment, in fiscal 2022 we launched a Synopsys Cloud 4 Table of Contents offering that provides customers additional options for accessing our EDA products in their own cloud environments and in the industry’s first EDA Software-as-a-Service solution developed in partnership with Microsoft Azure.",
     "fuerte": false
    }
   ]
@@ -8891,7 +8799,7 @@
   "t": "suministra",
   "o_cik": 1622536,
   "d_cik": 1018724,
-  "p": 2,
+  "p": 0,
   "informes": 2,
   "bilateral": false,
   "fuertes": 0,
@@ -9177,10 +9085,10 @@
   "t": "suministra",
   "o_cik": 1046179,
   "d_cik": 1730168,
-  "p": 5,
-  "informes": 3,
+  "p": 4,
+  "informes": 2,
   "bilateral": false,
-  "fuertes": 3,
+  "fuertes": 2,
   "ultima": "2025-12-18",
   "ev": [
    {
@@ -9218,18 +9126,18 @@
    {
     "doc": "AVGO",
     "form": "10-K",
-    "fecha": "2023-12-14",
-    "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016823000096/avgo-20231029.htm",
-    "frase": "We use third-party contract manufacturers for a significant majority of our assembly and test operations, including TSMC, Advanced Semiconductor Engineering, Inc., Foxconn Technology Group, Amkor Technology, Inc. and Siliconware Precision Industries Co., Ltd.",
-    "fuerte": true
+    "fecha": "2025-12-18",
+    "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016825000121/avgo-20251102.htm",
+    "frase": "The majority of our front-end wafer manufacturing operations is outsourced to external foundries, including Taiwan Semiconductor Manufacturing Company Limited (“TSMC”).",
+    "fuerte": false
    },
    {
     "doc": "AVGO",
     "form": "10-K",
-    "fecha": "2023-12-14",
-    "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016823000096/avgo-20231029.htm",
-    "frase": "TSMC, one of our CMs, manufactured approximately 90% of the wafers manufactured by our CMs during fiscal year 2023.",
-    "fuerte": true
+    "fecha": "2024-12-20",
+    "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016824000139/avgo-20241103.htm",
+    "frase": "The majority of our front-end wafer manufacturing operations is outsourced to external foundries, including Taiwan Semiconductor Manufacturing Company Limited (“TSMC”).",
+    "fuerte": false
    }
   ]
  },
@@ -9445,7 +9353,7 @@
   "t": "suministra",
   "o_cik": 1046179,
   "d_cik": 1413447,
-  "p": 3,
+  "p": 0,
   "informes": 3,
   "bilateral": false,
   "fuertes": 0,
