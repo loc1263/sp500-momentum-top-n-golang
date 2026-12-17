@@ -93,6 +93,13 @@ func verdictCell(l evaluator.Level, text string) xlsx.Cell {
 
 // evaluatorXLSX arma el libro con todas las empresas del payload.
 func evaluatorXLSX(p evaluator.Payload) ([]byte, error) {
+	sh := evaluatorSheet(p)
+	sh.Rows = append(sh.Rows, nil, []xlsx.Cell{{Value: xlsxNote}})
+	return xlsx.Write(sh)
+}
+
+// evaluatorSheet es la hoja con una fila de encabezado y una por empresa; la comparten el Excel y la tabla de la página.
+func evaluatorSheet(p evaluator.Payload) xlsx.Sheet {
 	title := map[string]string{}
 	labels := map[string][3]string{}
 	for _, s := range p.Sections {
@@ -162,6 +169,5 @@ func evaluatorXLSX(p evaluator.Payload) ([]byte, error) {
 		}
 		rows = append(rows, row)
 	}
-	rows = append(rows, nil, []xlsx.Cell{{Value: xlsxNote}})
-	return xlsx.Write(xlsx.Sheet{Name: "Empresas", Widths: widths, Rows: rows, FreezeCols: 2})
+	return xlsx.Sheet{Name: "Empresas", Widths: widths, Rows: rows, FreezeCols: 2}
 }

@@ -5,6 +5,7 @@
 <script setup>
 import { computed } from 'vue';
 import DataTable from '../components/DataTable.vue';
+import EvaluadorCompleto from '../components/EvaluadorCompleto.vue';
 import Hint from '../components/Hint.vue';
 import PageGate from '../components/PageGate.vue';
 import { usePage } from '../composables/usePage.js';
@@ -56,5 +57,6 @@ const xlsx = `${import.meta.env.BASE_URL}evaluador.xlsx`;
       <span class="dotv good"></span> bien · <span class="dotv warn"></span> atención · <span class="dotv bad"></span> alerta ·
       <span class="dotv na"></span> sin datos. En Valoración, «bien» es barata y «alerta» cara.
     </p>
+    <EvaluadorCompleto />
   </PageGate>
 </template>

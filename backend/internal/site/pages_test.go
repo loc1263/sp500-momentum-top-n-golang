@@ -144,6 +144,9 @@ func TestBuildPaginas(t *testing.T) {
 	wantAll(t, "tablas/evaluador", pub(t, out, "tablas/evaluador.json"),
 		`"h":"empresa.html#BRK-B"`, `"q":"brk-b berkshire <hathaway>"`, `"d":"good"`, `"p":"good"`, `"t":"Bien"`, "1.000 B USD", `"solid":"0"`, `"cheap":"0"`, `"c":"muted","t":"—"`)
 
+	wantAll(t, "tablas/evaluador-completo", pub(t, out, "tablas/evaluador-completo.json"),
+		`"head":[{"t":"Ticker"}`, `{"t":"Veredicto · Rentabilidad","g":true}`, `"k":"good"`, `"n":true`)
+
 	book := pub(t, out, "evaluador.xlsx")
 	zr, err := zip.NewReader(strings.NewReader(book), int64(len(book)))
 	if err != nil {

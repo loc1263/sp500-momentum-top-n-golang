@@ -186,6 +186,9 @@ func (b *builder) evaluator(p *evaluator.Payload) error {
 	if err := b.write("evaluador.html", "evaluador", "evaluador", list); err != nil {
 		return err
 	}
+	if err := b.writePublic(fullTableFile, newFullTable(evaluatorSheet(*p))); err != nil {
+		return err
+	}
 	book, err := evaluatorXLSX(*p)
 	if err != nil {
 		return err
