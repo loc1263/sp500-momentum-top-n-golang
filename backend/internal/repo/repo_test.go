@@ -280,3 +280,18 @@ func TestOHLCVStoresNaNAsNull(t *testing.T) {
 		t.Errorf("filas con volumen NULL: %d, quiero 1", n)
 	}
 }
+
+func TestLoadOHLCVTrimsSparseTail(t *testing.T) {
+	d := openTemp(t)
+	must(t, ReplaceOHLCV(d, []OHLCVRow{
+		{Ticker: "A", Date: "2026-01-02", Open: 1, High: 3, Low: 0.5, Close: 2, Volume: 100},
+		{Ticker: "B", Date: "2026-01-02", Open: 1, High: 3, Low: 0.5, Close: 2, Volume: 100},
+		{Ticker: "C", Date: "2026-01-02", Open: 1, High: 3, Low: 0.5, Close: 2, Volume: 100},
+		{Ticker: "A", Date: "2026-01-03", Open: 1, High: 3, Low: 0.5, Close: 2, Volume: 100},
+	}))
+	f, err := LoadOHLCV(d)
+	must(t, err)
+	if f.Close.Rows() != 1 {
+		t.Errorf("filas %d, quiero 1: la fecha con un solo ticker de tres debe recortarse", f.Close.Rows())
+	}
+}

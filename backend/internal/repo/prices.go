@@ -350,7 +350,8 @@ func LoadOHLCV(d *sql.DB) (OHLCVFrames, error) {
 	if err := rows.Err(); err != nil {
 		return OHLCVFrames{}, err
 	}
-	f := OHLCVFrames{Close: model.FromRows(closeRows)}
+	// Una fecha reciente con barras de unos pocos tickers (p. ej. antes de abrir el mercado) deja NaN en todos los demás.
+	f := OHLCVFrames{Close: model.FromRows(closeRows).TrimEmptyTail()}
 	align := func(r []model.PriceRow) *model.Prices {
 		p := model.FromRows(r)
 		return alignTo(p, f.Close)
